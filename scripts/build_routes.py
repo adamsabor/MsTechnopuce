@@ -2,6 +2,8 @@
 
 - Mer : réseau maritime mondial du paquet `searoute` (lignes réelles : Malacca, Sri Lanka, Cap…).
 - Route : plus court chemin sur les routes Natural Earth 1:10m (domaine public).
+- Afrique : liaisons du schéma révisé de l'équipe (reference/schema_flux_afrique.json) :
+  couloirs maritimes depuis Pointe-Noire (escale par escale) et routes depuis les ports ou les gateways.
 
 Sortie : src/data/routes.json (tracés simplifiés, ~quelques dizaines de ko). L'application reste hors ligne.
 
@@ -37,10 +39,9 @@ VILLES = {
     "Madurai": (78.1198, 9.9252), "Bhubaneswar": (85.8245, 20.2961), "Gurgaon": (77.0266, 28.4595), "Shillong": (91.8933, 25.5788),
     "Bhopal": (77.4126, 23.2599), "Gandhinagar": (72.6369, 23.2156),
 }
-PAYS_ROUTE = {  # pays livrés par la route depuis leur gateway (modèle V7)
-    "RD Congo": ("bzv", (15.445, -4.386)), "Mozambique": ("jnb", (32.573, -25.92)),
-    "Botswana": ("jnb", (25.918, -24.555)), "Zimbabwe": ("jnb", (31.093, -17.932)),
-}
+SCHEMA = json.load(open(os.path.join(ROOT, "reference", "schema_flux_afrique.json"), encoding="utf-8"))
+NOEUD = {k: tuple(v["at"]) for k, v in SCHEMA["noeuds"].items()}
+TRAVERSEES = {("bzv", "kinshasa")}  # fleuve Congo sans pont : ligne directe dans l'application
 
 
 def hav(a, b):
@@ -145,10 +146,19 @@ def sea(a, b):
     return simplify(r["geometry"]["coordinates"], 0.08), round(r["properties"]["length"])
 
 
-out = {"meta": {"source": "searoute (réseau maritime) ; Natural Earth 1:10m roads (domaine public)", "simplification": "Douglas-Peucker"}, "mer": {}, "route": {}, "km": {}}
+out = {"meta": {"source": "searoute (réseau maritime) ; Natural Earth 1:10m roads (domaine public)", "simplification": "Douglas-Peucker", "note": "Brazzaville → Kinshasa : traversée du fleuve Congo (pas de pont), tracée en ligne directe dans l'application. Afrique : liaisons de reference/schema_flux_afrique.json."}, "mer": {}, "route": {}, "km": {}}
 for k in ("durban", "pointe-noire", "nhava-sheva"):
     out["mer"][k], out["km"][f"mer:{k}"] = sea(SHANGHAI_PORT, P[k])
     print("mer", k, len(out["mer"][k]), "points", out["km"][f"mer:{k}"], "km")
+# couloirs maritimes Afrique, escale par escale
+for nom, escales in SCHEMA["couloirs_mer"].items():
+    for a, b in zip(escales, escales[1:]):
+        k = f"{a}>{b}"
+        r = searoute.searoute(NOEUD[a], NOEUD[b], units="km")
+        coords = [NOEUD[a]] + [tuple(c) for c in r["geometry"]["coordinates"]] + [NOEUD[b]]
+        out["mer"][k] = simplify(coords, 0.05)
+        out["km"][f"mer:{k}"] = max(round(r["properties"]["length"]), round(hav(NOEUD[a], NOEUD[b])))
+        print("mer", nom, k, out["km"][f"mer:{k}"], "km")
 
 G = build_graph()
 print("graphe", len(G), "noeuds")
@@ -158,12 +168,16 @@ legs = {
 }
 for v, c in VILLES.items():
     legs[f"bhiwandi>ville:{v}"] = (P["bhiwandi"], c)
-for n, (hub, c) in PAYS_ROUTE.items():
-    legs[f"{hub}>pays:{n}"] = (P[hub], c)
+AFRIQUE = set()
+for p in SCHEMA["pays"].values():
+    chaine = p.get("route", [])
+    for a, b in zip(chaine, chaine[1:]):
+        if (a, b) not in TRAVERSEES:
+            legs[f"{a}>{b}"] = (NOEUD[a], NOEUD[b])
+            AFRIQUE.add(f"{a}>{b}")
 for k, (a, b) in legs.items():
-    if k == "bzv>pays:RD Congo":  # pas de pont sur le fleuve Congo : traversée directe dans l'application
-        continue
-    path = road(G, a, b)
+    # livraison locale (port → ville, < 40 km) : ligne directe, le graphe 1:10m est trop grossier en ville
+    path = [list(a), list(b)] if k in AFRIQUE and hav(a, b) < 40 else road(G, a, b)
     if path:
         out["route"][k] = path
         out["km"][k] = round(sum(hav(p, q) for p, q in zip(path, path[1:])))

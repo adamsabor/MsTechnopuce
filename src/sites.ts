@@ -2,8 +2,9 @@
  * Contenu du tiroir par site : chaque chiffre porte son origine (dossier, modèle ou simulateur).
  */
 import { B, M7, LEVIERS_V9, afriqueGateways, indeGain, scoreSite, type Leviers, type Origin } from './engine'
-import { T_BZV, T_INDE, T_JNB, flows } from './flows'
+import { GEOMS, T_INDE, TS_BZV, TS_JNB, flows, tronconsDe } from './flows'
 import { norm, PAYS_AF, SITE } from './geo'
+import { CHANGEMENTS, NOEUDS, SCHEMA_PAYS, itineraire } from './schemaAfrique'
 import { int, meur, num, signed } from './format'
 import { isBaseline } from './store'
 
@@ -31,31 +32,39 @@ export interface Details {
 }
 
 const t = (v: number) => `${int(v)} t`
-const MODE_FR: Record<string, string> = { air: 'Avion', route: 'Route', local: 'Sur place' }
+const MODE_FR: Record<string, string> = { air: 'Avion', route: 'Route', local: 'Sur place', mer: 'Mer puis route' }
+const GW_NOM = { JNB: 'Johannesburg', BZV: 'Gateway Congo' } as const
+const KM = Object.fromEntries(GEOMS.map((f) => [f.id, f.km]))
+const kmDe = (ids: string[]) => ids.reduce((s, id) => s + (KM[id] ?? 0), 0)
+const kgDe = (noms: string[]) => noms.reduce((s, n) => s + (B.afrique.pays.find((p) => p.nom === n)?.kg_an ?? 0), 0) / 1000
+const nomCourt = (n: string) => n.replace(/\s*\(.*\)$/, '')
 
 /** Origine d'une valeur dépendant des leviers : celle du dossier au réglage V9, Simulateur sinon. */
 const live = (l: Leviers, dossier: Origin = 'D'): Origin => (isBaseline(l) ? dossier : 'SIM')
 
 function gateway(code: 'JNB' | 'BZV', l: Leviers): Details {
   const g = B.afrique.gateways[code]
-  const tot = code === 'JNB' ? T_JNB : T_BZV
+  const tot = code === 'JNB' ? TS_JNB : TS_BZV
   const apres = afriqueGateways(l.merAfrique)[code]
   const d = apres / g.cout_avant - 1
-  const pays = B.afrique.pays.filter((p) => p.gateway === code).map((p) => p.nom)
+  const pays = Object.values(SCHEMA_PAYS)
+    .filter((p) => p.gateway === code)
+    .map((p) => p.nom)
+  const ex = (n: string) => CHANGEMENTS.find((c) => c.nom === n)
+  const change = CHANGEMENTS.some((c) => c.avant === code || c.apres === code)
   return {
-    eyebrow: code === 'JNB' ? 'Gateway · Afrique australe et de l’Est' : 'Gateway · Afrique centrale, de l’Ouest et du Nord',
+    eyebrow: code === 'JNB' ? 'Gateway · Afrique australe, tout par la route' : 'Gateway Congo · hub principal, feeders maritimes',
     title: g.nom,
-    sub: `Entrée par la mer : ${g.entree_mer}`,
+    sub: `Entrée par la mer : ${g.entree_mer}.${change ? ` Coûts du dossier calculés sur l’ancien rattachement (${g.pays} pays, ${int(g.tonnes)} t).` : ''}`,
     rows: [
-      { k: 'Pays servis', v: String(g.pays), o: 'C' },
+      { k: 'Pays servis', v: String(pays.length), o: 'C' },
       { k: 'Tonnage', v: t(tot), o: 'S' },
-      { k: 'Par départ', v: `${num(g.t_par_depart, 1)} t`, o: 'D' },
       { k: 'Coût aujourd’hui', v: meur(g.cout_avant), o: 'D' },
       { k: 'Coût après', v: meur(apres), o: live(l), tone: d > 0 ? 'alert' : 'accent' },
       { k: 'Écart', v: `${signed(d * 100, 0)} %`, o: live(l), tone: d > 0 ? 'alert' : 'accent' },
     ],
     split: { label: 'Arrivées', mer: l.merAfrique * tot, air: (1 - l.merAfrique) * tot },
-    chips: pays,
+    chips: pays.map((n) => (ex(n) ? `${n} (ex-${ex(n)!.avant})` : n)),
     note:
       code === 'BZV'
         ? { title: 'Point ouvert', text: B.risques.find((r) => r.id === 'R9')!.titre, o: 'D' }
@@ -63,7 +72,8 @@ function gateway(code: 'JNB' | 'BZV', l: Leviers): Details {
   }
 }
 
-const nomDe = (id: string) => (id.startsWith('pays:') ? id.slice(5) : id.startsWith('ville:') ? id.slice(6) : SITE[id]?.name ?? id)
+const nomDe = (id: string) =>
+  id.startsWith('n:') ? nomCourt(NOEUDS[id.slice(2)]?.nom ?? id) : id.startsWith('pays:') ? id.slice(5) : id.startsWith('ville:') ? id.slice(6) : (SITE[id]?.name ?? id)
 
 /** Tarif au kg d'une liaison quand le dossier le donne. */
 function tarif(fid: string): { v: number; o: Origin; k: string } | null {
@@ -82,7 +92,7 @@ function flux(fid: string, l: Leviers): Details | null {
   if (!f) return null
   const vehicule = f.mode === 'mer' ? 'Navire' : f.mode === 'air' ? 'Avion' : 'Camion'
   const zone = f.region === 'afrique' ? 'Afrique' : f.region === 'inde' ? 'Inde' : 'Londres'
-  const dep = fid.startsWith('av-') ? 'S' : ['afr-mer', 'afr-air', 'afr-route', 'ind-mer', 'ind-air', 'ind-route'].some((p) => fid.startsWith(p)) ? live(l, 'C') : 'S'
+  const dep = fid.startsWith('av-') || f.pays ? 'S' : ['afr-mer', 'afr-air', 'afr-route', 'ind-mer', 'ind-air', 'ind-route'].some((p) => fid.startsWith(p)) ? live(l, 'C') : 'S'
   const tf = tarif(fid)
   const rows: Row[] = [
     { k: 'Tonnage', v: t(f.tonnes), o: dep },
@@ -90,10 +100,6 @@ function flux(fid: string, l: Leviers): Details | null {
   ]
   if (f.transit) rows.push({ k: 'Transit', v: f.transit.v, o: f.transit.o })
   if (tf) rows.push({ k: tf.k, v: `${num(tf.v)} €/kg`, o: tf.o })
-  if (fid.startsWith('afr-dt-')) {
-    const m = PAYS_AF[norm(f.to.slice(5))]
-    if (m) rows.push({ k: 'Coût rendu (modèle V7)', v: `${num(m.unit)} €/kg`, o: 'D', tone: m.unit > B.plafond_eur_kg ? 'alert' : 'accent' })
-  }
   let note: Details['note']
   if (f.mode === 'mer' && tf) {
     const ref = f.region === 'inde' ? B.inde.tarifs.avion_chine_inde_eur_kg : B.afrique.envoi_actuel.eur_par_kg
@@ -103,11 +109,28 @@ function flux(fid: string, l: Leviers): Details | null {
       o: f.region === 'inde' ? 'M' : 'S',
     }
   }
+  // Schéma Afrique révisé : transbordements et liaison Pointe-Noire ⇄ Brazzaville.
+  const nTo = f.to.startsWith('n:') ? NOEUDS[f.to.slice(2)] : undefined
+  const nFrom = f.from.startsWith('n:') ? NOEUDS[f.from.slice(2)] : undefined
+  const tb = nTo?.transbordement ? nTo : nFrom?.transbordement && f.pays?.includes(nFrom.transbordement) ? nFrom : undefined
+  if (tb) {
+    const p = SCHEMA_PAYS[tb.transbordement!]
+    note = { title: tb.type === 'relais' ? `Relais routier · ${tb.nom}` : `Transbordement à ${nomCourt(tb.nom)}`, text: `${p.nom} : ${itineraire(p.nom)}.`, o: 'C' }
+  }
+  if (fid === 'afr-route-bzv') {
+    note = {
+      title: 'Liaison dans les deux sens',
+      text: 'Les arrivées par mer pour le Congo, la RDC et le Cameroun montent à Brazzaville ; les arrivées par avion destinées aux feeders redescendent à Pointe-Noire.',
+      o: 'SIM',
+    }
+  }
   if (fid === 'av-lon') note = { title: 'Aujourd’hui', text: `Convoi blindé BRINKS, coût non communiqué. Nouveau schéma : ${B.londres.retenu.toLowerCase()}.`, o: 'S' }
+  const sorte = f.pays ? (f.mode === 'mer' ? ' · feeder' : ' · distribution') : ''
   return {
-    eyebrow: `${vehicule} · ${zone}${fid.startsWith('av-') ? ' · aujourd’hui' : ''}`,
-    title: `${nomDe(f.from)} → ${nomDe(f.to)}`,
+    eyebrow: `${vehicule} · ${zone}${sorte}${fid.startsWith('av-') ? ' · aujourd’hui' : ''}`,
+    title: `${nomDe(f.from)} ${f.retour ? '⇄' : '→'} ${nomDe(f.to)}`,
     rows,
+    chips: f.pays,
     note,
   }
 }
@@ -162,9 +185,9 @@ export function details(id: string, l: Leviers): Details | null {
   if (id === 'durban' || id === 'pointe-noire') {
     const jnb = id === 'durban'
     const g = B.afrique.gateways[jnb ? 'JNB' : 'BZV']
-    const tot = jnb ? T_JNB : T_BZV
+    const tot = jnb ? TS_JNB : TS_BZV
     return {
-      eyebrow: jnb ? 'Port d’entrée · vers Johannesburg' : 'Port d’entrée · vers Brazzaville',
+      eyebrow: jnb ? 'Port d’entrée · vers Johannesburg' : 'Port d’entrée · départ des feeders maritimes',
       title: jnb ? 'Durban' : 'Pointe-Noire',
       sub: g.entree_mer,
       rows: [
@@ -234,24 +257,59 @@ export function details(id: string, l: Leviers): Details | null {
     const nom = id.slice(5)
     const p = B.afrique.pays.find((x) => x.nom === nom)
     const m = PAYS_AF[norm(nom)]
-    if (!p || !m) return null
-    const via = p.gateway === 'JNB' ? 'Johannesburg' : 'Brazzaville'
+    const sc = SCHEMA_PAYS[nom]
+    if (!p || !m || !sc) return null
+    const mode = sc.local ? 'local' : sc.mer ? 'mer' : 'route'
+    const ex = CHANGEMENTS.find((c) => c.nom === nom)
+    const dist = kmDe(tronconsDe(nom))
+    const plafond = m.unit > B.plafond_eur_kg
+    const notes: string[] = []
+    if (plafond) notes.push(`Le dossier plafonne chaque liaison à ${num(B.plafond_eur_kg)} €/kg (risque R7).`)
+    if (m.mode !== mode)
+      notes.push(
+        `Le coût du modèle V7 suppose l’ancien dernier tronçon (${MODE_FR[m.mode].toLowerCase()} depuis ${p.gateway === 'JNB' ? 'Johannesburg' : 'Brazzaville'}) : à recalculer avec le schéma révisé.`,
+      )
     return {
-      eyebrow: `Pays · via ${via}`,
+      eyebrow: `Pays · via ${GW_NOM[sc.gateway]}`,
       title: nom,
-      sub: m.mode === 'local' ? 'Pays de la gateway : livraison sur place.' : `Dernier tronçon depuis ${via} : ${MODE_FR[m.mode].toLowerCase()}, ${int(m.km)} km.`,
+      sub: `${itineraire(nom)}.`,
       rows: [
         { k: 'Tonnage', v: t(p.kg_an / 1000), o: 'S' },
         { k: 'Envois / mois aujourd’hui', v: String(p.envois_mois), o: 'S' },
-        { k: 'Gateway', v: p.gateway, o: 'C' },
-        { k: 'Dernier tronçon', v: MODE_FR[m.mode], o: 'H' },
-        { k: 'Coût aujourd’hui', v: `${num(B.afrique.envoi_actuel.eur_par_kg)} €/kg`, o: 'S' },
-        { k: 'Coût après (modèle V7)', v: `${num(m.unit)} €/kg`, o: 'D', tone: m.unit > B.plafond_eur_kg ? 'alert' : 'accent' },
+        { k: 'Gateway', v: ex ? `${sc.gateway} (ex-${ex.avant})` : sc.gateway, o: 'C' },
+        { k: 'Mode', v: MODE_FR[mode], o: 'C' },
+        ...(dist ? [{ k: sc.mer ? 'Distance depuis Pointe-Noire' : 'Distance depuis la gateway', v: `${int(dist)} km`, o: 'SIM' as Origin }] : []),
+        { k: 'Coût après (modèle V7)', v: `${num(m.unit)} €/kg`, o: 'D', tone: plafond ? 'alert' : 'accent' },
       ],
-      note:
-        m.unit > B.plafond_eur_kg
-          ? { title: 'Au-dessus du plafond par liaison', text: `Le dossier plafonne chaque liaison à ${num(B.plafond_eur_kg)} €/kg (risque R7).`, o: 'D', tone: 'alert' }
-          : undefined,
+      note: notes.length
+        ? { title: plafond ? 'Au-dessus du plafond par liaison' : 'Coût à mettre à jour', text: notes.join(' '), o: plafond ? 'D' : 'C', tone: plafond ? 'alert' : undefined }
+        : undefined,
+    }
+  }
+
+  if (id.startsWith('n:')) {
+    const n = NOEUDS[id.slice(2)]
+    if (!n) return null
+    const servis = Object.values(SCHEMA_PAYS).filter((p) => p.mer === n.id || (n.type === 'relais' && p.route.includes(n.id)))
+    const noms = servis.map((p) => p.nom)
+    const escales = servis[0]?.escales ?? []
+    const kmMer = kmDe(escales.slice(1).map((x, i) => `afr-mer-${escales[i]}>${x}`))
+    const tb = n.transbordement ? SCHEMA_PAYS[n.transbordement] : undefined
+    return {
+      eyebrow: n.type === 'relais' ? 'Relais routier · consolidation' : n.transbordement ? 'Port de transbordement · mer → route' : 'Port d’arrivée · feeder depuis Pointe-Noire',
+      title: nomCourt(n.nom),
+      sub: n.nom !== nomCourt(n.nom) ? n.nom : undefined,
+      rows: [
+        { k: noms.length > 1 ? 'Pays desservis' : 'Pays desservi', v: noms.join(', '), o: 'C' },
+        { k: 'Tonnage', v: t(kgDe(noms)), o: 'S' },
+        ...(kmMer ? [{ k: 'Mer depuis Pointe-Noire', v: `${int(kmMer)} km`, o: 'SIM' as Origin }] : []),
+        ...servis.map((p) => ({
+          k: `Route vers ${NOEUDS[p.fin].nom} (${p.nom})`,
+          v: `${int(kmDe(tronconsDe(p.nom).filter((x) => x.startsWith('afr-route'))))} km`,
+          o: 'SIM' as Origin,
+        })),
+      ],
+      note: tb ? { title: n.type === 'relais' ? 'Route consolidée' : 'Transbordement', text: `${tb.nom} : ${itineraire(tb.nom)}.`, o: 'C' } : undefined,
     }
   }
 

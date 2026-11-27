@@ -5,6 +5,7 @@ Objectif : une démo **premium, fluide, juste**. Pas de sur-ingénierie : pas de
 ## Règles
 1. Les chiffres viennent de `reference/baseline.json` (dossier V9). Ne jamais les modifier ni en inventer. Absent du dossier = badge `Simulateur` ou `n.c.`.
    Les courbes du modèle V7 de l'équipe viennent de `reference/model7_export.json`, généré par `npm run export:model7` depuis `reference/model7.py`.
+   Le schéma des flux Afrique (modes, ports de transbordement, destinations) vient de `reference/schema_flux_afrique.json` ; les tracés de la carte sont précalculés par `scripts/build_routes.py`.
 2. Stack : Vite + React + TypeScript + Tailwind, MapLibre + deck.gl (carte), ECharts (courbes), Framer Motion. Tout tourne dans le navigateur, hors-ligne, `npm run dev`.
 3. Le moteur est un fichier TypeScript (`src/engine.ts`) : fonctions pures. Entre les points du dossier, interpolation linéaire, bornée aux points connus (jamais d'extrapolation).
 4. Un seul script `npm run check` vérifie les 10 chiffres clés de `reference/check.json`. Rien d'autre à tester.
@@ -25,6 +26,7 @@ Plus : mode Présentation (6 étapes plein écran) et vue Comparer. Modularité 
 ## Points ouverts (ne pas trancher seul)
 - Chocs R1/R2/R7 : amplitudes = hypothèses de l'équipe, champs `[à fixer]` tant que non fournis.
 - Ligne logistique 1→1,42 M€ : reclassement, ne s'ajoute pas. Budget = 70 + ΔAfrique + ΔInde.
+- Schéma Afrique révisé (27/11/2026) : Kenya, Tanzanie, Ouganda → Congo ; Angola → Johannesburg ; derniers tronçons en mer + route. Les coûts V9 / V7 restent ceux de l'ancien rattachement tant que l'équipe n'a pas relancé `model7.py`.
 
 ## Méthode
 Une phase à la fois, commit à chaque phase. Après chaque écran : ouvre-le, une capture, critique avec la liste des interdits, corrige. Fin de phase : 5 lignes de bilan, puis j'attends mon feu vert. Journal dans `JOURNAL.md`.

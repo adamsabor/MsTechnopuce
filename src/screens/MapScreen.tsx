@@ -143,7 +143,7 @@ const Pic = ({ kind }: { kind: 'mer' | 'air' | 'route' }) => {
   )
 }
 
-function Legende({ open, onToggle, right }: { open: boolean; onToggle: () => void; right: number }) {
+function Legende({ open, onToggle, right, transb }: { open: boolean; onToggle: () => void; right: number; transb: boolean }) {
   return (
     <div
       className="absolute bottom-3 left-3 z-10 rounded-[12px] border border-line bg-white shadow-[0_8px_30px_-16px_rgba(15,27,45,.3)] transition-[right] duration-200"
@@ -191,6 +191,15 @@ function Legende({ open, onToggle, right }: { open: boolean; onToggle: () => voi
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-accent" /> Client (taille = tonnage)
             </span>
+            {transb && (
+              <span className="inline-flex items-center gap-1.5">
+                <svg width="12" height="12" viewBox="0 0 48 48" aria-hidden>
+                  <path d="M24 4 44 24 24 44 4 24z" fill="#0F1B2D" />
+                  <path d="M24 16 32 24 24 32 16 24z" fill="white" />
+                </svg>
+                Transbordement
+              </span>
+            )}
           </span>
           <button onClick={onToggle} className="ml-auto rounded-md px-1.5 py-0.5 text-[11.5px] font-medium text-muted hover:bg-line-soft hover:text-ink" aria-label="Masquer la légende">
             Masquer
@@ -521,7 +530,7 @@ export default function MapScreen() {
   const avoid = useCallback(
     (W: number, H: number) => [
       { x: 0, y: 0, w: 600, h: 54 },
-      { x: W - (open ? DRAWER_W + 24 : 12) - 236, y: 0, w: 248, h: 54 },
+      { x: W - (open ? DRAWER_W + 24 : 12) - 236, y: open ? 46 : 0, w: 248, h: 54 },
       legende ? { x: 0, y: H - PAD_LEGENDE, w: W, h: PAD_LEGENDE } : { x: 0, y: H - 52, w: 120, h: 52 },
       ...(open ? [{ x: W - DRAWER_W - 16, y: 0, w: DRAWER_W + 16, h: H }] : []),
     ],
@@ -563,7 +572,7 @@ export default function MapScreen() {
         </div>
 
         {/* vues */}
-        <div className="absolute top-3 z-10 transition-[right] duration-200" style={{ right: d ? DRAWER_W + 24 : 12 }}>
+        <div className="absolute z-10 transition-[right,top] duration-200" style={{ right: d ? DRAWER_W + 24 : 12, top: d ? 58 : 12 }}>
           <Segmented
             layoutId="vue-pill"
             size="sm"
@@ -588,7 +597,7 @@ export default function MapScreen() {
           </button>
         )}
 
-        <Legende open={legende} onToggle={() => setLegende((v) => !v)} right={d ? DRAWER_W + 24 : 12} />
+        <Legende open={legende} onToggle={() => setLegende((v) => !v)} right={d ? DRAWER_W + 24 : 12} transb={schema === 'apres'} />
         <AnimatePresence>{d && <Drawer key={selected} d={d} onClose={() => setSelected(null)} />}</AnimatePresence>
         <div className="pointer-events-none absolute bottom-1 right-3 z-0 text-[10px] text-faint/80">Fond Natural Earth · mer : réseau searoute · routes : Natural Earth</div>
       </div>

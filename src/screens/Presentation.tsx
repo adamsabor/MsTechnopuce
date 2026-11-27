@@ -8,6 +8,12 @@ import { AnimatedNumber } from '../components/AnimatedNumber'
 import { Bridge } from '../components/Bridge'
 import { Runway } from '../components/Runway'
 import { OriginBadge } from '../components/OriginBadge'
+import { SCHEMA_PAYS } from '../schemaAfrique'
+
+const SP = {
+  BZV: Object.values(SCHEMA_PAYS).filter((p) => p.gateway === 'BZV'),
+  JNB: Object.values(SCHEMA_PAYS).filter((p) => p.gateway === 'JNB'),
+}
 
 const v9 = budget(LEVIERS_V9)
 
@@ -85,12 +91,12 @@ const ETAPES: Etape[] = [
     eyebrow: 'Afrique',
     titre: 'Deux gateways au lieu de 900 envois directs',
     gros: { v: B.afrique.totaux.envois_an_cible, f: (v) => int(v), unite: 'envois groupés / an', from: B.afrique.totaux.envois_an_actuel },
-    texte: `Johannesburg sert ${B.afrique.gateways.JNB.pays} pays par Durban, Brazzaville ${B.afrique.gateways.BZV.pays} pays par Pointe-Noire. ${pct(B.afrique.part_mer.cible)} du tonnage passe par la mer ; sous ${pct(B.afrique.part_mer.seuil_critique)}, le schéma coûte plus cher qu’aujourd’hui.`,
+    texte: `Le Congo, hub principal, sert ${SP.BZV.length} pays, dont ${SP.BZV.filter((p) => p.mer).length} par feeders maritimes depuis Pointe-Noire ; Johannesburg sert ${SP.JNB.length} pays d’Afrique australe par la route. ${pct(B.afrique.part_mer.cible)} du tonnage arrive par la mer ; sous ${pct(B.afrique.part_mer.seuil_critique)}, le schéma coûte plus cher qu’aujourd’hui.`,
     visuel: (
       <Barres
         items={[
-          { k: 'Johannesburg · 216 t', avant: B.afrique.gateways.JNB.cout_avant, apres: B.afrique.gateways.JNB.cout_apres, o: 'D' },
-          { k: 'Brazzaville · 469 t', avant: B.afrique.gateways.BZV.cout_avant, apres: B.afrique.gateways.BZV.cout_apres, o: 'D' },
+          { k: `Johannesburg · ${int(B.afrique.gateways.JNB.tonnes)} t (V9)`, avant: B.afrique.gateways.JNB.cout_avant, apres: B.afrique.gateways.JNB.cout_apres, o: 'D' },
+          { k: `Congo · ${int(B.afrique.gateways.BZV.tonnes)} t (V9)`, avant: B.afrique.gateways.BZV.cout_avant, apres: B.afrique.gateways.BZV.cout_apres, o: 'D' },
           { k: 'Afrique', avant: v9.afrique.avant, apres: v9.afrique.apres, o: 'D' },
         ]}
       />

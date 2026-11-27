@@ -9,6 +9,7 @@ import type { Topology, GeometryCollection } from 'topojson-specification'
 import worldUrl from 'world-atlas/countries-50m.json?url'
 import { B, type Leviers } from '../engine'
 import { flows, largeur, tirets, GEOMS, GEOMS_AVANT, type Flow, type Schema, type Tiret } from '../flows'
+import { NOEUDS, SCHEMA_PAYS, finDe, gatewayDe, type Noeud } from '../schemaAfrique'
 import { ISO, PAYS_AF, SITES, VILLES_IN, along, norm, type LonLat, type Site } from '../geo'
 import { int } from '../format'
 import { place, textWidth, type LabelOut, type Rect } from './labels'
@@ -22,7 +23,7 @@ export interface ChocCarte {
 
 const BOUNDS: Record<Vue, [[number, number], [number, number]]> = {
   monde: [[-14, -40], [126, 55]],
-  afrique: [[-19, -36], [52, 37.5]],
+  afrique: [[-19, -36], [52, 40]],
   inde: [[67, 7.5], [94, 31.5]],
 }
 
@@ -71,6 +72,19 @@ const ICONS = {
 }
 const ICON_PX = { mer: 30, air: 26, route: 22 }
 const PERIODE = { mer: 18000, air: 6500, route: 9000 }
+/** Distribution Afrique : vitesse constante (ms par km) pour que les petits tronçons ne clignotent pas. */
+const MS_KM = { mer: 3.2, air: 2, route: 6 }
+const periode = (f: Flow) => (f.dernier && f.region === 'afrique' ? Math.max(2600, f.km * MS_KM[f.mode]) : PERIODE[f.mode])
+
+/** Losange des points de transbordement. */
+const LOSANGE = {
+  id: 'losange',
+  url: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><path d="M24 4 44 24 24 44 4 24z" fill="#0F1B2D" stroke="white" stroke-width="4" stroke-linejoin="round"/><path d="M24 16 32 24 24 32 16 24z" fill="white"/></svg>',
+  )}`,
+  width: 48,
+  height: 48,
+}
 
 // ---------------------------------------------------------------------------
 // Destinations et libellés
@@ -85,8 +99,14 @@ interface Dest {
 
 const DESTS: Dest[] = [
   ...B.afrique.pays
-    .filter((p) => PAYS_AF[norm(p.nom)])
-    .map((p) => ({ id: `pays:${p.nom}`, name: p.nom, at: PAYS_AF[norm(p.nom)].at, tonnes: p.kg_an / 1000, chaine: p.gateway === 'JNB' ? 'jnb' : 'bzv' })),
+    .filter((p) => finDe(p.nom) ?? PAYS_AF[norm(p.nom)])
+    .map((p) => ({
+      id: `pays:${p.nom}`,
+      name: p.nom,
+      at: finDe(p.nom) ?? PAYS_AF[norm(p.nom)].at,
+      tonnes: p.kg_an / 1000,
+      chaine: gatewayDe(p.nom) === 'JNB' ? 'jnb' : 'bzv',
+    })),
   ...B.inde.villes.map((v) => ({ id: `ville:${v.nom}`, name: v.nom, at: VILLES_IN[v.nom], tonnes: v.kg_an / 1000, chaine: 'inde' })),
 ]
 
@@ -107,15 +127,32 @@ const NOUVEAUX = ['durban', 'pointe-noire', 'nhava-sheva', 'bom', 'jnb', 'bzv', 
 const SITES_AVANT = SITES.filter((s) => !NOUVEAUX.includes(s.id))
 const destR = (t: number) => 2.6 + Math.sqrt(t) * 0.45
 
+/** Escales du schéma Afrique : ports d'arrivée des feeders et points de transbordement. */
+type Escale = Noeud & { key: string }
+const ESCALES: Escale[] = Object.values(NOEUDS)
+  .filter((n) => (n.type === 'port' || n.type === 'relais') && !SITES.some((s) => s.id === n.id))
+  .map((n) => ({ ...n, key: n.id, id: `n:${n.id}` }))
+const PORTS = ESCALES.filter((n) => !n.transbordement)
+const TRANSB = ESCALES.filter((n) => n.transbordement)
+const nomCourt = (n: string) => n.replace(/\s*\(.*\)$/, '')
+
 const LABELS = [
   ...SITES.map((s) => ({ id: s.id, text: s.name, at: s.at, prio: 1000 + SITE_R[s.kind] * 10, site: true, r: SITE_R[s.kind] })),
-  ...DESTS.filter((d) => !(d.id.startsWith('pays:') && PAYS_AF[norm(d.id.slice(5))].mode === 'local')).map((d) => ({
+  ...DESTS.filter((d) => !(d.id.startsWith('pays:') && SCHEMA_PAYS[d.id.slice(5)]?.local)).map((d) => ({
     id: d.id,
     text: d.name,
     at: d.at,
     prio: d.tonnes,
     site: false,
     r: destR(d.tonnes),
+  })),
+  ...ESCALES.map((n) => ({
+    id: n.id,
+    text: n.transbordement ? `${nomCourt(n.nom)} · ${n.type === 'relais' ? 'relais' : 'transbordement'} vers ${n.transbordement}` : nomCourt(n.nom),
+    at: n.at,
+    prio: n.transbordement ? 900 : 2,
+    site: false,
+    r: n.transbordement ? 8 : 4,
   })),
 ]
 type Label = (typeof LABELS)[number]
@@ -135,6 +172,7 @@ const TIRETS: Record<Schema, Tiret[]> = {
 }
 
 const visibleFlow = (f: Flow, v: Visible) => v[f.mode] && (!f.dernier || v.pays)
+const PAR_ID = Object.fromEntries(GEOMS.map((f) => [f.id, f]))
 
 async function loadWorld() {
   const topo = (await (await fetch(worldUrl)).json()) as Topology<{ countries: GeometryCollection }>
@@ -235,7 +273,15 @@ export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, p
         getCursor: ({ isHovering, isDragging }) => (isDragging ? 'grabbing' : isHovering ? 'pointer' : 'grab'),
         onHover: (info: PickingInfo) => {
           const o = info.object as any
-          const h = !o ? null : info.layer?.id.startsWith('flows') ? `flow:${o.chaine}` : o.id ? `site:${o.id}` : null
+          const h = !o
+            ? null
+            : info.layer?.id.startsWith('flows')
+              ? PAR_ID[o.id]?.pays
+                ? `troncon:${o.id}`
+                : `flow:${o.chaine}`
+              : o.id
+                ? `site:${o.id}`
+                : null
           if (h !== st.current.hover) st.current.hover = h
         },
         onClick: (info: PickingInfo) => {
@@ -251,7 +297,17 @@ export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, p
             const f = st.current.flows.find((x) => x.id === o.id)
             if (!f) return null
             const mode = f.mode === 'mer' ? 'Navire' : f.mode === 'air' ? 'Avion' : 'Camion'
-            html = `<div style="font-weight:600">${mode} · ${int(f.tonnes)} t / an</div><div style="color:#6B7685">${label(f.from)} → ${label(f.to)} · ${int(f.km)} km${f.transit ? ' · ' + f.transit.v : ''}</div><div style="color:#9AA3B0;margin-top:2px">Cliquer pour le détail</div>`
+            const pays = f.pays ? `<div style="color:#3A4759;margin-top:2px">Pour : ${f.pays.join(', ')}</div>` : ''
+            html = `<div style="font-weight:600">${mode} · ${int(f.tonnes)} t / an</div><div style="color:#6B7685">${label(f.from)} → ${label(f.to)} · ${int(f.km)} km${f.transit ? ' · ' + f.transit.v : ''}</div>${pays}<div style="color:#9AA3B0;margin-top:2px">Cliquer pour le détail</div>`
+          } else if (layer.id === 'escales' || layer.id === 'transbordements') {
+            const n = o as Escale
+            const role = n.transbordement
+              ? `${n.type === 'relais' ? 'Relais routier' : 'Transbordement mer → route'} · vers ${n.transbordement}`
+              : `Port d’arrivée · ${Object.values(SCHEMA_PAYS)
+                  .filter((p) => p.mer === n.key)
+                  .map((p) => p.nom)
+                  .join(', ')}`
+            html = `<div style="font-weight:600">${n.nom}</div><div style="color:#6B7685">${role}</div><div style="color:#9AA3B0;margin-top:2px">Cliquer pour le détail</div>`
           } else if (layer.id === 'sites') html = `<div style="font-weight:600">${o.name}</div><div style="color:#9AA3B0">Cliquer pour le détail</div>`
           else if (layer.id === 'dests') html = `<div style="font-weight:600">${o.name}</div><div style="color:#6B7685">${int(o.tonnes)} t / an</div>`
           else return null
@@ -357,11 +413,14 @@ export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, p
         bulles.push({ f, at, text })
       }
       // Libellés des sites et des destinations.
-      const labs = LABELS.filter((l) => (l.site ? V.sites && !(S.schema === 'avant' && NOUVEAUX.includes(l.id)) : V.pays))
+      const labs = LABELS.filter((l) =>
+        l.site ? V.sites && !(S.schema === 'avant' && NOUVEAUX.includes(l.id)) : V.pays && !(S.schema === 'avant' && l.id.startsWith('n:')),
+      )
       const lc = labs.map((l) => ({ id: l.id, text: l.text, px: proj(l.at), r: l.r, size: l.site ? 12.5 : 11, prio: l.prio, force: l.site }))
       const dots = [
         ...(V.sites ? SITES.filter((s) => !(S.schema === 'avant' && NOUVEAUX.includes(s.id))).map((s) => ({ px: proj(s.at), r: SITE_R[s.kind] })) : []),
         ...(V.pays ? DESTS.map((d) => ({ px: proj(d.at), r: destR(d.tonnes), soft: true })) : []),
+        ...(V.pays && S.schema === 'apres' ? ESCALES.map((n) => ({ px: proj(n.at), r: n.transbordement ? 8 : 4, soft: !n.transbordement })) : []),
       ]
       const byId = Object.fromEntries(labs.map((l) => [l.id, l]))
       const res = place(lc, dots, taken, W, H)
@@ -370,8 +429,18 @@ export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, p
     const C = cache.current
     if (!C) return []
 
-    const related = (f: { chaine: string; from: string; to: string }) => {
+    // Survol : un pays ou un tronçon Afrique met en avant tout son trajet depuis Shanghai.
+    const paysSurvol: string[] | null = !hover
+      ? null
+      : hover.startsWith('troncon:')
+        ? (PAR_ID[hover.slice(8)]?.pays ?? null)
+        : hover.startsWith('site:pays:') && SCHEMA_PAYS[hover.slice(10)]
+          ? [hover.slice(10)]
+          : null
+    const gwSurvol = paysSurvol ? new Set<string>(paysSurvol.map((n) => (gatewayDe(n) === 'JNB' ? 'jnb' : 'bzv'))) : null
+    const related = (f: { chaine: string; from: string; to: string; pays?: string[]; dernier?: boolean }) => {
       if (!hover) return true
+      if (paysSurvol) return f.pays ? f.pays.some((n) => paysSurvol.includes(n)) : !f.dernier && gwSurvol!.has(f.chaine)
       if (hover.startsWith('flow:')) return f.chaine === hover.slice(5)
       const id = hover.slice(5)
       return f.from === id || f.to === id || (SITE_CHAINE[id] ?? []).includes(f.chaine)
@@ -386,14 +455,17 @@ export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, p
     if (V.vehicules && !reduce) {
       for (const f of C.byLayer) {
         if (!visibleFlow(f, V) || f.tonnes <= 0.01 || f.km < 60) continue
-        if (f.dernier && S.schema === 'apres' && (zoom < 3.2 || f.tonnes < 15)) continue
+        if (f.dernier && S.schema === 'apres' && f.mode === 'route' && (zoom < 3.2 || f.tonnes < 15)) continue
+        if (f.dernier && S.schema === 'apres' && f.mode === 'mer' && f.tonnes < 15) continue
         if (f.dernier && S.schema === 'avant' && f.tonnes < 30) continue
         if (hover && !related(f)) continue
-        const n = f.dernier ? 1 : Math.min(3, Math.max(1, Math.ceil(f.tonnes / 90)))
+        const n = f.retour ? 2 : f.dernier ? 1 : Math.min(3, Math.max(1, Math.ceil(f.tonnes / 90)))
         const seed = ((f.id.length * 37) % 100) / 100
         for (let k = 0; k < n; k++) {
-          const ph = (now / PERIODE[f.mode] + k / n + seed) % 1
-          vehicules.push({ ...along(f.path, f.ts, ph), mode: f.mode })
+          const ph = (now / periode(f) + k / n + seed) % 1
+          const inverse = f.retour && k % 2 === 1
+          const v = along(f.path, f.ts, inverse ? 1 - ph : ph)
+          vehicules.push({ at: v.at, angle: inverse ? v.angle + 180 : v.angle, mode: f.mode })
         }
       }
     }
@@ -447,7 +519,8 @@ export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, p
         getPosition: (d) => d.at,
         getRadius: (d) => destR(d.tonnes),
         radiusUnits: 'pixels',
-        getFillColor: (d) => alpha(MER, !hover || hover === `site:${d.id}` || related({ chaine: d.chaine, from: '', to: d.id }) ? 0.9 : 0.25),
+        getFillColor: (d) =>
+          alpha(MER, !hover || hover === `site:${d.id}` || (paysSurvol ? paysSurvol.includes(d.name) : related({ chaine: d.chaine, from: '', to: d.id })) ? 0.9 : 0.25),
         getLineColor: WHITE,
         lineWidthUnits: 'pixels',
         getLineWidth: 1.5,
@@ -470,6 +543,31 @@ export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, p
         pickable: true,
         updateTriggers: { getRadius: S.surface + S.schema, getFillColor: S.schema, getLineColor: S.schema },
         transitions: { getRadius: 220 },
+      }),
+      new ScatterplotLayer<Escale>({
+        id: 'escales',
+        data: PORTS,
+        visible: V.pays && S.schema === 'apres',
+        getPosition: (n) => n.at,
+        getRadius: 4,
+        radiusUnits: 'pixels',
+        getFillColor: WHITE,
+        getLineColor: (n) => alpha(INK, !paysSurvol || Object.values(SCHEMA_PAYS).some((p) => p.mer === n.key && paysSurvol.includes(p.nom)) ? 0.85 : 0.2),
+        getLineWidth: 1.8,
+        lineWidthUnits: 'pixels',
+        stroked: true,
+        pickable: true,
+        updateTriggers: { getLineColor: colorKey },
+      }),
+      new IconLayer<Escale>({
+        id: 'transbordements',
+        data: TRANSB,
+        visible: V.pays && S.schema === 'apres',
+        getPosition: (n) => n.at,
+        getIcon: () => LOSANGE,
+        getSize: 17,
+        sizeUnits: 'pixels',
+        pickable: true,
       }),
       new IconLayer<(typeof vehicules)[number]>({
         id: 'vehicules',
@@ -554,6 +652,7 @@ export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, p
 }
 
 function label(id: string) {
+  if (id.startsWith('n:')) return nomCourt(NOEUDS[id.slice(2)]?.nom ?? id)
   if (id.startsWith('pays:')) return id.slice(5)
   if (id.startsWith('ville:')) return id.slice(6)
   return SITES.find((s) => s.id === id)?.name ?? id
@@ -566,5 +665,6 @@ function posOf(id: string, F: Flow[]): LonLat | undefined {
   }
   const s = SITES.find((x) => x.id === id)
   if (s) return s.at
+  if (id.startsWith('n:')) return NOEUDS[id.slice(2)]?.at
   return DESTS.find((d) => d.id === id)?.at
 }

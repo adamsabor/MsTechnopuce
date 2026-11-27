@@ -150,3 +150,37 @@ Demande : tracés réalistes « type Waze », légendes plus parlantes, carte pl
 
 ### Parcours de soutenance (mis à jour)
 `P` présentation → `1` vue d'ensemble → `2` carte : « Aujourd'hui » puis « Nouveau schéma », curseurs à gauche, survol et clic sur une liaison → `⌘K` choc Durban → `3` Disruption → `2` le choc apparaît sur la carte → `C` comparer.
+
+## Itération 5 · schéma des flux Afrique révisé (27/11/2026)
+
+Demande de l'équipe : refaire la carte animée selon le schéma Afrique revu (modes, ports de transbordement, destinations finales).
+
+### Décisions
+- **Source unique** : `reference/schema_flux_afrique.json`, qui décrit les liaisons seulement (nœuds, couloirs maritimes, chaîne par pays), sans aucun chiffre. Il est lu par l'application (`src/schemaAfrique.ts`) et par `scripts/build_routes.py`.
+- **Gateway Congo (hub principal, 19 pays)** :
+  - feeders maritimes depuis Pointe-Noire, puis route locale :
+    - côte ouest et Méditerranée : Lagos, Cotonou, Tema, Abidjan, Monrovia, Conakry, Dakar, Tanger Med, Alger, Radès, Tripoli, Alexandrie ;
+    - côte est, par Le Cap : Dar es Salaam, Mombasa ;
+  - route depuis Brazzaville : Douala (Cameroun, 1 672 km), Kinshasa (RD Congo, traversée du fleuve) ;
+  - distribution locale : Congo.
+- **Gateway Johannesburg (5 pays)** : tout par la route vers Gaborone, Harare et Maputo ; route consolidée Johannesburg → Windhoek → Luanda pour l'Angola ; distribution locale en Afrique du Sud.
+- **Transbordements visibles** : losange noir et libellé « … transbordement vers … ».
+  - Abidjan : Mali, par la route Abidjan → Bamako (1 120 km) ;
+  - Mombasa : Ouganda, par Mombasa → Nairobi → Kampala ;
+  - Windhoek : relais routier vers l'Angola.
+- **Tronçons fusionnés** : quand plusieurs pays empruntent le même couloir (côte ouest, Mombasa → Nairobi), un seul trait cumule leurs tonnages du dossier. Le survol d'un pays ou d'un tronçon isole tout son trajet depuis Shanghai.
+- **Pointe-Noire ⇄ Brazzaville** : liaison dans les deux sens. Montent à Brazzaville les arrivées mer pour le Congo, la RDC et le Cameroun ; redescendent vers Pointe-Noire les arrivées avion destinées aux feeders. Les deux sont animés.
+- **Tracés** : `searoute` escale par escale (couloir ouest 11 779 km de Pointe-Noire à Alexandrie, couloir est 8 227 km) et routes Natural Earth. Les liaisons port → ville de moins de 40 km sont en ligne directe. Les tracés Inde et Durban sont inchangés (vérifié octet par octet).
+
+### Chiffres et rattachement
+- Aucun chiffre du dossier modifié ; `npm run check` donne 10/10.
+- Quatre pays changent de gateway : Kenya, Tanzanie et Ouganda passent de Johannesburg au Congo ; l'Angola fait le chemin inverse.
+- La carte suit le nouveau rattachement : 532 t pour le Congo, 153 t pour Johannesburg, contre 469 t et 216 t dans le dossier.
+- Les coûts V9 et V7 restent ceux du dossier. Ils ont été calculés sur l'ancien rattachement et avec l'ancien dernier tronçon (souvent l'avion). Le tiroir de chaque gateway et de chaque pays le signale.
+- La page Disruption garde la base du dossier : son calcul de coût dépend des courbes V7.
+
+### Revue visuelle
+- Corrigé :
+  - cadrage Afrique qui coupait la Méditerranée sous la barre des couches ;
+  - bulles de transbordement qui masquaient la route Abidjan → Bamako (remplacées par les libellés des losanges) ;
+  - sélecteur Monde / Afrique / Inde qui chevauchait les couches quand le tiroir est ouvert.

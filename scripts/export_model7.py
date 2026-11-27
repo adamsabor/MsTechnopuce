@@ -31,6 +31,7 @@ for s in STEPS:
     courbe.append({"part": s, "cout": a["total"], "BZV": h["BZV"]["apres"], "JNB": h["JNB"]["apres"]})
 
 central = m.africa("central")
+xy = {c[0]: c[3] for c in m.C}
 scen = {}
 for sc, label in (("prudent", "stress"), ("central", "central"), ("ambitieux", "favorable")):
     af = m.africa(sc)
@@ -53,9 +54,12 @@ out = {
         "seuil_rentabilite": m.breakeven_sea("central"),
         "decomposition_central": {k: v for k, v in central["W"].items()},
         "pays_central": [
-            {k: r[k] for k in ("pays", "t", "hub", "km", "mode", "aero", "port", "unit", "cost", "base")}
+            {**{k: r[k] for k in ("pays", "t", "hub", "km", "mode", "aero", "port", "unit", "cost", "base")},
+             "lat": xy[r["pays"]][0], "lon": xy[r["pays"]][1]}
             for r in central["rows"]
         ],
+        "hubs": {"BZV": {"lat": m.KIN[0], "lon": m.KIN[1]}, "JNB": {"lat": m.JNB[0], "lon": m.JNB[1]}},
+        "hub_params": {"BZV": m.HUB["co"], "JNB": m.HUB["sa"]},
     },
     "scenarios": scen,
 }

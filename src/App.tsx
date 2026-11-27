@@ -1,10 +1,12 @@
-import { useEffect } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { TopBar } from './components/TopBar'
 import { OriginLegend } from './components/OriginBadge'
 import { Overview } from './screens/Overview'
 import { Levers } from './screens/Levers'
 import { Soon } from './screens/Soon'
+
+const MapScreen = lazy(() => import('./screens/MapScreen'))
 import { TABS, useSim } from './store'
 import { titreEnsemble } from './copy'
 
@@ -66,7 +68,9 @@ export default function App() {
             {tab === 'ensemble' && <Overview />}
             {tab === 'leviers' && <Levers />}
             {tab === 'carte' && (
-              <Soon title="Carte des flux" phase={2} lines={['Arcs mer et air proportionnels au tonnage', 'Couches Mer, Air, Sites, Pays', 'Tiroir par site avec l’origine de chaque chiffre']} />
+              <Suspense fallback={<div className="card h-[calc(100vh-232px)] min-h-[640px]" />}>
+                <MapScreen />
+              </Suspense>
             )}
             {tab === 'disruption' && (
               <Soon title="Disruption" phase={3} lines={['Barre de commande Ctrl/⌘ K', 'Frise 52 semaines', 'Plans de repli du dossier, chiffrés']} />

@@ -1,0 +1,226 @@
+/**
+ * Contenu du tiroir par site : chaque chiffre porte son origine (dossier, modèle ou simulateur).
+ */
+import { B, M7, LEVIERS_V9, afriqueGateways, indeGain, scoreSite, type Leviers, type Origin } from './engine'
+import { T_BZV, T_INDE, T_JNB } from './flows'
+import { norm, PAYS_AF } from './geo'
+import { int, meur, num, signed } from './format'
+import { isBaseline } from './store'
+
+export interface Row {
+  k: string
+  v: string
+  o: Origin
+  tone?: 'accent' | 'alert'
+}
+
+export interface Split {
+  label: string
+  mer: number
+  air: number
+}
+
+export interface Details {
+  eyebrow: string
+  title: string
+  sub?: string
+  rows: Row[]
+  split?: Split
+  chips?: string[]
+  note?: { title: string; text: string; o: Origin; tone?: 'alert' }
+}
+
+const t = (v: number) => `${int(v)} t`
+const MODE_FR: Record<string, string> = { air: 'Avion', route: 'Route', local: 'Sur place' }
+
+/** Origine d'une valeur dépendant des leviers : celle du dossier au réglage V9, Simulateur sinon. */
+const live = (l: Leviers, dossier: Origin = 'D'): Origin => (isBaseline(l) ? dossier : 'SIM')
+
+function gateway(code: 'JNB' | 'BZV', l: Leviers): Details {
+  const g = B.afrique.gateways[code]
+  const tot = code === 'JNB' ? T_JNB : T_BZV
+  const apres = afriqueGateways(l.merAfrique)[code]
+  const d = apres / g.cout_avant - 1
+  const pays = B.afrique.pays.filter((p) => p.gateway === code).map((p) => p.nom)
+  return {
+    eyebrow: code === 'JNB' ? 'Gateway · Afrique australe et de l’Est' : 'Gateway · Afrique centrale, de l’Ouest et du Nord',
+    title: g.nom,
+    sub: `Entrée par la mer : ${g.entree_mer}`,
+    rows: [
+      { k: 'Pays servis', v: String(g.pays), o: 'C' },
+      { k: 'Tonnage', v: t(tot), o: 'S' },
+      { k: 'Par départ', v: `${num(g.t_par_depart, 1)} t`, o: 'D' },
+      { k: 'Coût aujourd’hui', v: meur(g.cout_avant), o: 'D' },
+      { k: 'Coût après', v: meur(apres), o: live(l), tone: d > 0 ? 'alert' : 'accent' },
+      { k: 'Écart', v: `${signed(d * 100, 0)} %`, o: live(l), tone: d > 0 ? 'alert' : 'accent' },
+    ],
+    split: { label: 'Arrivées', mer: l.merAfrique * tot, air: (1 - l.merAfrique) * tot },
+    chips: pays,
+    note:
+      code === 'BZV'
+        ? { title: 'Point ouvert', text: B.risques.find((r) => r.id === 'R9')!.titre, o: 'D' }
+        : { title: 'Risque R1 · probabilité élevée', text: `${B.risques[0].titre}. ${B.risques[0].parade_dossier}.`, o: 'D', tone: 'alert' },
+  }
+}
+
+export function details(id: string, l: Leviers): Details | null {
+  if (id === 'jnb') return gateway('JNB', l)
+  if (id === 'bzv') return gateway('BZV', l)
+
+  if (id === 'shanghai') {
+    return {
+      eyebrow: 'Usine · Mobile Communication',
+      title: 'Shanghai',
+      sub: 'Production à la commande : le stock reste faible.',
+      rows: [
+        { k: 'Vers l’Afrique', v: t(B.afrique.totaux.tonnes), o: 'S' },
+        { k: 'Envois Afrique / an', v: `${int(B.afrique.totaux.envois_an_actuel)} → ${int(B.afrique.totaux.envois_an_cible)}`, o: 'D' },
+        { k: 'Vers l’Inde', v: t(B.inde.totaux.tonnes), o: 'S' },
+        { k: 'Départs Inde / an', v: int(B.inde.totaux.departs_an), o: 'D' },
+        { k: 'Une palette', v: `${int(B.inde.surface.cartes_par_palette)} cartes · ${int(B.inde.surface.palette_kg)} kg`, o: 'S' },
+      ],
+      split: {
+        label: 'Départs de Shanghai',
+        mer: l.merAfrique * B.afrique.totaux.tonnes + l.merInde * T_INDE,
+        air: (1 - l.merAfrique) * B.afrique.totaux.tonnes + (1 - l.merInde) * T_INDE,
+      },
+    }
+  }
+
+  if (id === 'singapour' || id === 'heathrow') {
+    const L = B.londres
+    return {
+      eyebrow: id === 'singapour' ? 'Usine · Secure Transactions' : 'Aéroport · banques britanniques',
+      title: id === 'singapour' ? 'Singapour → Heathrow' : 'Londres Heathrow',
+      sub: L.retenu,
+      rows: [
+        { k: 'Tonnage', v: t(L.tonnes), o: 'S' },
+        { k: 'Vols / semaine', v: String(L.vols_par_semaine), o: 'S' },
+        { k: 'Par envoi', v: `${num(L.t_par_envoi, 1)} t`, o: 'S' },
+        { k: 'Délai maximal', v: `${L.delai_max_jours} jours`, o: 'S' },
+        { k: 'Poste sécurisé', v: meur(L.poste_securise_meur, 0), o: 'S' },
+        { k: 'Coût BRINKS', v: 'n.c.', o: 'N' },
+      ],
+      note: {
+        title: 'Gain non compté',
+        text: `${num(L.gain_par_10pct_meur, 1)} M€ par tranche de 10 % du poste sécurisé, sous réserve de l’accord VISA/MasterCard sur l’emballage scellé (${L.incoterm}).`,
+        o: 'D',
+      },
+    }
+  }
+
+  if (id === 'durban' || id === 'pointe-noire') {
+    const jnb = id === 'durban'
+    const g = B.afrique.gateways[jnb ? 'JNB' : 'BZV']
+    const tot = jnb ? T_JNB : T_BZV
+    return {
+      eyebrow: jnb ? 'Port d’entrée · vers Johannesburg' : 'Port d’entrée · vers Brazzaville',
+      title: jnb ? 'Durban' : 'Pointe-Noire',
+      sub: g.entree_mer,
+      rows: [
+        { k: 'Tarif mer depuis Shanghai', v: `${num(jnb ? B.afrique.tarifs.mer_durban_eur_kg : B.afrique.tarifs.mer_pointe_noire_eur_kg)} €/kg`, o: 'M' },
+        { k: 'Tarif actuel (avion)', v: `${num(B.afrique.envoi_actuel.eur_par_kg)} €/kg`, o: 'S' },
+        { k: 'Transit mer', v: `${M7.afrique.hub_params[jnb ? 'JNB' : 'BZV'].d_sea} jours`, o: 'H' },
+        { k: 'Par mer', v: t(l.merAfrique * tot), o: live(l) },
+      ],
+      split: { label: `Flux ${g.nom}`, mer: l.merAfrique * tot, air: (1 - l.merAfrique) * tot },
+      note: jnb
+        ? { title: 'Risque R1 · actualité vérifiée', text: `${B.risques[0].titre}. ${B.risques[0].sources}.`, o: 'D', tone: 'alert' }
+        : { title: 'Risque R3', text: B.risques.find((r) => r.id === 'R3')!.parade_dossier + '.', o: 'D' },
+    }
+  }
+
+  if (id === 'nhava-sheva') {
+    const merT = l.merInde * T_INDE
+    return {
+      eyebrow: 'Port d’entrée · Inde',
+      title: 'Nhava Sheva',
+      sub: 'Conteneurs de 40 pieds depuis Shanghai, puis route vers Bhiwandi.',
+      rows: [
+        { k: 'Tarif conteneur 40 pieds', v: `${num(B.inde.tarifs.conteneur_40_nhava_sheva_eur_kg)} €/kg`, o: 'M' },
+        { k: 'Tarif avion', v: `${num(B.inde.tarifs.avion_chine_inde_eur_kg)} €/kg`, o: 'M' },
+        { k: 'Par mer', v: t(merT), o: live(l) },
+        { k: 'Conteneurs / an', v: `≈ ${int(Math.ceil(merT / 8))}`, o: isBaseline(l) ? 'D' : 'SIM' },
+      ],
+      split: { label: 'Arrivées Inde', mer: merT, air: T_INDE - merT },
+      note: { title: 'Risque R3', text: B.risques.find((r) => r.id === 'R3')!.titre + '.', o: 'D' },
+    }
+  }
+
+  if (id === 'bom') {
+    const airT = (1 - l.merInde) * T_INDE
+    return {
+      eyebrow: 'Aéroport · fret aérien groupé',
+      title: 'Aéroport de Mumbai',
+      rows: [
+        { k: 'Tarif avion Chine → Inde', v: `${num(B.inde.tarifs.avion_chine_inde_eur_kg)} €/kg`, o: 'M' },
+        { k: 'Par avion', v: t(airT), o: live(l) },
+        { k: 'Moyenne hebdomadaire', v: `${num(airT / 52, 1)} t`, o: live(l) },
+      ],
+      split: { label: 'Arrivées Inde', mer: T_INDE - airT, air: airT },
+    }
+  }
+
+  if (id === 'bhiwandi') {
+    const opt = B.inde.options_5_ans.louer_3pl
+    return {
+      eyebrow: 'Entrepôt · exploité par un 3PL',
+      title: 'Bhiwandi',
+      sub: `${B.inde.villes.length} villes livrées, un départ par semaine et par ville.`,
+      rows: [
+        { k: 'Surface louée', v: `${int(l.surfaceM2)} m²`, o: l.surfaceM2 === LEVIERS_V9.surfaceM2 ? 'C' : 'SIM' },
+        { k: 'Besoin an 1 · an 5', v: `${int(B.inde.surface.besoin_m2_an1)} · ${int(B.inde.surface.besoin_m2_an5)} m²`, o: 'D' },
+        { k: 'Score du site', v: `${int(scoreSite('Bhiwandi'))} / 100`, o: 'D' },
+        { k: 'Plan B', v: `${B.inde.sites.plan_b} · ${int(scoreSite('Pune'))} / 100`, o: 'D' },
+        { k: 'Location + 3PL, 5 ans', v: `${meur(opt.cout)} · ouverture ${opt.ouverture_mois.join('–')} mois`, o: 'D' },
+        { k: 'Gain Inde', v: meur(indeGain(l.merInde, l.surfaceM2), 3), o: live(l), tone: 'accent' },
+      ],
+      split: { label: 'Arrivées', mer: l.merInde * T_INDE, air: (1 - l.merInde) * T_INDE },
+      note: { title: 'Engagements du 3PL', text: 'Livraisons dans le délai ≥ 98 % · exactitude du stock ≥ 99,9 % · mise en stock < 48 h.', o: 'D' },
+    }
+  }
+
+  if (id.startsWith('pays:')) {
+    const nom = id.slice(5)
+    const p = B.afrique.pays.find((x) => x.nom === nom)
+    const m = PAYS_AF[norm(nom)]
+    if (!p || !m) return null
+    const via = p.gateway === 'JNB' ? 'Johannesburg' : 'Brazzaville'
+    return {
+      eyebrow: `Pays · via ${via}`,
+      title: nom,
+      sub: m.mode === 'local' ? 'Pays de la gateway : livraison sur place.' : `Dernier tronçon depuis ${via} : ${MODE_FR[m.mode].toLowerCase()}, ${int(m.km)} km.`,
+      rows: [
+        { k: 'Tonnage', v: t(p.kg_an / 1000), o: 'S' },
+        { k: 'Envois / mois aujourd’hui', v: String(p.envois_mois), o: 'S' },
+        { k: 'Gateway', v: p.gateway, o: 'C' },
+        { k: 'Dernier tronçon', v: MODE_FR[m.mode], o: 'H' },
+        { k: 'Coût aujourd’hui', v: `${num(B.afrique.envoi_actuel.eur_par_kg)} €/kg`, o: 'S' },
+        { k: 'Coût après (modèle V7)', v: `${num(m.unit)} €/kg`, o: 'D', tone: m.unit > B.plafond_eur_kg ? 'alert' : 'accent' },
+      ],
+      note:
+        m.unit > B.plafond_eur_kg
+          ? { title: 'Au-dessus du plafond par liaison', text: `Le dossier plafonne chaque liaison à ${num(B.plafond_eur_kg)} €/kg (risque R7).`, o: 'D', tone: 'alert' }
+          : undefined,
+    }
+  }
+
+  if (id.startsWith('ville:')) {
+    const nom = id.slice(6)
+    const v = B.inde.villes.find((x) => x.nom === nom)
+    if (!v) return null
+    return {
+      eyebrow: 'Ville · livrée depuis Bhiwandi',
+      title: nom,
+      rows: [
+        { k: 'Volume annuel', v: t(v.kg_an / 1000), o: 'S' },
+        { k: 'Poids moyen par départ', v: `${int(v.kg_par_depart)} kg`, o: 'S' },
+        { k: 'Délai cible', v: `${v.delai_jours_ouvres} jour${v.delai_jours_ouvres > 1 ? 's' : ''} ouvré${v.delai_jours_ouvres > 1 ? 's' : ''}`, o: 'D' },
+        { k: 'Fréquence', v: '1 départ / semaine', o: 'S' },
+        { k: 'Livraison', v: `Route · ${num(B.inde.tarifs.express_routier_eur_kg)} €/kg`, o: 'M' },
+      ],
+    }
+  }
+  return null
+}
+

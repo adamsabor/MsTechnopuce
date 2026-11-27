@@ -42,3 +42,41 @@
 ### Pour la phase 2
 - `model7_export.json` contient déjà, par pays : km, mode, aéroport, port, coût. Les coordonnées sont dans `reference/model7.py` (liste `C`) : à exporter pour la carte.
 - Le bundle fait plus de 500 kB (ECharts + Framer). À découper quand deck.gl et MapLibre arriveront.
+
+## Phase 2 · carte (27/11/2026)
+
+### Décisions
+- **Fond hors ligne** : MapLibre sans tuiles ni glyphes ; pays Natural Earth 1:50m (`world-atlas`), chargés depuis le bundle. Océan #E8EDF3, terres blanches, pays destinataires teintés selon leur tonnage (couche Pays).
+- **Géographie** (`src/geo.ts`) :
+  - coordonnées publiques des sites et des 19 villes ;
+  - aéroports des 24 pays repris de `model7.py` (désormais exportés) ;
+  - routes maritimes par points de passage réels (détroit de Taïwan, Malacca, sud du Sri Lanka, sud de Madagascar, cap de Bonne-Espérance), lissées en Catmull-Rom.
+- **Flux** (`src/flows.ts`) :
+  - géométrie calculée une seule fois ;
+  - tonnages tirés des leviers : mer = part × tonnage des gateways (216 t JNB, 469 t BZV, 433 t Inde), avion = le reste, dernier tronçon = tonnage du pays ou de la ville ;
+  - mode du dernier tronçon Afrique selon le modèle V7 ;
+  - Londres : 360 t en avion.
+- **Rendu** :
+  - deck.gl via `MapboxOverlay` ;
+  - épaisseur = 0,9 px + 0,032 px par tonne (plafond 14 px) ;
+  - mer en accent, air en ardoise, route en gris ;
+  - une impulsion `TripsLayer` par liaison, plus lente sur mer (9 s) qu'en avion (3,6 s) ;
+  - animation coupée si `prefers-reduced-motion`.
+- **Libellés** : le `CollisionFilterExtension` de deck.gl n'affiche rien en mode superposé. Je l'ai remplacé par un placement maison (`components/labels.ts`) :
+  - glouton, par priorité (sites, puis tonnage) ;
+  - 4 positions candidates ;
+  - les points et les panneaux de la carte comptent comme obstacles ;
+  - un site peut recouvrir un petit point de destination s'il n'a pas d'autre place ;
+  - recalcul à chaque mouvement de la carte.
+- **Tiroir** (`src/sites.ts`) : chaque chiffre porte son origine. Une valeur qui dépend des leviers est « D » au réglage V9 et « Simulateur » ailleurs.
+- **Caméra** : vues Monde, Afrique et Inde. Le tiroir ne recadre plus la carte ; si le site sélectionné est caché, la carte se recentre à l'horizontale.
+
+### Revue visuelle (captures à 1 440 et 1 280 px)
+- Corrigé : carte vide, car `.maplibregl-map` imposait `position: relative` et écrasait `absolute inset-0`.
+- Corrigé : libellés absents avec le filtre anti-collision, puis superposés sans lui ; ensuite « Johannesburg » masqué par les points voisins.
+- Corrigé : arcs aériens Shanghai → Afrique qui traversaient l'Inde (courbure inversée, ils passent maintenant au-dessus de l'océan Indien).
+- Corrigé : à l'ouverture du tiroir, la carte dézoomait et cachait le site sélectionné ; le déplacement vers l'est était aussi bloqué (`renderWorldCopies`).
+
+### Pour la phase 3
+- La carte est chargée à part (`lazy`) : environ 480 ko gzip, plus 233 ko pour les pays.
+- Pour rejouer R1 (Durban) et R2 (mer Rouge) sur la carte : `ROUTES_MER` et `GEOMS` permettent de griser ou dévier une route.

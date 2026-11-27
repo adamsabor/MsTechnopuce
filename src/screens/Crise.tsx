@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowRight, Check, ChevronDown, CircleAlert, Loader2, Map as MapIcon, X } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, CircleAlert, Loader2, Map as MapIcon, RotateCcw, X } from 'lucide-react'
 import { B } from '../engine'
 import { RISKS } from '../disruption'
 import { int, montant, num, pct } from '../format'
 import { useSim } from '../store'
 import { OriginBadge } from '../components/OriginBadge'
 import { useCrise, type Etape } from '../ia/store'
-import { chiffrage, INTENSITES, nombresDe, paramsChoc, statut, type Intensite, type Mission, type Resultat, type Source, type Statut } from '../ia/analyse'
+import { chiffrage, INTENSITES, nombresDe, paramsChoc, statut, type Cotation, type Intensite, type Mission, type Resultat, type Source, type Statut } from '../ia/analyse'
 import { ARBRE, POINTS } from '../ia/corpus'
 
 // ---------------------------------------------------------------------------
@@ -370,8 +370,32 @@ const NIVEAU: Record<string, number> = { Faible: 0, Moyenne: 1, Moyen: 1, Élev�
 const AXE_P = ['Faible', 'Moyenne', 'Élevée']
 const AXE_I = ['Faible', 'Moyen', 'Élevé']
 
+const coteDossier = (id: string): Cotation => {
+  const r = B.risques.find((x) => x.id === id)!
+  return { p: NIVEAU[r.probabilite], i: NIVEAU[r.impact] }
+}
+
+/**
+ * Matrice probabilité × impact. Les risques se déplacent par glisser-déposer : la cotation recotée
+ * est gardée dans le navigateur, la case du dossier reste visible en filigrane.
+ */
 function Matrice({ choisi, onChoisir, faits }: { choisi: string; onChoisir: (id: string) => void; faits: Set<string> }) {
-  const cell = (p: number, i: number) => B.risques.filter((r) => NIVEAU[r.probabilite] === p && NIVEAU[r.impact] === i)
+  const { cotations, recoter, retablirCotations } = useCrise()
+  const [glisse, setGlisse] = useState<string | null>(null)
+  const [cible, setCible] = useState<string | null>(null)
+  const cote = (id: string) => cotations[id] ?? coteDossier(id)
+  const ici = (p: number, i: number) => B.risques.filter((r) => cote(r.id).p === p && cote(r.id).i === i)
+  const fantomes = (p: number, i: number) => B.risques.filter((r) => cotations[r.id] && coteDossier(r.id).p === p && coteDossier(r.id).i === i)
+  const deposer = (p: number, i: number) => {
+    if (!glisse) return
+    const d = coteDossier(glisse)
+    recoter(glisse, d.p === p && d.i === i ? null : { p, i })
+    onChoisir(glisse)
+    setGlisse(null)
+    setCible(null)
+  }
+  const nRecotes = Object.keys(cotations).length
+
   return (
     <div>
       <div className="grid grid-cols-[64px_repeat(3,minmax(0,1fr))] gap-1.5">
@@ -391,28 +415,62 @@ function Matrice({ choisi, onChoisir, faits }: { choisi: string; onChoisir: (id:
             {[0, 1, 2].map((p) => {
               const score = (p + 1) * (i + 1)
               const fond = score >= 6 ? 'bg-alert-soft' : score >= 3 ? 'bg-alert/[0.05]' : 'bg-line-soft/70'
+              const k = `${p}-${i}`
               return (
-                <div key={p} className={`flex min-h-[86px] flex-wrap content-start gap-1.5 rounded-[10px] p-2 ${fond}`}>
-                  {cell(p, i).map((r) => {
+                <div
+                  key={p}
+                  onDragOver={(e) => {
+                    if (!glisse) return
+                    e.preventDefault()
+                    e.dataTransfer.dropEffect = 'move'
+                    if (cible !== k) setCible(k)
+                  }}
+                  onDragLeave={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node)) setCible((c) => (c === k ? null : c))
+                  }}
+                  onDrop={(e) => (e.preventDefault(), deposer(p, i))}
+                  className={`flex min-h-[86px] flex-wrap content-start gap-1.5 rounded-[10px] p-2 transition-[box-shadow,background] duration-150 ${fond} ${
+                    cible === k ? 'ring-2 ring-accent ring-offset-1' : glisse ? 'ring-1 ring-dashed ring-faint/60' : ''
+                  }`}
+                >
+                  {ici(p, i).map((r) => {
                     const on = r.id === choisi
                     const chiffrable = r.id in RISKS
+                    const recote = !!cotations[r.id]
                     return (
-                      <button
-                        key={r.id}
-                        onClick={() => onChoisir(r.id)}
-                        aria-pressed={on}
-                        title={r.titre}
-                        className={`inline-flex max-w-full items-center gap-1.5 rounded-[8px] border px-2 py-1 text-left text-[11.5px] transition-colors duration-150 ${
-                          on ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink-2 hover:border-faint hover:text-ink'
-                        }`}
-                      >
-                        <span className={`font-display text-[11px] font-semibold tnum ${on ? 'text-white/70' : 'text-faint'}`}>{r.id}</span>
-                        <span className="truncate">{COURT[r.id] ?? r.titre}</span>
-                        {chiffrable && <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${on ? 'bg-white' : 'bg-accent'}`} title="Chiffrable par le moteur" />}
-                        {faits.has(r.id) && <Check size={11} className={on ? 'text-white/80' : 'text-accent'} />}
-                      </button>
+                      <motion.div key={r.id} layout layoutId={`risque-${r.id}`} transition={{ duration: 0.22, ease: [0.2, 0.7, 0.2, 1] }} className="max-w-full">
+                        <button
+                          draggable
+                          onDragStart={(e) => {
+                            e.dataTransfer.effectAllowed = 'move'
+                            e.dataTransfer.setData('text/plain', r.id)
+                            setGlisse(r.id)
+                          }}
+                          onDragEnd={() => (setGlisse(null), setCible(null))}
+                          onClick={() => onChoisir(r.id)}
+                          aria-pressed={on}
+                          title={`${r.titre}${recote ? ' · recoté par l’équipe' : ''} · glisser pour recoter`}
+                          className={`inline-flex max-w-full cursor-grab items-center gap-1.5 rounded-[8px] border px-2 py-1 text-left text-[11.5px] transition-colors duration-150 active:cursor-grabbing ${
+                            on ? 'border-ink bg-ink text-white' : recote ? 'border-accent bg-white text-ink hover:border-accent-ink' : 'border-line bg-white text-ink-2 hover:border-faint hover:text-ink'
+                          } ${glisse === r.id ? 'opacity-40' : ''}`}
+                        >
+                          <span className={`font-display text-[11px] font-semibold tnum ${on ? 'text-white/70' : 'text-faint'}`}>{r.id}</span>
+                          <span className="truncate">{COURT[r.id] ?? r.titre}</span>
+                          {chiffrable && <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${on ? 'bg-white' : 'bg-accent'}`} title="Chiffrable par le moteur" />}
+                          {faits.has(r.id) && <Check size={11} className={on ? 'text-white/80' : 'text-accent'} />}
+                        </button>
+                      </motion.div>
                     )
                   })}
+                  {fantomes(p, i).map((r) => (
+                    <span
+                      key={`f-${r.id}`}
+                      title={`${r.id} : case du dossier`}
+                      className="inline-flex items-center rounded-[8px] border border-dashed border-faint/70 px-2 py-1 text-[11px] text-faint tnum"
+                    >
+                      {r.id}
+                    </span>
+                  ))}
                 </div>
               )
             })}
@@ -431,14 +489,22 @@ function Matrice({ choisi, onChoisir, faits }: { choisi: string; onChoisir: (id:
           </div>
         ))}
       </div>
-      <div className="mt-2 flex items-center gap-4 pl-[70px] text-[11px] text-muted">
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 pl-[70px] text-[11px] text-muted">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-1.5 w-1.5 rounded-full bg-accent" /> chiffrable par le moteur (R1, R2, R7)
+          <span className="h-1.5 w-1.5 rounded-full bg-accent" /> chiffrable par le moteur
         </span>
         <span className="inline-flex items-center gap-1.5">
           <Check size={11} className="text-accent" /> déjà analysé
         </span>
-        <OriginBadge o="D" />
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-3 w-5 rounded-[4px] border border-dashed border-faint/70" /> case du dossier
+        </span>
+        <span>Glisser un risque pour le recoter</span>
+        {nRecotes > 0 && (
+          <button onClick={retablirCotations} className="ml-auto inline-flex items-center gap-1 font-medium text-accent hover:underline">
+            <RotateCcw size={11} /> Cotations du dossier ({nRecotes} recoté{nRecotes > 1 ? 's' : ''})
+          </button>
+        )}
       </div>
     </div>
   )
@@ -447,14 +513,29 @@ function Matrice({ choisi, onChoisir, faits }: { choisi: string; onChoisir: (id:
 function Fiche({ id, enCours, mission, onGenerer, onArreter }: { id: string; enCours: boolean; mission: Mission | null; onGenerer: (i: Intensite) => void; onArreter: () => void }) {
   const r = B.risques.find((x) => x.id === id)!
   const chiffrable = id in RISKS
+  const { cotations, recoter } = useCrise()
+  const cot = cotations[id]
   const actif = (i: Intensite) => enCours && mission?.type === 'generation' && mission.risque === id && mission.intensite === i
   return (
     <aside className="flex flex-col rounded-[12px] bg-[#FBFBFC] p-5 ring-1 ring-line">
       <div className="flex items-center gap-2">
         <span className="rounded-[6px] bg-ink px-2 py-[3px] text-[11px] font-semibold text-white">{r.id}</span>
-        <span className="text-[11.5px] text-muted">
-          probabilité {r.probabilite.toLowerCase()} · impact {r.impact.toLowerCase()}
-        </span>
+        {cot ? (
+          <span className="inline-flex flex-wrap items-center gap-1.5 text-[11.5px] text-ink-2">
+            probabilité {AXE_P[cot.p].toLowerCase()} · impact {AXE_I[cot.i].toLowerCase()}
+            <OriginBadge o="SIM" />
+            <span className="text-faint">
+              dossier : {r.probabilite.toLowerCase()} · {r.impact.toLowerCase()}
+            </span>
+            <button onClick={() => recoter(id, null)} className="text-accent hover:underline">
+              rétablir
+            </button>
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 text-[11.5px] text-muted">
+            probabilité {r.probabilite.toLowerCase()} · impact {r.impact.toLowerCase()} <OriginBadge o="D" />
+          </span>
+        )}
       </div>
       <h3 className="mt-2.5 text-[15px] font-semibold leading-snug text-ink">{r.titre}</h3>
       <p className="mt-2 text-[12.5px] leading-relaxed text-ink-2">

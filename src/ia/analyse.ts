@@ -24,7 +24,15 @@ export const INTENSITES: { id: Intensite; label: string; guide: string }[] = [
 ]
 
 /** Ce que l'on demande au modèle : analyser une alerte réelle, ou imaginer puis analyser une crise. */
-export type Mission = { type: 'alerte'; texte: string } | { type: 'generation'; risque: string; intensite: Intensite }
+/** Cotation d'un risque : niveaux 0 (faible) à 2 (élevé). */
+export interface Cotation {
+  p: number
+  i: number
+}
+export const NIVEAUX_P = ['faible', 'moyenne', 'élevée']
+export const NIVEAUX_I = ['faible', 'moyen', 'élevé']
+
+export type Mission = { type: 'alerte'; texte: string } | { type: 'generation'; risque: string; intensite: Intensite; cotation?: Cotation }
 
 export interface Resultat {
   /** Crise décrite : résumé de l'alerte, ou dépêche fictive imaginée par le modèle. */
@@ -159,7 +167,12 @@ ${m.texte.trim().slice(0, 6000)}
   const i = INTENSITES.find((x) => x.id === m.intensite)!
   const choc = m.risque in RISKS ? RISKS[m.risque as RiskId] : null
   return `MISSION : CRISE SIMULÉE
-Imagine une crise réaliste pour le risque ${r.id} du registre, « ${r.titre} » (flux : ${r.flux}), d'intensité ${i.label.toLowerCase()} : ${i.guide}.
+Imagine une crise réaliste pour le risque ${r.id} du registre, « ${r.titre} » (flux : ${r.flux}), d'intensité ${i.label.toLowerCase()} : ${i.guide}.${
+    m.cotation
+      ? `
+L'équipe a recoté ce risque : probabilité ${NIVEAUX_P[m.cotation.p]}, impact ${NIVEAUX_I[m.cotation.i]} (dossier : probabilité ${r.probabilite.toLowerCase()}, impact ${r.impact.toLowerCase()}). Tiens compte de cette nouvelle cotation pour la gravité et le ton, et mentionne-la dans l'analyse.`
+      : ''
+  }
 1. Dans « scenario », rédige la dépêche fictive de cette crise en 2 à 3 phrases : date, lieu précis du réseau Technopuce, cause, durée annoncée, ampleur. Elle doit être plausible au regard des extraits.
 2. Analyse ensuite cette crise comme une alerte réelle, avec risque = ${r.id}.
 ${

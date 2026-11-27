@@ -268,3 +268,7 @@ Retour : taper une alerte n'est pas ergonomique. Choix de l'utilisateur : une ma
   - R7 modérée : +12 % / −8 %, plan contrôle confirmé par le moteur ;
   - R10 extrême : non chiffrable, effet domino sur Nhava Sheva, Bhiwandi et 19 villes.
   - Durée 6 à 21 s selon la disponibilité des modèles gratuits.
+- **Glisser-déposer dans la matrice** : on déplace un risque pour le recoter (probabilité × impact). Le dossier n'est pas modifié :
+  - la case d'origine reste en pointillés et la fiche affiche « Simulateur », la cotation du dossier et « rétablir » ;
+  - cotations gardées dans le navigateur (`technopuce.cotations.v1`) ; bouton « Cotations du dossier » ;
+  - la cotation recotée est transmise au modèle, qui en tient compte pour la gravité et le ton.

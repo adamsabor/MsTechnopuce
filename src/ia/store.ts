@@ -17,6 +17,7 @@ import {
   sources,
   statut,
   type Chiffre,
+  type Cotation,
   type Intensite,
   type Mission,
   type Propagation,
@@ -54,6 +55,28 @@ interface Crise {
   annuler: () => void
   effacer: () => void
   setSurCarte: (v: boolean) => void
+  /** Cotations recotées par l'équipe dans la matrice (le dossier n'est pas modifié). */
+  cotations: Record<string, Cotation>
+  recoter: (id: string, c: Cotation | null) => void
+  retablirCotations: () => void
+}
+
+// Cotations gardées dans ce navigateur ; stockage indisponible = ignoré.
+const CLE_COTATIONS = 'technopuce.cotations.v1'
+const lireCotations = (): Record<string, Cotation> => {
+  try {
+    const v = JSON.parse(localStorage.getItem(CLE_COTATIONS) ?? '{}')
+    return v && typeof v === 'object' ? v : {}
+  } catch {
+    return {}
+  }
+}
+const ecrireCotations = (c: Record<string, Cotation>) => {
+  try {
+    localStorage.setItem(CLE_COTATIONS, JSON.stringify(c))
+  } catch {
+    /* stockage indisponible */
+  }
 }
 
 let abort: AbortController | null = null
@@ -158,7 +181,16 @@ export const useCrise = create<Crise>((set, get) => {
       const texte = get().alerte.trim()
       if (texte.length >= 12) await executer({ type: 'alerte', texte }, l)
     },
-    generer: (risque, intensite, l) => executer({ type: 'generation', risque, intensite }, l),
+    generer: (risque, intensite, l) => executer({ type: 'generation', risque, intensite, cotation: get().cotations[risque] }, l),
+    cotations: lireCotations(),
+    recoter: (id, c) => {
+      const cotations = { ...get().cotations }
+      if (c) cotations[id] = c
+      else delete cotations[id]
+      ecrireCotations(cotations)
+      set({ cotations })
+    },
+    retablirCotations: () => (ecrireCotations({}), set({ cotations: {} })),
   }
 })
 

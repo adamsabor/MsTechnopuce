@@ -120,3 +120,33 @@
 - Corrigé : l'indicateur R7 attribuait au choc 16 pays au-dessus du plafond, dont 13 l'étaient déjà (affichage avant → après).
 - Corrigé : titre de présentation non sourcé (« presque tout par avion »).
 - Vérifié : l'écran Comparer vide sur une capture venait de l'outil de capture (DOM et opacité corrects).
+
+## Itération 4 · carte réaliste et pilotage intégré (27/11/2026)
+
+Demande : tracés réalistes « type Waze », légendes plus parlantes, carte plus spectaculaire et compréhensible, leviers intégrés à la carte.
+
+### Décisions
+- **Tracés réels précalculés** (`scripts/build_routes.py`, exécuté une fois hors de l'application, résultat embarqué dans `src/data/routes.json`, 24 ko) :
+  - mer : réseau maritime mondial du paquet `searoute` (Shanghai → Durban 12 943 km, → Pointe-Noire 17 599 km, → Nhava Sheva 8 782 km) ;
+  - route : plus court chemin sur les routes Natural Earth 1:10m (domaine public). Contrôle : Durban → Johannesburg = 570 km, la valeur du dossier ;
+  - Brazzaville → Kinshasa : il n'y a pas de pont, la traversée du fleuve est tracée en ligne directe.
+- **Avion** : arcs de grand cercle. Comme le pointillé de deck.gl disparaît sur les traits épais, les tirets sont découpés géométriquement (320 km pleins sur une période de 520 km).
+- **Style « Waze »** :
+  - mer et route liserées de blanc, avion en tirets ;
+  - pastilles navire, avion et camion animées et orientées selon le cap (navire lent, avion rapide) ;
+  - bulles de transit sur les liaisons principales (mode · tonnage · délai, avec leur origine : D, H ou S) ;
+  - camions de distribution affichés seulement en vue rapprochée.
+- **Lisibilité** :
+  - survol = la chaîne logistique est isolée, le reste s'estompe ;
+  - clic sur un tracé = tiroir « liaison » (tonnage, distance, transit, tarif, rapport mer/avion) ;
+  - légende en bandeau explicite (modes, épaisseur, symboles), repliable ;
+  - la taille du point Bhiwandi suit la surface louée.
+- **Aujourd'hui / Nouveau schéma** : bascule qui montre les vols directs actuels (24 pays, 19 villes, convoi BRINKS) face au réseau consolidé. Les sites futurs sont masqués en mode « Aujourd'hui ».
+- **Choc sur la carte** : un choc R1 ou R2 validé dans Disruption s'affiche (halo pulsé, tronçon en rouge, bandeau « Choc actif »).
+- **Leviers fusionnés dans la carte** : panneau de pilotage à gauche (budget, pont, 3 curseurs, lecture, courbe repliable, Enregistrer et Baseline). La navigation passe à 3 onglets (1 Vue d'ensemble, 2 Carte et leviers, 3 Disruption). L'ancienne adresse `#/leviers` redirige vers la carte.
+
+### Revue visuelle
+- Corrigé : pointillé invisible sur les traits épais (tirets géométriques), légende qui masquait l'Afrique australe (bandeau), cadrage « Monde » qui coupait Durban (recadrage au redimensionnement tant que l'utilisateur n'a pas bougé la carte), camions agglutinés sur l'Inde, axe du pont compact qui se chevauchait, libellés tronqués dans le panneau.
+
+### Parcours de soutenance (mis à jour)
+`P` présentation → `1` vue d'ensemble → `2` carte : « Aujourd'hui » puis « Nouveau schéma », curseurs à gauche, survol et clic sur une liaison → `⌘K` choc Durban → `3` Disruption → `2` le choc apparaît sur la carte → `C` comparer.

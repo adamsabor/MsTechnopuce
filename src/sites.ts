@@ -2,8 +2,8 @@
  * Contenu du tiroir par site : chaque chiffre porte son origine (dossier, modèle ou simulateur).
  */
 import { B, M7, LEVIERS_V9, afriqueGateways, indeGain, scoreSite, type Leviers, type Origin } from './engine'
-import { T_BZV, T_INDE, T_JNB } from './flows'
-import { norm, PAYS_AF } from './geo'
+import { T_BZV, T_INDE, T_JNB, flows } from './flows'
+import { norm, PAYS_AF, SITE } from './geo'
 import { int, meur, num, signed } from './format'
 import { isBaseline } from './store'
 
@@ -63,7 +63,57 @@ function gateway(code: 'JNB' | 'BZV', l: Leviers): Details {
   }
 }
 
+const nomDe = (id: string) => (id.startsWith('pays:') ? id.slice(5) : id.startsWith('ville:') ? id.slice(6) : SITE[id]?.name ?? id)
+
+/** Tarif au kg d'une liaison quand le dossier le donne. */
+function tarif(fid: string): { v: number; o: Origin; k: string } | null {
+  if (fid === 'afr-mer-durban') return { v: B.afrique.tarifs.mer_durban_eur_kg, o: 'M', k: 'Tarif mer' }
+  if (fid === 'afr-mer-pn') return { v: B.afrique.tarifs.mer_pointe_noire_eur_kg, o: 'M', k: 'Tarif mer' }
+  if (fid === 'ind-mer') return { v: B.inde.tarifs.conteneur_40_nhava_sheva_eur_kg, o: 'M', k: 'Tarif conteneur 40 pieds' }
+  if (fid === 'ind-air') return { v: B.inde.tarifs.avion_chine_inde_eur_kg, o: 'M', k: 'Tarif avion' }
+  if (fid.startsWith('ind-dt-')) return { v: B.inde.tarifs.express_routier_eur_kg, o: 'M', k: 'Tarif express routier' }
+  if (fid.startsWith('av-afr-')) return { v: B.afrique.envoi_actuel.eur_par_kg, o: 'S', k: 'Coût actuel (CIP)' }
+  if (fid.startsWith('av-ind-')) return { v: B.inde.cout.cout_actuel_eur_kg, o: 'H', k: 'Coût actuel' }
+  return null
+}
+
+function flux(fid: string, l: Leviers): Details | null {
+  const f = flows(l, fid.startsWith('av-') ? 'avant' : 'apres').find((x) => x.id === fid)
+  if (!f) return null
+  const vehicule = f.mode === 'mer' ? 'Navire' : f.mode === 'air' ? 'Avion' : 'Camion'
+  const zone = f.region === 'afrique' ? 'Afrique' : f.region === 'inde' ? 'Inde' : 'Londres'
+  const dep = fid.startsWith('av-') ? 'S' : ['afr-mer', 'afr-air', 'afr-route', 'ind-mer', 'ind-air', 'ind-route'].some((p) => fid.startsWith(p)) ? live(l, 'C') : 'S'
+  const tf = tarif(fid)
+  const rows: Row[] = [
+    { k: 'Tonnage', v: t(f.tonnes), o: dep },
+    { k: 'Distance du tracé', v: `${int(f.km)} km`, o: 'SIM' },
+  ]
+  if (f.transit) rows.push({ k: 'Transit', v: f.transit.v, o: f.transit.o })
+  if (tf) rows.push({ k: tf.k, v: `${num(tf.v)} €/kg`, o: tf.o })
+  if (fid.startsWith('afr-dt-')) {
+    const m = PAYS_AF[norm(f.to.slice(5))]
+    if (m) rows.push({ k: 'Coût rendu (modèle V7)', v: `${num(m.unit)} €/kg`, o: 'D', tone: m.unit > B.plafond_eur_kg ? 'alert' : 'accent' })
+  }
+  let note: Details['note']
+  if (f.mode === 'mer' && tf) {
+    const ref = f.region === 'inde' ? B.inde.tarifs.avion_chine_inde_eur_kg : B.afrique.envoi_actuel.eur_par_kg
+    note = {
+      title: 'Lent, mais bien moins cher',
+      text: `${num(tf.v)} €/kg par la mer contre ${num(ref)} €/kg par avion : environ ${Math.round(ref / tf.v)} fois moins cher, au prix de ${f.transit?.v ?? 'plusieurs semaines'} de transit.`,
+      o: f.region === 'inde' ? 'M' : 'S',
+    }
+  }
+  if (fid === 'av-lon') note = { title: 'Aujourd’hui', text: `Convoi blindé BRINKS, coût non communiqué. Nouveau schéma : ${B.londres.retenu.toLowerCase()}.`, o: 'S' }
+  return {
+    eyebrow: `${vehicule} · ${zone}${fid.startsWith('av-') ? ' · aujourd’hui' : ''}`,
+    title: `${nomDe(f.from)} → ${nomDe(f.to)}`,
+    rows,
+    note,
+  }
+}
+
 export function details(id: string, l: Leviers): Details | null {
+  if (id.startsWith('flux:')) return flux(id.slice(5), l)
   if (id === 'jnb') return gateway('JNB', l)
   if (id === 'bzv') return gateway('BZV', l)
 

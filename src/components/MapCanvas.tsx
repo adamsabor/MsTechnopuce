@@ -2,20 +2,23 @@ import { useEffect, useRef, useState } from 'react'
 import maplibregl, { type StyleSpecification } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { MapboxOverlay } from '@deck.gl/mapbox'
-import { PathLayer, ScatterplotLayer, TextLayer } from '@deck.gl/layers'
-import { TripsLayer } from '@deck.gl/geo-layers'
+import { IconLayer, PathLayer, ScatterplotLayer, TextLayer } from '@deck.gl/layers'
 import type { PickingInfo } from '@deck.gl/core'
 import { feature } from 'topojson-client'
 import type { Topology, GeometryCollection } from 'topojson-specification'
 import worldUrl from 'world-atlas/countries-50m.json?url'
 import { B, type Leviers } from '../engine'
-import { flows, largeur, type Flow, type Couche } from '../flows'
-import { ISO, PAYS_AF, SITES, VILLES_IN, norm, type LonLat, type Site } from '../geo'
+import { flows, largeur, tirets, GEOMS, GEOMS_AVANT, type Flow, type Schema, type Tiret } from '../flows'
+import { ISO, PAYS_AF, SITES, VILLES_IN, along, norm, type LonLat, type Site } from '../geo'
 import { int } from '../format'
-import { place, type LabelOut, type Rect } from './labels'
+import { place, textWidth, type LabelOut, type Rect } from './labels'
+import type { RiskId } from '../disruption'
 
 export type Vue = 'monde' | 'afrique' | 'inde'
-export type Visible = Record<'mer' | 'air' | 'sites' | 'pays', boolean>
+export type Visible = Record<'mer' | 'air' | 'route' | 'sites' | 'pays' | 'vehicules', boolean>
+export interface ChocCarte {
+  risk: RiskId
+}
 
 const BOUNDS: Record<Vue, [[number, number], [number, number]]> = {
   monde: [[-14, -40], [126, 55]],
@@ -23,35 +26,87 @@ const BOUNDS: Record<Vue, [[number, number], [number, number]]> = {
   inde: [[67, 7.5], [94, 31.5]],
 }
 
-// Palette (accent unique pour la mer, ardoise pour l'air, gris pour la route)
 type RGBA = [number, number, number, number]
 const MER: RGBA = [27, 95, 193, 255]
-const AIR: RGBA = [58, 71, 89, 255]
-const ROUTE: RGBA = [124, 135, 150, 255]
+const AIR: RGBA = [30, 41, 59, 255]
+const ROUTE: RGBA = [100, 112, 130, 255]
+const ALERT: RGBA = [180, 35, 24, 255]
 const INK: RGBA = [15, 27, 45, 255]
 const WHITE: RGBA = [255, 255, 255, 255]
 const alpha = (c: RGBA, a: number): RGBA => [c[0], c[1], c[2], Math.round(a * 255)]
 const COLOR = { mer: MER, air: AIR, route: ROUTE }
 
+// ---------------------------------------------------------------------------
+// Pictogrammes des véhicules (vue de dessus, orientés vers l'est, pivotés selon le cap)
+// ---------------------------------------------------------------------------
+const svg = (body: string, stroke: string) =>
+  `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="white" stroke="${stroke}" stroke-width="4.5"/>${body}</svg>`,
+  )}`
+const ICONS = {
+  mer: {
+    id: 'mer',
+    url: svg(
+      '<path d="M13 25h31l8 7-8 7H13z" fill="#1B5FC1"/><rect x="17" y="28.5" width="7" height="7" rx="1" fill="white"/><rect x="26" y="28.5" width="7" height="7" rx="1" fill="white"/><rect x="35" y="28.5" width="6" height="7" rx="1" fill="white"/>',
+      '#1B5FC1',
+    ),
+    width: 64,
+    height: 64,
+  },
+  air: {
+    id: 'air',
+    url: svg(
+      '<path d="M51 32c0-1.7-1.6-3-3.5-3H39L29 16h-4.5l5 13H21l-4-5h-3.5l2.2 8-2.2 8H17l4-5h8.5l-5 13H29l10-13h8.5c1.9 0 3.5-1.3 3.5-3z" fill="#1E293B"/>',
+      '#1E293B',
+    ),
+    width: 64,
+    height: 64,
+  },
+  route: {
+    id: 'route',
+    url: svg('<rect x="12" y="25" width="28" height="14" rx="2" fill="#647082"/><rect x="42" y="26.5" width="10" height="11" rx="2.5" fill="#647082"/>', '#647082'),
+    width: 64,
+    height: 64,
+  },
+}
+const ICON_PX = { mer: 30, air: 26, route: 22 }
+const PERIODE = { mer: 18000, air: 6500, route: 9000 }
+
+// ---------------------------------------------------------------------------
+// Destinations et libellés
+// ---------------------------------------------------------------------------
 interface Dest {
   id: string
   name: string
   at: LonLat
   tonnes: number
+  chaine: string
 }
 
 const DESTS: Dest[] = [
   ...B.afrique.pays
     .filter((p) => PAYS_AF[norm(p.nom)])
-    .map((p) => ({ id: `pays:${p.nom}`, name: p.nom, at: PAYS_AF[norm(p.nom)].at, tonnes: p.kg_an / 1000 })),
-  ...B.inde.villes.map((v) => ({ id: `ville:${v.nom}`, name: v.nom, at: VILLES_IN[v.nom], tonnes: v.kg_an / 1000 })),
+    .map((p) => ({ id: `pays:${p.nom}`, name: p.nom, at: PAYS_AF[norm(p.nom)].at, tonnes: p.kg_an / 1000, chaine: p.gateway === 'JNB' ? 'jnb' : 'bzv' })),
+  ...B.inde.villes.map((v) => ({ id: `ville:${v.nom}`, name: v.nom, at: VILLES_IN[v.nom], tonnes: v.kg_an / 1000, chaine: 'inde' })),
 ]
 
-const SITE_R: Record<Site['kind'], number> = { usine: 7, gateway: 7.5, entrepot: 7.5, port: 5, aeroport: 5 }
+const SITE_R: Record<Site['kind'], number> = { usine: 8, gateway: 8.5, entrepot: 8.5, port: 6, aeroport: 6 }
+const SITE_CHAINE: Record<string, string[]> = {
+  shanghai: ['jnb', 'bzv', 'inde', 'av-afrique', 'av-inde'],
+  singapour: ['londres'],
+  heathrow: ['londres'],
+  durban: ['jnb'],
+  jnb: ['jnb'],
+  'pointe-noire': ['bzv'],
+  bzv: ['bzv'],
+  'nhava-sheva': ['inde'],
+  bom: ['inde'],
+  bhiwandi: ['inde'],
+}
+const NOUVEAUX = ['durban', 'pointe-noire', 'nhava-sheva', 'bom', 'jnb', 'bzv', 'bhiwandi']
+const SITES_AVANT = SITES.filter((s) => !NOUVEAUX.includes(s.id))
+const destR = (t: number) => 2.6 + Math.sqrt(t) * 0.45
 
-const destR = (t: number) => 2.2 + Math.sqrt(t) * 0.42
-
-/** Libellés candidats. Les pays « sur place » (Afrique du Sud, Congo) sont portés par leur gateway. */
 const LABELS = [
   ...SITES.map((s) => ({ id: s.id, text: s.name, at: s.at, prio: 1000 + SITE_R[s.kind] * 10, site: true, r: SITE_R[s.kind] })),
   ...DESTS.filter((d) => !(d.id.startsWith('pays:') && PAYS_AF[norm(d.id.slice(5))].mode === 'local')).map((d) => ({
@@ -63,14 +118,23 @@ const LABELS = [
     r: destR(d.tonnes),
   })),
 ]
-
 type Label = (typeof LABELS)[number]
+type Bul = { f: Flow | null; at: LonLat; text: string }
 
-const COUCHE_VISIBLE = (f: Flow, v: Visible) => {
-  const c: Couche = f.couche
-  if (c === 'pays') return v.pays && (f.mode === 'air' ? v.air : true)
-  return v[c]
+/** Points d'alerte des chocs rejouables. */
+const ALERTES: Record<RiskId, { at: LonLat; texte: string; flux: string[] } | null> = {
+  R1: { at: [31.03, -29.87], texte: 'R1 · Durban congestionné', flux: ['afr-mer-durban', 'afr-route-jnb'] },
+  R2: { at: [43.4, 12.6], texte: 'R2 · Bab el-Mandeb fermé : schéma non exposé', flux: [] },
+  R7: null,
 }
+
+/** Tirets des tracés aériens, calculés une fois par schéma. */
+const TIRETS: Record<Schema, Tiret[]> = {
+  apres: GEOMS.filter((f) => f.mode === 'air').flatMap((f) => tirets(f)),
+  avant: GEOMS_AVANT.filter((f) => f.mode === 'air').flatMap((f) => tirets(f)),
+}
+
+const visibleFlow = (f: Flow, v: Visible) => v[f.mode] && (!f.dernier || v.pays)
 
 async function loadWorld() {
   const topo = (await (await fetch(worldUrl)).json()) as Topology<{ countries: GeometryCollection }>
@@ -84,104 +148,111 @@ async function loadWorld() {
   return fc
 }
 
+const DEST_OPACITY = ['interpolate', ['linear'], ['get', 't'], 0, 0.05, 120, 0.14, 433, 0.19] as any
+
 function style(world: GeoJSON.FeatureCollection): StyleSpecification {
   return {
     version: 8,
     sources: { world: { type: 'geojson', data: world } },
     layers: [
-      { id: 'ocean', type: 'background', paint: { 'background-color': '#E8EDF3' } },
+      { id: 'ocean', type: 'background', paint: { 'background-color': '#E4EAF2' } },
       { id: 'land', type: 'fill', source: 'world', paint: { 'fill-color': '#FFFFFF' } },
-      {
-        id: 'dest',
-        type: 'fill',
-        source: 'world',
-        filter: ['>', ['get', 't'], 0],
-        paint: {
-          'fill-color': '#1B5FC1',
-          'fill-opacity': ['interpolate', ['linear'], ['get', 't'], 0, 0.05, 120, 0.15, 433, 0.2],
-        },
-      },
-      { id: 'borders', type: 'line', source: 'world', paint: { 'line-color': '#D5DBE3', 'line-width': 0.6 } },
+      { id: 'dest', type: 'fill', source: 'world', filter: ['>', ['get', 't'], 0], paint: { 'fill-color': '#1B5FC1', 'fill-opacity': DEST_OPACITY } },
+      { id: 'borders', type: 'line', source: 'world', paint: { 'line-color': '#D3DAE3', 'line-width': 0.6 } },
     ],
   }
 }
 
 interface Props {
   leviers: Leviers
+  schema: Schema
   visible: Visible
   vue: Vue
   selected: string | null
   onSelect: (id: string | null) => void
-  /** Marge à droite (tiroir ouvert). */
   padRight: number
   padLeft: number
-  /** Zones occupées par les panneaux, en px dans le conteneur (W, H → rectangles). */
+  /** Hauteur occupée en bas (légende). */
+  padBottom: number
+  /** Zones occupées par les panneaux (px dans le conteneur). */
   avoid: (w: number, h: number) => Rect[]
+  choc: ChocCarte | null
 }
 
-export function MapCanvas({ leviers, visible, vue, selected, onSelect, padRight, padLeft, avoid }: Props) {
+export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, padRight, padLeft, padBottom, avoid, choc }: Props) {
   const el = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
   const overlay = useRef<MapboxOverlay | null>(null)
   const [ready, setReady] = useState(false)
-  const st = useRef({ flows: flows(leviers), visible, selected, onSelect, avoid, moved: true })
-  st.current.visible = visible
-  st.current.selected = selected
-  st.current.onSelect = onSelect
+  const st = useRef({
+    flows: flows(leviers, schema),
+    visible,
+    selected,
+    onSelect,
+    avoid,
+    moved: true,
+    hover: null as string | null,
+    surface: leviers.surfaceM2,
+    choc,
+    schema,
+    vue,
+    userMoved: false,
+    padding: () => ({ top: 64, bottom: 56, left: 40, right: 40 }),
+  })
+  Object.assign(st.current, { visible, selected, onSelect, choc, schema, vue, surface: leviers.surfaceM2 })
+  st.current.padding = () => ({ top: 64, bottom: padBottom + 16, left: 40 + padLeft, right: 40 + padRight })
   if (st.current.avoid !== avoid) st.current.moved = true
   st.current.avoid = avoid
 
-  // Recalcul des tonnages quand un levier bouge.
   useEffect(() => {
-    st.current.flows = flows(leviers)
-  }, [leviers])
+    st.current.flows = flows(leviers, schema)
+  }, [leviers, schema])
 
-  // Création de la carte et boucle d'animation.
   useEffect(() => {
     let raf = 0
     let dead = false
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
     ;(async () => {
-      const [world] = await Promise.all([
-        loadWorld(),
-        document.fonts.load('600 12px Inter'),
-        document.fonts.load('500 12px Inter'),
-      ])
+      const [world] = await Promise.all([loadWorld(), document.fonts.load('600 12px Inter'), document.fonts.load('500 12px Inter')])
       if (dead || !el.current) return
       const m = new maplibregl.Map({
         container: el.current,
         style: style(world),
         bounds: BOUNDS.monde,
-        fitBoundsOptions: { padding: 32 },
+        fitBoundsOptions: { padding: { top: 60, bottom: 40, left: 40, right: 40 } },
         attributionControl: false,
         dragRotate: false,
         pitchWithRotate: false,
         touchPitch: false,
         minZoom: 1.6,
-        maxZoom: 7,
+        maxZoom: 8,
       })
       m.touchZoomRotate.disableRotation()
       map.current = m
-
       const ov = new MapboxOverlay({
         interleaved: false,
         layers: [],
         getCursor: ({ isHovering, isDragging }) => (isDragging ? 'grabbing' : isHovering ? 'pointer' : 'grab'),
+        onHover: (info: PickingInfo) => {
+          const o = info.object as any
+          const h = !o ? null : info.layer?.id.startsWith('flows') ? `flow:${o.chaine}` : o.id ? `site:${o.id}` : null
+          if (h !== st.current.hover) st.current.hover = h
+        },
         onClick: (info: PickingInfo) => {
           const o = info.object as any
           if (!o) return st.current.onSelect(null)
-          st.current.onSelect(o.to ?? o.id)
+          st.current.onSelect(info.layer?.id.startsWith('flows') ? `flux:${o.id}` : o.id)
         },
         getTooltip: ({ object, layer }: PickingInfo) => {
           if (!object || !layer) return null
           const o = object as any
           let html = ''
-          if (layer.id === 'flows') {
-            const f = o as Flow
-            const mode = f.mode === 'mer' ? 'Mer' : f.mode === 'air' ? 'Avion' : 'Route'
-            html = `<div style="font-weight:600">${mode} · ${int(f.tonnes)} t / an</div><div style="color:#6B7685">${label(f.from)} → ${label(f.to)}</div>`
-          } else if (layer.id === 'sites') html = `<div style="font-weight:600">${o.name}</div>`
+          if (layer.id.startsWith('flows')) {
+            const f = st.current.flows.find((x) => x.id === o.id)
+            if (!f) return null
+            const mode = f.mode === 'mer' ? 'Navire' : f.mode === 'air' ? 'Avion' : 'Camion'
+            html = `<div style="font-weight:600">${mode} · ${int(f.tonnes)} t / an</div><div style="color:#6B7685">${label(f.from)} → ${label(f.to)} · ${int(f.km)} km${f.transit ? ' · ' + f.transit.v : ''}</div><div style="color:#9AA3B0;margin-top:2px">Cliquer pour le détail</div>`
+          } else if (layer.id === 'sites') html = `<div style="font-weight:600">${o.name}</div><div style="color:#9AA3B0">Cliquer pour le détail</div>`
           else if (layer.id === 'dests') html = `<div style="font-weight:600">${o.name}</div><div style="color:#6B7685">${int(o.tonnes)} t / an</div>`
           else return null
           return {
@@ -202,15 +273,19 @@ export function MapCanvas({ leviers, visible, vue, selected, onSelect, padRight,
       overlay.current = ov
       m.on('load', () => !dead && setReady(true))
       m.on('move', () => (st.current.moved = true))
-      m.on('resize', () => (st.current.moved = true))
-
+      m.on('movestart', (e: any) => {
+        if (e.originalEvent) st.current.userMoved = true
+      })
+      m.on('resize', () => {
+        st.current.moved = true
+        if (!st.current.userMoved) m.fitBounds(BOUNDS[st.current.vue], { padding: st.current.padding(), duration: 0 })
+      })
       const loop = (now: number) => {
         ov.setProps({ layers: layers(now, reduce) })
         raf = requestAnimationFrame(loop)
       }
       raf = requestAnimationFrame(loop)
     })()
-
     return () => {
       dead = true
       cancelAnimationFrame(raf)
@@ -221,117 +296,150 @@ export function MapCanvas({ leviers, visible, vue, selected, onSelect, padRight,
     }
   }, [])
 
-  // Couche « Pays » du fond de carte.
   useEffect(() => {
     if (!ready || !map.current) return
-    map.current.setPaintProperty('dest', 'fill-opacity', visible.pays ? ['interpolate', ['linear'], ['get', 't'], 0, 0.05, 120, 0.15, 433, 0.2] : 0)
+    map.current.setPaintProperty('dest', 'fill-opacity', visible.pays ? DEST_OPACITY : 0)
   }, [ready, visible.pays])
 
-  // Vues prédéfinies (le tiroir ne recadre pas la carte : il la fait seulement glisser, voir plus bas).
-  const pads = useRef({ padLeft, padRight })
-  pads.current = { padLeft, padRight }
   useEffect(() => {
     if (!ready || !map.current) return
-    map.current.fitBounds(BOUNDS[vue], {
-      padding: { top: 72, bottom: 40, left: 40 + pads.current.padLeft, right: 40 + pads.current.padRight },
-      duration: 900,
-      essential: true,
-    })
+    st.current.userMoved = false
+    map.current.fitBounds(BOUNDS[vue], { padding: st.current.padding(), duration: 900, essential: true })
   }, [ready, vue])
 
-  // Site sélectionné caché par le tiroir ou le panneau : on fait glisser la carte.
   useEffect(() => {
     const m = map.current
     if (!ready || !m || !selected) return
-    const at = posOf(selected)
+    const at = posOf(selected, st.current.flows)
     if (!at) return
     const p = m.project(at as [number, number])
     const W = m.getContainer().clientWidth
     const H = m.getContainer().clientHeight
-    const hidden = p.x > W - padRight - 48 || (p.x < padLeft + 80 && p.y > H - 360) || p.y < 72 || p.y > H - 40
-    // Recentrage horizontal seulement : la latitude reste celle de la vue, le nord de la carte reste hors champ.
+    const hidden = p.x > W - padRight - 48 || p.x < padLeft + 40 || p.y < 72 || p.y > H - padBottom - 20
     if (hidden) m.easeTo({ center: [at[0], m.getCenter().lat], offset: [(padLeft - padRight) / 2, 0], duration: 500 })
   }, [ready, selected, padRight, padLeft])
 
-  // Données dérivées, recalculées seulement quand les leviers, la visibilité ou la sélection changent
-  // (deck.gl compare les tableaux par référence).
-  const cache = useRef<{ key: string; byMode: Record<Flow['mode'], Flow[]>; labels: typeof LABELS; sel: { at: LonLat }[] } | null>(null)
+  // Données dérivées, recalculées seulement quand elles changent (deck.gl compare les tableaux par référence).
+  const cache = useRef<{ key: string; byLayer: Flow[]; sol: Flow[]; byId: Record<string, Flow>; bulles: { f: Flow; at: LonLat; text: string }[]; labels: (LabelOut & { l: Label })[] } | null>(null)
 
-  const lab = useRef<{ key: string; v: number; items: (LabelOut & { l: Label })[] }>({ key: '', v: 0, items: [] })
-
-  // Construction des couches (appelée à chaque image).
   const layers = (now: number, reduce: boolean) => {
-    const { flows: F, visible: V, selected: sel } = st.current
-    const key = F.map((f) => f.tonnes.toFixed(2)).join() + JSON.stringify(V) + sel
-    if (!cache.current || cache.current.key !== key) {
-      const at = sel ? posOf(sel) : undefined
-      cache.current = {
-        key,
-        byMode: { mer: F.filter((f) => f.mode === 'mer'), air: F.filter((f) => f.mode === 'air'), route: F.filter((f) => f.mode === 'route') },
-        labels: LABELS.filter((l) => (l.site ? V.sites : V.pays)),
-        sel: at ? [{ at }] : [],
-      }
-    }
-    const C = cache.current
-    const lkey = JSON.stringify(V)
-    if (map.current && (st.current.moved || lab.current.key !== lkey)) {
-      st.current.moved = false
-      const m = map.current
+    const S = st.current
+    const { flows: F, visible: V, selected: sel, hover } = S
+    const alerte = S.choc ? ALERTES[S.choc.risk] : null
+    const dataKey = S.schema + F.map((f) => f.tonnes.toFixed(1)).join() + JSON.stringify(V) + (S.choc?.risk ?? '')
+    const m = map.current
+    if (m && (!cache.current || cache.current.key !== dataKey || S.moved)) {
+      S.moved = false
       const W = m.getContainer().clientWidth
       const H = m.getContainer().clientHeight
       const proj = (p: LonLat): [number, number] => {
         const q = m.project(p as [number, number])
         return [q.x, q.y]
       }
-      const cand = C.labels.map((l) => ({ id: l.id, text: l.text, px: proj(l.at), r: l.r, size: l.site ? 12.5 : 11, prio: l.prio, force: l.site }))
+      const hit = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+      // Bulles de transit : ancrées sur le tracé, gardées seulement si elles ne recouvrent rien.
+      const taken: Rect[] = [...S.avoid(W, H)]
+      if (alerte) {
+        const [x, y] = proj(alerte.at)
+        const w = textWidth(alerte.texte, 11.5) + 18
+        taken.push({ x: x - w / 2, y: y - 44, w, h: 28 })
+      }
+      const bulles: { f: Flow; at: LonLat; text: string }[] = []
+      const cand = F.filter((f) => f.bulle && f.tonnes > 0.01 && visibleFlow(f, V)).sort((a, b) => (b.bulle!.prio ?? b.tonnes) - (a.bulle!.prio ?? a.tonnes))
+      for (const f of cand) {
+        const at = along(f.path, f.ts, f.bulle!.f).at
+        const [x, y] = proj(at)
+        const text = f.bulle!.texte(f.tonnes)
+        const w = textWidth(text, 11.5) + 18
+        const box = { x: x - w / 2, y: y - 12, w, h: 24 }
+        if (box.x < 4 || box.y < 4 || box.x + box.w > W - 4 || box.y + box.h > H - 4 || taken.some((t) => hit(t, box))) continue
+        taken.push(box)
+        bulles.push({ f, at, text })
+      }
+      // Libellés des sites et des destinations.
+      const labs = LABELS.filter((l) => (l.site ? V.sites && !(S.schema === 'avant' && NOUVEAUX.includes(l.id)) : V.pays))
+      const lc = labs.map((l) => ({ id: l.id, text: l.text, px: proj(l.at), r: l.r, size: l.site ? 12.5 : 11, prio: l.prio, force: l.site }))
       const dots = [
-        ...(V.sites ? SITES.map((s) => ({ px: proj(s.at), r: SITE_R[s.kind] })) : []),
+        ...(V.sites ? SITES.filter((s) => !(S.schema === 'avant' && NOUVEAUX.includes(s.id))).map((s) => ({ px: proj(s.at), r: SITE_R[s.kind] })) : []),
         ...(V.pays ? DESTS.map((d) => ({ px: proj(d.at), r: destR(d.tonnes), soft: true })) : []),
       ]
-      const res = place(cand, dots, st.current.avoid(W, H), W, H)
-      const byId = Object.fromEntries(C.labels.map((l) => [l.id, l]))
-      lab.current = { key: lkey, v: lab.current.v + 1, items: res.map((o) => ({ ...o, l: byId[o.id] })) }
+      const byId = Object.fromEntries(labs.map((l) => [l.id, l]))
+      const res = place(lc, dots, taken, W, H)
+      cache.current = { key: dataKey, byLayer: F, sol: F.filter((f) => f.mode !== 'air'), byId: Object.fromEntries(F.map((f) => [f.id, f])), bulles, labels: res.map((o) => ({ ...o, l: byId[o.id] })) }
     }
-    const w = (f: Flow) => (COUCHE_VISIBLE(f, V) ? largeur(f.tonnes) : 0)
-    const cycle = (period: number) => ((now % period) / period) * 1400
-    const trips = (mode: Flow['mode'], period: number, trail: number) =>
-      new TripsLayer<Flow>({
-        id: `trips-${mode}`,
-        data: C.byMode[mode],
+    const C = cache.current
+    if (!C) return []
+
+    const related = (f: { chaine: string; from: string; to: string }) => {
+      if (!hover) return true
+      if (hover.startsWith('flow:')) return f.chaine === hover.slice(5)
+      const id = hover.slice(5)
+      return f.from === id || f.to === id || (SITE_CHAINE[id] ?? []).includes(f.chaine)
+    }
+    const enAlerte = (f: Flow) => !!alerte && alerte.flux.includes(f.id)
+    const w = (f: Flow) => (visibleFlow(f, V) ? largeur(f.tonnes) : 0)
+    const colorKey = `${hover}|${S.choc?.risk ?? ''}`
+    const lid = S.schema
+
+    const zoom = m?.getZoom() ?? 2
+    const vehicules: { at: LonLat; angle: number; mode: Flow['mode'] }[] = []
+    if (V.vehicules && !reduce) {
+      for (const f of C.byLayer) {
+        if (!visibleFlow(f, V) || f.tonnes <= 0.01 || f.km < 60) continue
+        if (f.dernier && S.schema === 'apres' && (zoom < 3.2 || f.tonnes < 15)) continue
+        if (f.dernier && S.schema === 'avant' && f.tonnes < 30) continue
+        if (hover && !related(f)) continue
+        const n = f.dernier ? 1 : Math.min(3, Math.max(1, Math.ceil(f.tonnes / 90)))
+        const seed = ((f.id.length * 37) % 100) / 100
+        for (let k = 0; k < n; k++) {
+          const ph = (now / PERIODE[f.mode] + k / n + seed) % 1
+          vehicules.push({ ...along(f.path, f.ts, ph), mode: f.mode })
+        }
+      }
+    }
+    const pulse = (now % 1600) / 1600
+    const estNouveau = (s: Site) => S.schema === 'avant' && NOUVEAUX.includes(s.id)
+
+    return [
+      // Liseré blanc (style routier) sous la mer et la route.
+      new PathLayer<Flow>({
+        id: `casing-${lid}`,
+        data: C.byLayer,
         getPath: (f) => f.path as any,
-        getTimestamps: (f) => f.ts,
-        getColor: COLOR[mode],
-        getWidth: w,
+        getColor: (f) => (f.mode === 'air' ? [0, 0, 0, 0] : alpha(WHITE, related(f) ? 0.95 : 0.4)),
+        getWidth: (f) => (w(f) > 0 && f.mode !== 'air' ? w(f) + 3.5 : 0),
         widthUnits: 'pixels',
         capRounded: true,
         jointRounded: true,
-        fadeTrail: true,
-        trailLength: trail,
-        currentTime: cycle(period),
-        visible: !reduce,
-        updateTriggers: { getWidth: key },
+        updateTriggers: { getWidth: dataKey, getColor: colorKey },
         transitions: { getWidth: 220 },
-      })
-
-    return [
+      }),
       new PathLayer<Flow>({
-        id: 'flows',
-        data: F,
+        id: `flows-sol-${lid}`,
+        data: C.sol,
         getPath: (f) => f.path as any,
-        getColor: (f) => alpha(COLOR[f.mode], f.mode === 'route' ? 0.45 : 0.3),
+        getColor: (f) => (enAlerte(f) ? ALERT : alpha(COLOR[f.mode], related(f) ? 0.88 : 0.12)),
         getWidth: w,
         widthUnits: 'pixels',
         capRounded: true,
         jointRounded: true,
         pickable: true,
-        autoHighlight: true,
-        highlightColor: [27, 95, 193, 90],
-        updateTriggers: { getWidth: key },
+        updateTriggers: { getWidth: dataKey, getColor: colorKey },
         transitions: { getWidth: 220 },
       }),
-      trips('route', 4200, 320),
-      trips('air', 3600, 300),
-      trips('mer', 9000, 380),
+      new PathLayer<Tiret>({
+        id: `flows-air-${lid}`,
+        data: TIRETS[S.schema],
+        getPath: (t) => t.path as any,
+        getColor: (t) => alpha(AIR, related(C.byId[t.id] ?? { chaine: t.chaine, from: '', to: '' }) ? 0.62 : 0.1),
+        getWidth: (t) => (C.byId[t.id] ? w(C.byId[t.id]) : 0),
+        widthUnits: 'pixels',
+        capRounded: true,
+        jointRounded: true,
+        pickable: true,
+        updateTriggers: { getWidth: dataKey, getColor: colorKey },
+        transitions: { getWidth: 220 },
+      }),
       new ScatterplotLayer<Dest>({
         id: 'dests',
         data: DESTS,
@@ -339,42 +447,87 @@ export function MapCanvas({ leviers, visible, vue, selected, onSelect, padRight,
         getPosition: (d) => d.at,
         getRadius: (d) => destR(d.tonnes),
         radiusUnits: 'pixels',
-        getFillColor: alpha(MER, 0.85),
+        getFillColor: (d) => alpha(MER, !hover || hover === `site:${d.id}` || related({ chaine: d.chaine, from: '', to: d.id }) ? 0.9 : 0.25),
         getLineColor: WHITE,
         lineWidthUnits: 'pixels',
-        getLineWidth: 1.25,
+        getLineWidth: 1.5,
         stroked: true,
         pickable: true,
+        updateTriggers: { getFillColor: colorKey },
       }),
       new ScatterplotLayer<Site>({
         id: 'sites',
-        data: SITES,
+        data: S.schema === 'avant' ? SITES_AVANT : SITES,
         visible: V.sites,
         getPosition: (s) => s.at,
-        getRadius: (s) => SITE_R[s.kind],
+        getRadius: (s) => (s.id === 'bhiwandi' && S.schema === 'apres' ? SITE_R.entrepot * Math.sqrt(S.surface / B.inde.surface.louee_m2) : SITE_R[s.kind]),
         radiusUnits: 'pixels',
-        getFillColor: (s) => (s.kind === 'usine' ? INK : s.kind === 'entrepot' ? MER : WHITE),
-        getLineColor: (s) => (s.kind === 'gateway' ? MER : s.kind === 'usine' || s.kind === 'entrepot' ? WHITE : INK),
-        getLineWidth: (s) => (s.kind === 'gateway' ? 2.5 : 1.75),
+        getFillColor: (s) => (estNouveau(s) ? alpha(WHITE, 0.4) : s.kind === 'usine' ? INK : s.kind === 'entrepot' ? MER : WHITE),
+        getLineColor: (s) => (estNouveau(s) ? alpha(INK, 0.2) : s.kind === 'gateway' ? MER : s.kind === 'usine' || s.kind === 'entrepot' ? WHITE : INK),
+        getLineWidth: (s) => (s.kind === 'gateway' ? 3 : 2),
         lineWidthUnits: 'pixels',
         stroked: true,
         pickable: true,
+        updateTriggers: { getRadius: S.surface + S.schema, getFillColor: S.schema, getLineColor: S.schema },
+        transitions: { getRadius: 220 },
+      }),
+      new IconLayer<(typeof vehicules)[number]>({
+        id: 'vehicules',
+        data: vehicules,
+        getPosition: (v) => v.at,
+        getIcon: (v) => ICONS[v.mode],
+        getSize: (v) => ICON_PX[v.mode],
+        getAngle: (v) => v.angle,
+        sizeUnits: 'pixels',
+        billboard: true,
+      }),
+      new ScatterplotLayer<{ at: LonLat }>({
+        id: 'alerte',
+        data: alerte ? [{ at: alerte.at }] : [],
+        getPosition: (d) => d.at,
+        getRadius: 10 + pulse * 22,
+        radiusUnits: 'pixels',
+        getFillColor: alpha(ALERT, 0.25 * (1 - pulse)),
+        stroked: true,
+        getLineColor: alpha(ALERT, 0.9 * (1 - pulse)),
+        getLineWidth: 2,
+        lineWidthUnits: 'pixels',
+        updateTriggers: { getRadius: pulse, getFillColor: pulse, getLineColor: pulse },
       }),
       new ScatterplotLayer<{ at: LonLat }>({
         id: 'selection',
-        data: C.sel,
+        data: sel ? ([{ at: posOf(sel, F) }].filter((d) => d.at) as { at: LonLat }[]) : [],
         getPosition: (d) => d.at,
-        getRadius: 14,
+        getRadius: 15,
         radiusUnits: 'pixels',
         filled: false,
         stroked: true,
         getLineColor: MER,
-        getLineWidth: 2,
+        getLineWidth: 2.5,
         lineWidthUnits: 'pixels',
+        updateTriggers: { getPosition: sel },
       }),
+      new TextLayer<{ f: Flow | null; at: LonLat; text: string }>({
+        id: 'bulles',
+        data: [...C.bulles, ...(alerte ? [{ f: null, at: alerte.at, text: alerte.texte }] : [])],
+        getPosition: (b: Bul) => b.at,
+        getText: (b: Bul) => b.text,
+        getSize: 11.5,
+        getColor: (b: Bul) => (!b.f ? ALERT : COLOR[b.f.mode]),
+        getPixelOffset: (b: Bul) => (b.f ? [0, 0] : [0, -30]),
+        fontFamily: 'Inter, system-ui, sans-serif',
+        fontWeight: 600,
+        characterSet: 'auto',
+        background: true,
+        getBackgroundColor: WHITE,
+        getBorderColor: (b: Bul) => (!b.f ? ALERT : alpha(COLOR[b.f.mode], 0.55)),
+        getBorderWidth: 1.5,
+        backgroundPadding: [8, 5, 8, 5],
+        updateTriggers: { getText: C.key, getColor: C.key, getBorderColor: C.key },
+      } as any),
       new TextLayer<LabelOut & { l: Label }>({
         id: 'labels',
-        data: lab.current.items,
+        data: C.labels,
         getPosition: (d) => d.l.at,
         getText: (d) => d.l.text,
         getSize: (d) => (d.l.site ? 12.5 : 11),
@@ -388,7 +541,6 @@ export function MapCanvas({ leviers, visible, vue, selected, onSelect, padRight,
         fontSettings: { sdf: true, fontSize: 64, buffer: 6, radius: 12, cutoff: 0.25 },
         outlineWidth: 5,
         outlineColor: [255, 255, 255, 235],
-        updateTriggers: { getPosition: lab.current.v, getText: lab.current.v, getTextAnchor: lab.current.v, getAlignmentBaseline: lab.current.v, getPixelOffset: lab.current.v },
       }),
     ]
   }
@@ -396,7 +548,7 @@ export function MapCanvas({ leviers, visible, vue, selected, onSelect, padRight,
   return (
     <div className="absolute inset-0">
       <div ref={el} className="h-full w-full" />
-      {!ready && <div className="absolute inset-0 grid place-items-center bg-[#E8EDF3] text-[13px] text-muted">Chargement du fond de carte…</div>}
+      {!ready && <div className="absolute inset-0 grid place-items-center bg-[#E4EAF2] text-[13px] text-muted">Chargement du fond de carte…</div>}
     </div>
   )
 }
@@ -407,7 +559,11 @@ function label(id: string) {
   return SITES.find((s) => s.id === id)?.name ?? id
 }
 
-function posOf(id: string): LonLat | undefined {
+function posOf(id: string, F: Flow[]): LonLat | undefined {
+  if (id.startsWith('flux:')) {
+    const f = F.find((x) => x.id === id.slice(5))
+    return f ? along(f.path, f.ts, 0.5).at : undefined
+  }
   const s = SITES.find((x) => x.id === id)
   if (s) return s.at
   return DESTS.find((d) => d.id === id)?.at

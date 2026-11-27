@@ -22,8 +22,7 @@ const RISQUES: { risk: RiskId; mots: string[] }[] = [
 
 const NAV: { mots: string[]; cmd: Commande }[] = [
   { mots: ['ensemble', 'accueil', 'budget', 'synthese'], cmd: { type: 'aller', tab: 'ensemble', label: "Aller à la vue d'ensemble" } },
-  { mots: ['carte', 'reseau', 'map'], cmd: { type: 'aller', tab: 'carte', label: 'Aller à la carte' } },
-  { mots: ['levier', 'curseur', 'surface', 'bhiwandi'], cmd: { type: 'aller', tab: 'leviers', label: 'Aller aux leviers' } },
+  { mots: ['carte', 'reseau', 'map', 'levier', 'curseur', 'surface', 'bhiwandi'], cmd: { type: 'aller', tab: 'carte', label: 'Aller à la carte et aux leviers' } },
   { mots: ['disruption', 'risque', 'choc', 'crise'], cmd: { type: 'aller', tab: 'disruption', label: 'Aller à Disruption' } },
   { mots: ['compar'], cmd: { type: 'aller', tab: 'comparer', label: 'Comparer les réglages' } },
   { mots: ['present', 'soutenance', 'diapo'], cmd: { type: 'action', action: 'presenter', label: 'Lancer la présentation' } },

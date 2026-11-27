@@ -2,14 +2,13 @@ import { create } from 'zustand'
 import { LEVIERS_V9, type Leviers, type ScenarioId } from './engine'
 import { emptyParams, type Params, type RiskId } from './disruption'
 
-export type Tab = 'ensemble' | 'carte' | 'leviers' | 'disruption' | 'comparer'
+export type Tab = 'ensemble' | 'carte' | 'disruption' | 'comparer'
 export const TABS: { id: Tab; label: string }[] = [
   { id: 'ensemble', label: "Vue d'ensemble" },
-  { id: 'carte', label: 'Carte' },
-  { id: 'leviers', label: 'Leviers' },
+  { id: 'carte', label: 'Carte et leviers' },
   { id: 'disruption', label: 'Disruption' },
 ]
-const ALL_TABS: Tab[] = ['ensemble', 'carte', 'leviers', 'disruption', 'comparer']
+const ALL_TABS: Tab[] = ['ensemble', 'carte', 'disruption', 'comparer']
 
 export type LevierId = keyof Leviers
 
@@ -57,8 +56,13 @@ interface State {
 }
 
 const tabFromHash = (): Tab => {
-  const h = window.location.hash.replace('#/', '') as Tab
-  return ALL_TABS.includes(h) ? h : 'ensemble'
+  const h = window.location.hash.replace('#/', '')
+  if (h === 'leviers') {
+    // ancien onglet, fusionné dans la carte
+    window.history.replaceState(null, '', '#/carte')
+    return 'carte'
+  }
+  return ALL_TABS.includes(h as Tab) ? (h as Tab) : 'ensemble'
 }
 
 // Réglages enregistrés : stockés dans le navigateur. Le stockage peut être indisponible : on ignore alors.

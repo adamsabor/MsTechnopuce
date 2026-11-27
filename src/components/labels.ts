@@ -33,7 +33,7 @@ export interface LabelOut {
 const hit = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
 
 let ctx: CanvasRenderingContext2D | null = null
-function textWidth(text: string, size: number) {
+export function textWidth(text: string, size: number) {
   ctx ??= document.createElement('canvas').getContext('2d')
   if (!ctx) return text.length * size * 0.58
   ctx.font = `600 ${size}px Inter, system-ui, sans-serif`

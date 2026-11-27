@@ -74,31 +74,57 @@ export const ISO: Record<string, string> = {
 }
 
 // ---------------------------------------------------------------------------
-// Routes maritimes (points de passage, lon/lat)
-// ---------------------------------------------------------------------------
-
-const SORTIE_SHANGHAI: LonLat[] = [
-  [121.47, 31.23], [122.2, 30.9], [122.6, 30.2], [122.2, 28.0], [120.6, 25.2], [118.5, 23.0], [115.5, 20.5],
-  [112.5, 15.0], [109.5, 9.0], [106.0, 4.5], [104.6, 1.6], [103.9, 1.2],
-]
-const MALACCA: LonLat[] = [[103.4, 1.3], [102.3, 2.2], [100.8, 3.2], [99.6, 4.3], [98.3, 5.6], [96.0, 6.2]]
-const OCEAN_INDIEN_SUD: LonLat[] = [[88.0, 0.0], [75.0, -8.0], [62.0, -17.0], [52.0, -26.5], [44.0, -29.5]]
-
-export const ROUTES_MER: Record<'durban' | 'pointe-noire' | 'nhava-sheva', LonLat[]> = {
-  durban: [...SORTIE_SHANGHAI, ...MALACCA, ...OCEAN_INDIEN_SUD, [36.0, -30.6], [31.03, -29.87]],
-  'pointe-noire': [
-    ...SORTIE_SHANGHAI, ...MALACCA, ...OCEAN_INDIEN_SUD,
-    [36.0, -34.5], [25.0, -36.2], [18.5, -35.2], [14.0, -30.0], [10.5, -20.0], [10.0, -12.0], [11.5, -6.0], [11.86, -4.78],
-  ],
-  'nhava-sheva': [
-    ...SORTIE_SHANGHAI, ...MALACCA,
-    [92.0, 6.0], [86.0, 5.6], [81.0, 5.4], [78.0, 6.8], [75.8, 8.8], [73.5, 13.5], [72.4, 17.0], [72.95, 18.95],
-  ],
-}
-
-// ---------------------------------------------------------------------------
 // Tracés
 // ---------------------------------------------------------------------------
+
+/** Arc de grand cercle (trajectoire aérienne réelle), longitudes déroulées pour rester continues. */
+export function geodesic(a: LonLat, b: LonLat, n = 72): LonLat[] {
+  const r = Math.PI / 180
+  const [l1, p1, l2, p2] = [a[0] * r, a[1] * r, b[0] * r, b[1] * r]
+  const d = 2 * Math.asin(Math.sqrt(Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin((l2 - l1) / 2) ** 2))
+  if (d < 1e-9) return [a, b]
+  const out: LonLat[] = []
+  let prev = a[0]
+  for (let i = 0; i <= n; i++) {
+    const f = i / n
+    const A = Math.sin((1 - f) * d) / Math.sin(d)
+    const B = Math.sin(f * d) / Math.sin(d)
+    const x = A * Math.cos(p1) * Math.cos(l1) + B * Math.cos(p2) * Math.cos(l2)
+    const y = A * Math.cos(p1) * Math.sin(l1) + B * Math.cos(p2) * Math.sin(l2)
+    const z = A * Math.sin(p1) + B * Math.sin(p2)
+    let lon = Math.atan2(y, x) / r
+    while (lon - prev > 180) lon -= 360
+    while (lon - prev < -180) lon += 360
+    prev = lon
+    out.push([lon, Math.atan2(z, Math.sqrt(x * x + y * y)) / r])
+  }
+  return out
+}
+
+/** Distance orthodromique en km. */
+export function km(a: LonLat, b: LonLat) {
+  const r = Math.PI / 180
+  const d = Math.sin(((b[1] - a[1]) * r) / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(((b[0] - a[0]) * r) / 2) ** 2
+  return 2 * 6371 * Math.asin(Math.sqrt(d))
+}
+
+/** Point et cap (degrés, sens trigonométrique, 0 = est) à la fraction `f` d'un tracé horodaté 0 → 1000. */
+export function along(path: LonLat[], ts: number[], f: number): { at: LonLat; angle: number } {
+  const t = Math.min(1000, Math.max(0, f * 1000))
+  let lo = 0
+  let hi = ts.length - 1
+  while (hi - lo > 1) {
+    const m = (lo + hi) >> 1
+    if (ts[m] <= t) lo = m
+    else hi = m
+  }
+  const a = path[lo]
+  const b = path[hi] ?? a
+  const u = ts[hi] > ts[lo] ? (t - ts[lo]) / (ts[hi] - ts[lo]) : 0
+  const merc = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360))
+  const angle = (Math.atan2(merc(b[1]) - merc(a[1]), ((b[0] - a[0]) * Math.PI) / 180) * 180) / Math.PI
+  return { at: [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u], angle }
+}
 
 /** Courbe de Catmull-Rom passant par les points de passage. */
 export function smooth(pts: LonLat[], perSeg = 10): LonLat[] {

@@ -90,8 +90,8 @@ export function Bridge({ sujet, plafond, v, ghost, compact }: Props) {
       <div className="mt-2 grid grid-cols-[96px_1fr_60px] gap-3 text-[11px] text-faint">
         <span />
         <div className="relative h-4">
-          <span className="absolute left-0">axe à partir de {num(DOMAIN[0], 1)} M€</span>
-          <span className="absolute -translate-x-1/2 font-medium text-ink-2" style={{ left: `${X(plafond)}%` }}>
+          {!compact && <span className="absolute left-0">axe à partir de {num(DOMAIN[0], 1)} M€</span>}
+          <span className="absolute -translate-x-1/2 whitespace-nowrap font-medium text-ink-2" style={{ left: `${X(plafond)}%` }}>
             plafond {num(plafond, 0)}
           </span>
         </div>

@@ -179,7 +179,7 @@ export function Overview() {
             </div>
             {modified && (
               <button
-                onClick={() => setTab('leviers')}
+                onClick={() => setTab('carte')}
                 className="mt-6 flex w-full items-center justify-between rounded-[10px] border border-accent-line bg-accent-soft px-4 py-3 text-left transition-colors duration-150 hover:bg-[#e1ebf9]"
               >
                 <span className="text-[13px] text-accent-ink">
@@ -202,7 +202,7 @@ export function Overview() {
           code="AFR"
           title="Afrique"
           meta={`${B.afrique.pays.length} pays · ${int(B.afrique.totaux.tonnes)} t · 2 gateways`}
-          onClick={() => setTab('leviers')}
+          onClick={() => setTab('carte')}
         >
           <div className="mt-6 flex items-baseline gap-2">
             <span className={`font-display text-[40px] font-semibold leading-none tracking-[-0.03em] tnum ${central.afrique.delta > 0 ? 'text-alert' : 'text-ink'}`}>
@@ -225,7 +225,7 @@ export function Overview() {
           code="IND"
           title="Inde"
           meta={`${B.inde.villes.length} villes · ${int(B.inde.totaux.tonnes)} t · entrepôt Bhiwandi`}
-          onClick={() => setTab('leviers')}
+          onClick={() => setTab('carte')}
         >
           <div className="mt-6 flex items-baseline gap-2">
             <span className="font-display text-[40px] font-semibold leading-none tracking-[-0.03em] text-ink tnum">{signed(central.inde.delta)}</span>

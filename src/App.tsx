@@ -3,7 +3,6 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { TopBar } from './components/TopBar'
 import { OriginLegend } from './components/OriginBadge'
 import { Overview } from './screens/Overview'
-import { Levers } from './screens/Levers'
 import { Disruption } from './screens/Disruption'
 import { Compare } from './screens/Compare'
 import { Presentation } from './screens/Presentation'
@@ -37,7 +36,8 @@ function useShortcuts() {
     }
     const onHash = () => {
       const h = window.location.hash.replace('#/', '')
-      if ([...TABS.map((x) => x.id), 'comparer'].includes(h as any)) setTab(h as any)
+      if (h === 'leviers') setTab('carte')
+      else if ([...TABS.map((x) => x.id), 'comparer'].includes(h as any)) setTab(h as any)
     }
     window.addEventListener('keydown', onKey)
     window.addEventListener('hashchange', onHash)
@@ -50,8 +50,7 @@ function useShortcuts() {
 
 const TITLES: Record<string, { h: string; p: string }> = {
   ensemble: { h: '', p: "Nouveau schéma de transport Afrique et Inde, chiffré sur la baseline V9 du dossier." },
-  carte: { h: 'Réseau mer et air', p: 'Flux depuis Shanghai et Singapour vers les gateways, les villes et Heathrow.' },
-  leviers: { h: 'Trois leviers, un budget', p: 'Déplacez un curseur : le budget se recalcule à partir des points du dossier et du modèle V7.' },
+  carte: { h: 'Carte et leviers', p: 'Réglez les leviers à gauche : flux, véhicules et budget se mettent à jour en direct sur la carte.' },
   disruption: { h: 'Et si le réseau est perturbé ?', p: 'Rejouez les risques du dossier et comparez les plans de repli.' },
   comparer: { h: 'Comparer les réglages', p: 'La baseline V9 face à vos réglages enregistrés et au réglage en cours.' },
 }
@@ -65,7 +64,7 @@ export default function App() {
   return (
     <div className="min-h-screen">
       <TopBar />
-      <main className="mx-auto max-w-[1320px] px-6 pb-16 pt-10 lg:px-10">
+      <main className={tab === 'carte' ? 'px-4 pb-4 pt-4 lg:px-5' : 'mx-auto max-w-[1320px] px-6 pb-16 pt-10 lg:px-10'}>
         <AnimatePresence mode="wait">
           <motion.div
             key={tab}
@@ -74,14 +73,17 @@ export default function App() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
           >
-            <div className="mb-8">
-              <h1 className="font-display text-[30px] font-semibold tracking-[-0.025em] text-ink">{h}</h1>
-              <p className="mt-1.5 text-[15px] text-muted">{t.p}</p>
-            </div>
+            {tab === 'carte' ? (
+              <h1 className="sr-only">{h}</h1>
+            ) : (
+              <div className="mb-8">
+                <h1 className="font-display text-[30px] font-semibold tracking-[-0.025em] text-ink">{h}</h1>
+                <p className="mt-1.5 text-[15px] text-muted">{t.p}</p>
+              </div>
+            )}
             {tab === 'ensemble' && <Overview />}
-            {tab === 'leviers' && <Levers />}
             {tab === 'carte' && (
-              <Suspense fallback={<div className="card h-[calc(100vh-232px)] min-h-[640px]" />}>
+              <Suspense fallback={<div className="card h-[calc(100vh-96px)] min-h-[680px]" />}>
                 <MapScreen />
               </Suspense>
             )}

@@ -100,7 +100,7 @@ export function Compare() {
                   <div className="mt-4 flex items-center gap-1">
                     {r.c.kind !== 'actuel' && !same(r.c.leviers, leviers) && (
                       <button
-                        onClick={() => (setLeviers(r.c.leviers), setTab('leviers'))}
+                        onClick={() => (setLeviers(r.c.leviers), setTab('carte'))}
                         className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[12px] font-medium text-accent hover:bg-accent-soft"
                       >
                         <Upload size={12} /> Charger

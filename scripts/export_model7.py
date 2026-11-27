@@ -42,6 +42,73 @@ for sc, label in (("prudent", "stress"), ("central", "central"), ("ambitieux", "
         "delta_inde": ind["total"] - ind["base"],
     }
 
+# ---------------------------------------------------------------------------
+# Hypothèses des scénarios (personnalisation)
+# Chaque hypothèse prend ses trois valeurs du modèle (ambitieux, central, prudent). Le coût Afrique est
+# additif par hypothèse à part de mer donnée : on exporte, pour chaque valeur, l'écart au central sur
+# toute la courbe de part de mer. Le simulateur interpole entre ces points, sans jamais en sortir.
+# ---------------------------------------------------------------------------
+SCN = ("ambitieux", "central", "prudent")
+HYP_AF = {
+    "fretMer": ["sea_mult"],
+    "remiseAir": ["air_gain"],
+    "coutHub": ["hub"],
+    "tarifsRegion": ["air_mult", "road_mult"],
+    "valeurCarte": ["val"],
+}
+
+
+def africa_with(over, sea):
+    ref = dict(m.SC["central"])
+    m.SC["central"].update(over)
+    try:
+        return m.africa("central", sea)
+    finally:
+        m.SC["central"].clear()
+        m.SC["central"].update(ref)
+
+
+sens_af = {}
+for key, keys in HYP_AF.items():
+    assert all(len({m.SC[s][k] for k in keys}) == 1 for s in SCN), key  # air_mult = road_mult dans chaque scénario
+    vals = sorted({m.SC[s][keys[0]] for s in SCN})
+    pts = []
+    for v in vals:
+        cout, bzv, jnb = [], [], []
+        for i, sea in enumerate(STEPS):
+            a = africa_with({k: v for k in keys}, sea)
+            h = by_hub(a)
+            cout.append(a["total"] - courbe[i]["cout"])
+            bzv.append(h["BZV"]["apres"] - courbe[i]["BZV"])
+            jnb.append(h["JNB"]["apres"] - courbe[i]["JNB"])
+        pts.append({"v": v, "cout": cout, "BZV": bzv, "JNB": jnb})
+    sens_af[key] = pts
+
+# Contrôle : chaque scénario du modèle = courbe centrale + somme des écarts (exact, le modèle est additif).
+for sc in SCN:
+    sea = m.SC[sc]["sea"]
+    i = STEPS.index(round(sea, 2))
+    tot = courbe[i]["cout"]
+    for key, keys in HYP_AF.items():
+        v = m.SC[sc][keys[0]]
+        tot += next(p for p in sens_af[key] if p["v"] == v)["cout"][i]
+    assert abs(tot - m.africa(sc)["total"]) < 1e-9, (sc, tot, m.africa(sc)["total"])
+
+# Inde : mêmes multiplicateurs que le modèle. Fret mer rendu = 0,40 €/kg × fret (0,32 / 0,40 / 0,52) ;
+# valeur de la carte → coût du stock en mer (expressions de model7.india). Coûts fixes de l'entrepôt
+# (loyer + exploitation 3PL + WMS, à 1 400 m²) : valeur du modèle par scénario, l'écart s'ajoute tel quel.
+ic = m.india("central", 1)
+IN_KG = m.IN_T * 1000
+days_in = 20 + 21 - 4
+sl_central = ic["P"]["sea_landed"]
+fret_in = [{"v": v, "par_part_mer": IN_KG * (sl_central * v - sl_central) / 1e6} for v in sorted({m.SC[s]["sea_mult"] for s in SCN})]
+assert [round(sl_central * p["v"], 2) for p in fret_in] == sorted(round(m.india(s, 1)["P"]["sea_landed"], 2) for s in SCN)
+carry_in = lambda val: val * m.CARDS_PER_KG * m.CARRY_RATE * days_in / 365
+val_in = [{"v": v, "par_part_mer": IN_KG * (carry_in(v) - carry_in(ic["P"]["val"])) / 1e6} for v in sorted({m.SC[s]["val"] for s in SCN})]
+valeurs = {k: {sc: m.SC[sc][keys[0]] for sc in SCN} for k, keys in HYP_AF.items()}
+valeurs["merAfrique"] = {sc: m.SC[sc]["sea"] for sc in SCN}
+valeurs["fixesInde"] = {sc: m.india(sc, 1)["fixed"] for sc in SCN}
+
 out = {
     "meta": {
         "source": "reference/model7.py (modèle de coûts V7 de l'équipe), exporté par scripts/export_model7.py",
@@ -62,6 +129,12 @@ out = {
         "hub_params": {"BZV": m.HUB["co"], "JNB": m.HUB["sa"]},
     },
     "scenarios": scen,
+    "hypotheses": {
+        "note": "Valeurs des hypothèses par scénario du modèle V7, et écarts de coût (M€) au scénario central.",
+        "valeurs": valeurs,
+        "afrique": sens_af,
+        "inde": {"fretMer": fret_in, "valeurCarte": val_in, "mer_modele": m.SEA_IN, "surface_modele": m.SQM},
+    },
 }
 
 path = os.path.join(ROOT, "reference", "model7_export.json")

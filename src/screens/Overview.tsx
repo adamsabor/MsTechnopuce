@@ -1,8 +1,8 @@
 import { ArrowRight } from 'lucide-react'
 import { motion } from 'framer-motion'
-import { B, M7, afriqueEnvoisAn, budget, scenarioBudget, SCENARIOS, type ScenarioId } from '../engine'
+import { B, M7, afriqueEnvoisAn, budget, estPreset, scenarioBudget, SCENARIOS, type ScenarioId } from '../engine'
 import { meur, num, pct, signed, int } from '../format'
-import { isBaseline, useSim } from '../store'
+import { useSim } from '../store'
 import { AnimatedNumber } from '../components/AnimatedNumber'
 import { Bridge } from '../components/Bridge'
 import { Runway } from '../components/Runway'
@@ -93,7 +93,7 @@ function RegionCard({
 
 export function Overview() {
   const { leviers, scenario, setScenario, setTab } = useSim()
-  const modified = !isBaseline(leviers)
+  const modified = !estPreset(leviers) || leviers.base !== scenario
   const live = budget(leviers)
   const view: View = scenario
   const sc = scenarioBudget(scenario)
@@ -183,7 +183,7 @@ export function Overview() {
                 className="mt-6 flex w-full items-center justify-between rounded-[10px] border border-accent-line bg-accent-soft px-4 py-3 text-left transition-colors duration-150 hover:bg-[#e1ebf9]"
               >
                 <span className="text-[13px] text-accent-ink">
-                  Vos leviers donnent <span className="font-semibold tnum">{meur(live.total)}</span>
+                  Votre scénario personnalisé donne <span className="font-semibold tnum">{meur(live.total)}</span>
                 </span>
                 <ArrowRight size={15} className="text-accent" />
               </button>
@@ -194,7 +194,7 @@ export function Overview() {
 
       {/* ---------- régions ---------- */}
       <div className="flex items-baseline justify-between px-1 pt-2">
-        <h2 className="eyebrow">Par flux · {modified ? 'vos leviers' : 'réglage du dossier V9'}</h2>
+        <h2 className="eyebrow">Par flux · {modified ? 'scénario personnalisé' : `scénario ${SCENARIOS.find((s) => s.id === scenario)?.label.toLowerCase()}`}</h2>
       </div>
       <section className="-mt-2 grid gap-6 lg:grid-cols-3">
         <RegionCard

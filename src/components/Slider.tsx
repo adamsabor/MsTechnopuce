@@ -19,13 +19,17 @@ interface Props {
   format: (v: number) => string
   ariaLabel: string
   alert?: boolean
+  /** Repères nommés sous la piste (ex. valeurs des scénarios) : remplacent les bornes. */
+  ticks?: { at: number; label: string; actif?: boolean }[]
+  /** Sans la ligne d'étiquette au-dessus de la piste. */
+  compact?: boolean
 }
 
 /**
  * Curseur : input natif (clavier, flèches, Page↑/↓, Origine/Fin) sous un rendu dessiné.
  * Double-clic : retour à la valeur du dossier.
  */
-export function Slider({ value, min, max, step, onChange, baseline, baselineLabel, markers = [], format, ariaLabel, alert }: Props) {
+export function Slider({ value, min, max, step, onChange, baseline, baselineLabel, markers = [], format, ariaLabel, alert, ticks, compact }: Props) {
   const [drag, setDrag] = useState(false)
   const pos = (v: number) => ((v - min) / (max - min)) * 100
   const p = pos(value)
@@ -35,7 +39,7 @@ export function Slider({ value, min, max, step, onChange, baseline, baselineLabe
   return (
     <div className="select-none">
       {/* étiquettes au-dessus : baseline */}
-      <div className="relative h-5">
+      <div className={`relative h-5 ${compact ? 'hidden' : ''}`}>
         <span
           className="absolute -translate-x-1/2 whitespace-nowrap text-[11px] font-medium text-faint transition-opacity duration-200"
           style={{ left: `${pb}%`, opacity: Math.abs(p - pb) < 1 ? 0 : 1 }}
@@ -59,6 +63,9 @@ export function Slider({ value, min, max, step, onChange, baseline, baselineLabe
             className="absolute top-1/2 h-[14px] w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-full"
             style={{ left: `${pos(m.at)}%`, background: m.tone === 'alert' ? 'var(--color-alert)' : 'var(--color-faint)' }}
           />
+        ))}
+        {ticks?.map((t) => (
+          <div key={t.label} className="absolute top-1/2 h-[10px] w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-faint/70" style={{ left: `${pos(t.at)}%` }} />
         ))}
         {/* filigrane baseline */}
         <div
@@ -93,6 +100,25 @@ export function Slider({ value, min, max, step, onChange, baseline, baselineLabe
       </div>
 
       {/* graduations sous la piste */}
+      {ticks ? (
+        <div className="relative mt-0.5 h-4 text-[10.5px] text-faint">
+          {ticks.map((t) => {
+            const x = pos(t.at)
+            const cls = x < 8 ? '' : x > 92 ? '-translate-x-full' : '-translate-x-1/2'
+            return (
+              <button
+                key={t.label}
+                type="button"
+                onClick={() => onChange(t.at)}
+                className={`absolute whitespace-nowrap hover:text-ink-2 ${cls} ${t.actif ? 'font-semibold text-ink-2' : ''}`}
+                style={{ left: `${x}%` }}
+              >
+                {t.label}
+              </button>
+            )
+          })}
+        </div>
+      ) : (
       <div className="relative mt-1 h-4 text-[11px] text-faint tnum">
         <span className="absolute left-0">{format(min)}</span>
         <span className="absolute right-0">{format(max)}</span>
@@ -106,6 +132,7 @@ export function Slider({ value, min, max, step, onChange, baseline, baselineLabe
           </span>
         ))}
       </div>
+      )}
     </div>
   )
 }

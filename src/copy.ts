@@ -1,7 +1,7 @@
 /**
  * Textes du copilote : gabarits remplis par le moteur. Aucun texte libre généré.
  */
-import { B, type Budget, type Leviers, type ScenarioId, scenarioBudget, statutMerAfrique } from './engine'
+import { type Budget, type Leviers, type ScenarioId, B, scenarioBudget, seuilMer, statutMerAfrique } from './engine'
 import { meur, pct, num } from './format'
 
 export function lectureBudget(b: Budget, l: Leviers): string {
@@ -9,10 +9,13 @@ export function lectureBudget(b: Budget, l: Leviers): string {
   const pos = sous
     ? `Le budget reste ${num(Math.abs(b.marge))} M€ sous le plafond de ${num(b.plafond, 0)} M€.`
     : `Le budget dépasse le plafond de ${num(b.marge)} M€.`
-  const af = statutMerAfrique(l.merAfrique)
+  const af = statutMerAfrique(l.merAfrique, l)
+  const seuil = seuilMer(l)
   const afTxt =
     af === 'alerte'
-      ? `À ${pct(l.merAfrique)} par mer, l'Afrique passe sous le seuil de ${pct(B.afrique.part_mer.seuil_critique)} : les gateways coûtent plus que les envois actuels (${meur(b.afrique.apres)} contre ${meur(b.afrique.avant)}).`
+      ? seuil >= 1
+        ? `Avec ces hypothèses, les gateways coûtent plus que les envois actuels quelle que soit la part par mer (${meur(b.afrique.apres)} contre ${meur(b.afrique.avant)}).`
+        : `À ${pct(l.merAfrique)} par mer, l'Afrique passe sous le seuil de ${pct(seuil)} : les gateways coûtent plus que les envois actuels (${meur(b.afrique.apres)} contre ${meur(b.afrique.avant)}).`
       : `À ${pct(l.merAfrique)} par mer, l'Afrique coûte ${meur(b.afrique.apres)}, soit ${num(Math.abs(b.afrique.delta))} M€ de ${b.afrique.delta <= 0 ? 'moins' : 'plus'} qu'aujourd'hui.`
   const inTxt = `L'Inde économise ${meur(-b.inde.delta)} avec ${pct(l.merInde)} par mer et ${num(l.surfaceM2, 0)} m² à Bhiwandi.`
   return `${afTxt} ${inTxt} ${pos}`

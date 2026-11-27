@@ -74,31 +74,126 @@ export const COURBES = {
 
 const ends = (pts: readonly Pt[]) => ({ min: pts[0].x, max: pts[pts.length - 1].x })
 
-/** Bornes des leviers = étendue des points connus. */
-export const BORNES = {
-  merAfrique: ends(COURBES.afriqueCout),
-  merInde: ends(COURBES.indeGainMer),
-  surfaceM2: ends(COURBES.indeGainSurface),
-}
-
 // ---------------------------------------------------------------------------
-// Leviers
+// Scénarios et leviers
 // ---------------------------------------------------------------------------
 
+export type ScenarioId = 'favorable' | 'central' | 'stress'
+
+export const SCENARIOS: { id: ScenarioId; label: string; model7: 'ambitieux' | 'central' | 'prudent'; resume: string }[] = [
+  { id: 'stress', label: 'Stress', model7: 'prudent', resume: 'Fret cher, peu de mer' },
+  { id: 'central', label: 'Central', model7: 'central', resume: 'Hypothèses du dossier V9' },
+  { id: 'favorable', label: 'Favorable', model7: 'ambitieux', resume: 'Fret bon marché, plus de mer' },
+]
+const M7_ID = Object.fromEntries(SCENARIOS.map((x) => [x.id, x.model7])) as Record<ScenarioId, 'ambitieux' | 'central' | 'prudent'>
+
+/**
+ * Leviers d'un scénario. Les trois premiers sont les choix du dossier (courbes du dossier V9), les
+ * suivants les hypothèses de marché du modèle V7, bornées à ses valeurs favorable → stress.
+ */
 export interface Leviers {
+  /** Scénario de départ (hypothèses non exposées : celles du modèle V7 pour ce scénario). */
+  base: ScenarioId
   /** Part du tonnage Afrique acheminé par la mer (0–1). */
   merAfrique: number
   /** Part du tonnage Inde acheminé par la mer (0–1). */
   merInde: number
   /** Surface louée à Bhiwandi (m²). */
   surfaceM2: number
+  /** Prix du fret maritime, multiplicateur (1 = central). Afrique et Inde. */
+  fretMer: number
+  /** Valeur d'une carte en stock (€) : coût du capital immobilisé pendant le transport maritime. */
+  valeurCarte: number
+  /** Remise du contrat aérien groupé sur le fret principal (0–1). */
+  remiseAir: number
+  /** Coût de passage au hub (€/kg). */
+  coutHub: number
+  /** Tarifs régionaux avion et route au départ des gateways, multiplicateur. */
+  tarifsRegion: number
+  /** Coûts fixes de l'entrepôt de Bhiwandi : loyer, exploitation 3PL, WMS (M€/an, à 1 400 m²). */
+  fixesInde: number
 }
 
-export const LEVIERS_V9: Leviers = {
-  merAfrique: B.afrique.part_mer.cible,
-  merInde: B.inde.part_mer.cible,
-  surfaceM2: B.inde.surface.louee_m2,
+export type LevierId = Exclude<keyof Leviers, 'base'>
+export const LEVIER_IDS: LevierId[] = ['merAfrique', 'merInde', 'surfaceM2', 'fretMer', 'valeurCarte', 'remiseAir', 'coutHub', 'tarifsRegion', 'fixesInde']
+
+const HV = M7.hypotheses.valeurs
+const preset = (id: ScenarioId): Leviers => {
+  const k = M7_ID[id]
+  return {
+    base: id,
+    merAfrique: id === 'central' ? B.afrique.part_mer.cible : HV.merAfrique[k],
+    merInde: B.inde.part_mer.cible,
+    surfaceM2: B.inde.surface.louee_m2,
+    fretMer: HV.fretMer[k],
+    valeurCarte: HV.valeurCarte[k],
+    remiseAir: HV.remiseAir[k],
+    coutHub: HV.coutHub[k],
+    tarifsRegion: HV.tarifsRegion[k],
+    fixesInde: HV.fixesInde[k],
+  }
 }
+
+/** Leviers de chaque scénario du modèle V7 (central = réglage du dossier V9). */
+export const PRESETS: Record<ScenarioId, Leviers> = { stress: preset('stress'), central: preset('central'), favorable: preset('favorable') }
+export const LEVIERS_V9: Leviers = PRESETS.central
+
+const memes = (a: Leviers, b: Leviers) => a.base === b.base && LEVIER_IDS.every((k) => Math.abs(a[k] - b[k]) < 1e-9)
+/** Vrai si les leviers sont exactement ceux de leur scénario de départ. */
+export const estPreset = (l: Leviers) => memes(l, PRESETS[l.base])
+export const memesLeviers = memes
+/** Leviers modifiés par rapport au scénario de départ. */
+export const leviersModifies = (l: Leviers) => LEVIER_IDS.filter((k) => Math.abs(l[k] - PRESETS[l.base][k]) > 1e-9)
+
+const etendue = (vals: number[]) => ({ min: Math.min(...vals), max: Math.max(...vals) })
+
+/** Bornes des leviers = étendue des points connus (dossier ou modèle). */
+export const BORNES: Record<LevierId, { min: number; max: number }> = {
+  merAfrique: ends(COURBES.afriqueCout),
+  merInde: ends(COURBES.indeGainMer),
+  surfaceM2: ends(COURBES.indeGainSurface),
+  fretMer: etendue(Object.values(HV.fretMer)),
+  valeurCarte: etendue(Object.values(HV.valeurCarte)),
+  remiseAir: etendue(Object.values(HV.remiseAir)),
+  coutHub: etendue(Object.values(HV.coutHub)),
+  tarifsRegion: etendue(Object.values(HV.tarifsRegion)),
+  fixesInde: etendue(Object.values(HV.fixesInde)),
+}
+
+// ---------------------------------------------------------------------------
+// Sensibilités du modèle V7 aux hypothèses (écarts au central, exportés point par point)
+// ---------------------------------------------------------------------------
+
+type CleAf = 'fretMer' | 'remiseAir' | 'coutHub' | 'tarifsRegion' | 'valeurCarte'
+const PARTS = M7.afrique.courbe_part_mer.map((p) => p.part)
+const SENS_AF = Object.fromEntries(
+  (Object.keys(M7.hypotheses.afrique) as CleAf[]).map((k) => [
+    k,
+    M7.hypotheses.afrique[k].map((p) => ({
+      v: p.v,
+      cout: PARTS.map((x, i) => ({ x, y: p.cout[i] })),
+      BZV: PARTS.map((x, i) => ({ x, y: p.BZV[i] })),
+      JNB: PARTS.map((x, i) => ({ x, y: p.JNB[i] })),
+    })),
+  ]),
+) as Record<CleAf, { v: number; cout: Pt[]; BZV: Pt[]; JNB: Pt[] }[]>
+
+/** Écart de coût Afrique (M€) dû aux hypothèses, à part de mer donnée : interpolation sur les deux axes, bornée. */
+function ecartAfrique(l: Leviers | undefined, part: number, champ: 'cout' | 'BZV' | 'JNB'): number {
+  if (!l) return 0
+  let tot = 0
+  for (const k of Object.keys(SENS_AF) as CleAf[]) {
+    tot += interp(
+      SENS_AF[k].map((p) => ({ x: p.v, y: interp(p[champ], part) })),
+      l[k],
+    )
+  }
+  return tot
+}
+
+const HI = M7.hypotheses.inde
+const FRET_IN = HI.fretMer.map((p) => ({ x: p.v, y: p.par_part_mer }))
+const VAL_IN = HI.valeurCarte.map((p) => ({ x: p.v, y: p.par_part_mer }))
 
 // ---------------------------------------------------------------------------
 // Afrique
@@ -110,19 +205,47 @@ export const afriqueEnvoisAn = () => sum(B.afrique.pays.map((p) => p.envois_mois
 /** Coût actuel : envois par an × coût moyen d'un envoi CIP (M€). */
 export const afriqueAvant = () => (afriqueEnvoisAn() * B.afrique.envoi_actuel.eur) / 1e6
 
-/** Coût Afrique après gateways selon la part par mer (M€). */
-export const afriqueApres = (partMer: number) => interp(COURBES.afriqueCout, partMer)
+/** Coût Afrique après gateways selon la part par mer (M€), aux hypothèses des leviers `l` (central si absent). */
+export const afriqueApres = (partMer: number, l?: Leviers) => interp(COURBES.afriqueCout, partMer) + ecartAfrique(l, partMer, 'cout')
 
-export const afriqueGateways = (partMer: number) => ({
-  BZV: interp(COURBES.afriqueBZV, partMer),
-  JNB: interp(COURBES.afriqueJNB, partMer),
+export const afriqueGateways = (partMer: number, l?: Leviers) => ({
+  BZV: interp(COURBES.afriqueBZV, partMer) + ecartAfrique(l, partMer, 'BZV'),
+  JNB: interp(COURBES.afriqueJNB, partMer) + ecartAfrique(l, partMer, 'JNB'),
 })
+
+/** Part de mer Afrique à partir de laquelle les gateways coûtent moins que l'existant (point mort). */
+export function pointMortMer(l?: Leviers): number | null {
+  const avant = afriqueAvant()
+  const f = (p: number) => afriqueApres(p, l) - avant
+  const { min, max } = ends(COURBES.afriqueCout)
+  if (f(min) <= 0) return min
+  if (f(max) > 0) return null
+  let lo = min
+  let hi = max
+  for (let i = 0; i < 40; i++) {
+    const m = (lo + hi) / 2
+    if (f(m) > 0) lo = m
+    else hi = m
+  }
+  return hi
+}
 
 export type StatutMer = 'cible' | 'ok' | 'alerte'
 
-/** Statut de la part par mer Afrique : sous 25 % la gateway coûte plus que l'existant. */
-export function statutMerAfrique(partMer: number): StatutMer {
-  if (partMer < B.afrique.part_mer.seuil_critique) return 'alerte'
+const HYP_MARCHE = ['fretMer', 'valeurCarte', 'remiseAir', 'coutHub', 'tarifsRegion'] as const
+
+/**
+ * Seuil de part de mer Afrique sous lequel les gateways coûtent plus que l'existant : 25 % du dossier
+ * aux hypothèses centrales, sinon le point mort recalculé avec les hypothèses du scénario.
+ */
+export function seuilMer(l?: Leviers): number {
+  if (!l || HYP_MARCHE.every((k) => Math.abs(l[k] - PRESETS.central[k]) < 1e-9)) return B.afrique.part_mer.seuil_critique
+  return pointMortMer(l) ?? 1
+}
+
+/** Statut de la part par mer Afrique : sous le seuil, la gateway coûte plus que l'existant. */
+export function statutMerAfrique(partMer: number, l?: Leviers): StatutMer {
+  if (partMer < seuilMer(l)) return 'alerte'
   if (partMer >= B.afrique.part_mer.cible) return 'cible'
   return 'ok'
 }
@@ -152,6 +275,24 @@ export function indeGain(partMer: number, surfaceM2: number): number {
 
 export const indeApres = (partMer: number, surfaceM2: number) => indeAvant() - indeGain(partMer, surfaceM2)
 
+/** Écart Inde (M€) au coût actuel, hypothèses centrales du modèle déplacées par les leviers. */
+function ajustInde(l: Leviers): number {
+  return (
+    -indeGain(l.merInde, l.surfaceM2) +
+    l.merInde * (interp(FRET_IN, l.fretMer) + interp(VAL_IN, l.valeurCarte)) +
+    (l.fixesInde - HV.fixesInde.central)
+  )
+}
+
+/**
+ * Écart Inde (M€). Central : courbes du dossier + écarts du modèle. Autre scénario : écart du modèle
+ * pour ce scénario, déplacé de la même façon quand on s'écarte de ses valeurs.
+ */
+export function indeEcart(l: Leviers): number {
+  if (l.base === 'central') return ajustInde(l)
+  return M7.scenarios[l.base].delta_inde + ajustInde(l) - ajustInde(PRESETS[l.base])
+}
+
 // ---------------------------------------------------------------------------
 // Budget
 // ---------------------------------------------------------------------------
@@ -178,9 +319,9 @@ export interface Budget {
 /** Budget = 70 + ΔAfrique + ΔInde. Londres n'est pas compté (gain sous réserve de l'accord VISA/MasterCard). */
 export function budget(l: Leviers): Budget {
   const aAvant = afriqueAvant()
-  const aApres = afriqueApres(l.merAfrique)
+  const aApres = afriqueApres(l.merAfrique, l)
   const iAvant = indeAvant()
-  const iApres = indeApres(l.merInde, l.surfaceM2)
+  const iApres = iAvant + indeEcart(l)
   const sujet = B.budget_sujet.total
   const total = sujet + (aApres - aAvant) + (iApres - iAvant)
   return {
@@ -195,27 +336,10 @@ export function budget(l: Leviers): Budget {
   }
 }
 
-export type ScenarioId = 'favorable' | 'central' | 'stress'
-
-export const SCENARIOS: { id: ScenarioId; label: string; model7: string }[] = [
-  { id: 'favorable', label: 'Favorable', model7: 'ambitieux' },
-  { id: 'central', label: 'Central', model7: 'central' },
-  { id: 'stress', label: 'Stress', model7: 'prudent' },
-]
-
-/** Budget d'un scénario du dossier, recalculé depuis le modèle V7 : 70 + ΔAfrique + ΔInde. */
+/** Budget d'un scénario : 70 + ΔAfrique + ΔInde, à ses leviers (modèle V7 ; central = dossier V9). */
 export function scenarioBudget(id: ScenarioId) {
-  if (id === 'central') {
-    // Central = réglage V9 : écart Inde du dossier (0,335) plutôt que l'arrondi du modèle (0,3345).
-    const b = budget(LEVIERS_V9)
-    return { afrique: b.afrique.delta, inde: b.inde.delta, total: b.total }
-  }
-  const s = M7.scenarios[id]
-  return {
-    afrique: s.delta_afrique,
-    inde: s.delta_inde,
-    total: B.budget_sujet.total + s.delta_afrique + s.delta_inde,
-  }
+  const b = budget(PRESETS[id])
+  return { afrique: b.afrique.delta, inde: b.inde.delta, total: b.total }
 }
 
 // ---------------------------------------------------------------------------

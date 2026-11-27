@@ -5,6 +5,7 @@ Objectif : une démo **premium, fluide, juste**. Pas de sur-ingénierie : pas de
 ## Règles
 1. Les chiffres viennent de `reference/baseline.json` (dossier V9). Ne jamais les modifier ni en inventer. Absent du dossier = badge `Simulateur` ou `n.c.`.
    Les courbes du modèle V7 de l'équipe viennent de `reference/model7_export.json`, généré par `npm run export:model7` depuis `reference/model7.py`.
+   Scénarios = jeux de leviers (`PRESETS`, moteur) : Stress / Central (V9) / Favorable du modèle V7. Les curseurs d'hypothèses restent bornés aux valeurs favorable → stress du modèle.
    Le schéma des flux Afrique (modes, ports de transbordement, destinations) vient de `reference/schema_flux_afrique.json` ; les tracés de la carte sont précalculés par `scripts/build_routes.py`.
 2. Stack : Vite + React + TypeScript + Tailwind, MapLibre + deck.gl (carte), ECharts (courbes), Framer Motion. Tout tourne dans le navigateur, hors-ligne, `npm run dev`.
 3. Le moteur est un fichier TypeScript (`src/engine.ts`) : fonctions pures. Entre les points du dossier, interpolation linéaire, bornée aux points connus (jamais d'extrapolation).

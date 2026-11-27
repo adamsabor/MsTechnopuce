@@ -50,9 +50,9 @@ function useShortcuts() {
 
 const TITLES: Record<string, { h: string; p: string }> = {
   ensemble: { h: '', p: "Nouveau schéma de transport Afrique et Inde, chiffré sur la baseline V9 du dossier." },
-  carte: { h: 'Carte et leviers', p: 'Réglez les leviers à gauche : flux, véhicules et budget se mettent à jour en direct sur la carte.' },
+  carte: { h: 'Scénarios et carte', p: 'Choisissez un scénario, comparez-le à un autre sur la carte, puis personnalisez ses hypothèses.' },
   disruption: { h: 'Et si le réseau est perturbé ?', p: 'Rejouez les risques du dossier et comparez les plans de repli.' },
-  comparer: { h: 'Comparer les réglages', p: 'La baseline V9 face à vos réglages enregistrés et au réglage en cours.' },
+  comparer: { h: 'Comparer les scénarios', p: 'Stress, central et favorable du modèle V7, face à vos scénarios personnalisés : budget et hypothèses côte à côte.' },
 }
 
 export default function App() {

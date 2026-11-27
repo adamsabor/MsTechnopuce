@@ -184,3 +184,32 @@ Demande de l'équipe : refaire la carte animée selon le schéma Afrique revu (m
   - cadrage Afrique qui coupait la Méditerranée sous la barre des couches ;
   - bulles de transbordement qui masquaient la route Abidjan → Bamako (remplacées par les libellés des losanges) ;
   - sélecteur Monde / Afrique / Inde qui chevauchait les couches quand le tiroir est ouvert.
+
+## Itération 6 · système de scénarios (27/11/2026)
+
+Demande : remplacer les réglages libres par des scénarios établis, montrer leurs différences sur la carte, et ne garder que des curseurs pertinents.
+
+### Décisions
+- **Scénarios** :
+  - Aujourd'hui (envois directs, 70,00 M€, budget du sujet) ;
+  - les trois scénarios du modèle V7 de l'équipe : Stress / prudent (70,13 M€), Central = dossier V9 (69,57 M€) et Favorable / ambitieux (69,06 M€).
+  - Chaque scénario est un jeu complet de leviers, `PRESETS` dans `src/engine.ts`. Choisir un scénario charge ses leviers partout : carte, Vue d'ensemble, Disruption, Comparer.
+- **Comparaison sur la carte** : « Comparer sur la carte avec… ».
+  - Le scénario de référence est dessiné en gris sous les flux.
+  - Entre deux scénarios du nouveau schéma, les bulles montrent les écarts de tonnage (ex. « Mer −80 t/an vs Central »).
+  - Le panneau ajoute un tableau d'écarts : budget, coût Afrique, coût Inde, tonnage par mer, point mort.
+  - Quand on personnalise, la comparaison avec le scénario de départ s'active d'elle-même.
+- **Personnalisation** : 9 curseurs pertinents, en deux groupes repliables.
+  - Choix logistiques : part par mer Afrique, part par mer Inde, surface de Bhiwandi.
+  - Hypothèses de marché du modèle V7 : prix du fret maritime, remise du contrat aérien, tarifs régionaux, coût de passage au hub, valeur d'une carte en stock, coûts fixes de Bhiwandi (loyer + 3PL + WMS).
+  - Le loyer seul a été écarté (±0,007 M€) au profit des coûts fixes complets (0,21 → 0,32 M€).
+  - Chaque curseur est borné aux valeurs favorable → stress du modèle et porte des repères cliquables. Il affiche son effet sur le budget par rapport au scénario de départ.
+- **Moteur** :
+  - `scripts/export_model7.py` exporte les valeurs des hypothèses par scénario et les écarts de coût Afrique au central, pour chaque valeur et chaque part de mer (total et par gateway). Le modèle est additif par hypothèse : l'export le vérifie (assertion), et les trois scénarios sont reproduits exactement.
+  - Inde : courbes du dossier, plus les écarts du modèle (fret mer rendu et valeur de la carte, proportionnels à la part de mer ; coûts fixes). Pour Stress et Favorable, on part de l'écart du modèle, déplacé de la même façon quand on s'écarte de leurs valeurs.
+  - Point mort de la part de mer recalculé avec les hypothèses : 25 % au central (dossier), 66 % en stress, rentable dès 0 % en favorable.
+- **Écrans** :
+  - l'onglet 2 devient « Scénarios et carte » ;
+  - Comparer affiche les trois scénarios et les scénarios personnalisés enregistrés, avec toutes leurs hypothèses ;
+  - les réglages déjà enregistrés sont complétés aux valeurs centrales.
+- `npm run check` : 10/10. C8 est désormais calculé à partir des leviers des scénarios.

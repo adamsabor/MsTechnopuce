@@ -1,49 +1,58 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Lock, Plus, Trash2, Upload } from 'lucide-react'
-import { B, LEVIERS_V9, budget, statutMerAfrique, type Leviers } from '../engine'
-import { int, num, pct, signed } from '../format'
-import { isBaseline, useSim } from '../store'
+import { B, PRESETS, SCENARIOS, budget, estPreset, memesLeviers, seuilMer, statutMerAfrique, type Leviers } from '../engine'
+import { int, meur, num, pct, signed } from '../format'
+import { useSim } from '../store'
 import { DOMAIN } from '../components/Bridge'
 
 interface Col {
   id: string
   nom: string
   leviers: Leviers
-  kind: 'v9' | 'saved' | 'actuel'
+  kind: 'preset' | 'saved' | 'actuel'
 }
 
-const same = (a: Leviers, b: Leviers) =>
-  Math.abs(a.merAfrique - b.merAfrique) < 1e-9 && Math.abs(a.merInde - b.merInde) < 1e-9 && Math.abs(a.surfaceM2 - b.surfaceM2) < 1e-9
+const same = memesLeviers
+const NOM_SC = Object.fromEntries(SCENARIOS.map((s) => [s.id, s.label])) as Record<string, string>
+const pctSigne = (v: number) => (Math.abs(v - 1) < 1e-9 ? 'central' : `${signed((v - 1) * 100, 0)} %`)
 
 const X = (v: number) => ((v - DOMAIN[0]) / (DOMAIN[1] - DOMAIN[0])) * 100
 
 export function Compare() {
-  const { saved, leviers, setLeviers, setTab, enregistrer, supprimer, renommer } = useSim()
+  const { saved, leviers, setLeviers, setScenario, setTab, enregistrer, supprimer, renommer } = useSim()
   const [edit, setEdit] = useState<string | null>(null)
 
   const cols: Col[] = [
-    { id: 'v9', nom: 'Baseline V9', leviers: LEVIERS_V9, kind: 'v9' },
+    ...SCENARIOS.map((s) => ({ id: s.id, nom: s.id === 'central' ? 'Central · dossier V9' : s.label, leviers: PRESETS[s.id], kind: 'preset' as const })),
     ...saved.map((s) => ({ id: s.id, nom: s.nom, leviers: s.leviers, kind: 'saved' as const })),
   ]
-  if (!isBaseline(leviers) && !saved.some((s) => same(s.leviers, leviers))) cols.push({ id: 'actuel', nom: 'Réglage actuel', leviers, kind: 'actuel' })
+  if (!estPreset(leviers) && !saved.some((s) => same(s.leviers, leviers)))
+    cols.push({ id: 'actuel', nom: `${NOM_SC[leviers.base]} personnalisé`, leviers, kind: 'actuel' })
 
   const res = cols.map((c) => ({ c, b: budget(c.leviers) }))
   const best = res.reduce((a, b) => (b.b.total < a.b.total ? b : a))
-  const v9 = res[0].b
+  const v9 = res.find((r) => r.c.id === 'central')!.b
 
   const rows: { k: string; v: (r: (typeof res)[number]) => React.ReactNode; strong?: boolean }[] = [
     { k: 'Écart au plafond', v: (r) => <span className={r.b.marge > 0 ? 'text-alert' : 'text-accent-ink'}>{r.b.marge > 0 ? `+${num(r.b.marge)}` : signed(r.b.marge)} M€</span> },
-    { k: 'vs baseline V9', v: (r) => (r.c.kind === 'v9' ? <span className="text-faint">référence</span> : <span className={r.b.total > v9.total ? 'text-alert' : 'text-accent-ink'}>{signed(r.b.total - v9.total)} M€</span>) },
+    { k: 'vs central (V9)', v: (r) => (r.c.id === 'central' ? <span className="text-faint">référence</span> : <span className={r.b.total > v9.total ? 'text-alert' : 'text-accent-ink'}>{signed(r.b.total - v9.total)} M€</span>) },
     { k: 'Coût Afrique', v: (r) => `${num(r.b.afrique.apres)} M€` },
     { k: 'Coût Inde', v: (r) => `${num(r.b.inde.apres, 3)} M€` },
     {
       k: 'Part par mer · Afrique',
-      v: (r) => <span className={statutMerAfrique(r.c.leviers.merAfrique) === 'alerte' ? 'text-alert' : ''}>{pct(r.c.leviers.merAfrique)}</span>,
+      v: (r) => <span className={statutMerAfrique(r.c.leviers.merAfrique, r.c.leviers) === 'alerte' ? 'text-alert' : ''}>{pct(r.c.leviers.merAfrique)}</span>,
     },
+    { k: 'Point mort mer · Afrique', v: (r) => { const x = seuilMer(r.c.leviers); return x >= 1 ? 'jamais' : pct(x) } },
     { k: 'Part par mer · Inde', v: (r) => pct(r.c.leviers.merInde) },
     { k: 'Surface Bhiwandi', v: (r) => `${int(r.c.leviers.surfaceM2)} m²` },
     { k: 'Tonnage par mer', v: (r) => `${int(r.b.tonnesMer.afrique + r.b.tonnesMer.inde)} t` },
+    { k: 'Prix du fret maritime', v: (r) => pctSigne(r.c.leviers.fretMer) },
+    { k: 'Remise contrat aérien', v: (r) => pct(r.c.leviers.remiseAir) },
+    { k: 'Tarifs régionaux', v: (r) => pctSigne(r.c.leviers.tarifsRegion) },
+    { k: 'Coût de passage au hub', v: (r) => `${num(r.c.leviers.coutHub)} €/kg` },
+    { k: 'Valeur d’une carte', v: (r) => `${num(r.c.leviers.valeurCarte)} €` },
+    { k: 'Coûts fixes Bhiwandi', v: (r) => meur(r.c.leviers.fixesInde) },
   ]
 
   const grid = { gridTemplateColumns: `180px repeat(${cols.length}, minmax(0, 1fr))` }
@@ -55,8 +64,8 @@ export function Compare() {
           {/* en-têtes */}
           <div className="grid border-b border-line" style={grid}>
             <div className="p-6">
-              <div className="eyebrow">Réglages</div>
-              <p className="mt-2 text-[12px] leading-relaxed text-muted">Budget = 70 M€ + écart Afrique + écart Inde. Londres non compté.</p>
+              <div className="eyebrow">Scénarios</div>
+              <p className="mt-2 text-[12px] leading-relaxed text-muted">Les trois scénarios du modèle V7 et vos scénarios personnalisés. Budget = 70 M€ + écart Afrique + écart Inde.</p>
             </div>
             {res.map((r) => {
               const isBest = r === best && res.length > 1
@@ -64,7 +73,7 @@ export function Compare() {
                 <div key={r.c.id} className="relative border-l border-line p-6">
                   {isBest && <div className="absolute inset-x-0 top-0 h-[3px] bg-accent" />}
                   <div className="flex items-center gap-2">
-                    {r.c.kind === 'v9' && <Lock size={12} className="text-muted" />}
+                    {r.c.kind === 'preset' && <Lock size={12} className="text-muted" />}
                     {edit === r.c.id ? (
                       <input
                         autoFocus
@@ -100,7 +109,7 @@ export function Compare() {
                   <div className="mt-4 flex items-center gap-1">
                     {r.c.kind !== 'actuel' && !same(r.c.leviers, leviers) && (
                       <button
-                        onClick={() => (setLeviers(r.c.leviers), setTab('carte'))}
+                        onClick={() => (r.c.kind === 'preset' ? setScenario(r.c.leviers.base) : setLeviers(r.c.leviers), setTab('carte'))}
                         className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[12px] font-medium text-accent hover:bg-accent-soft"
                       >
                         <Upload size={12} /> Charger
@@ -137,8 +146,8 @@ export function Compare() {
       </motion.div>
       {saved.length === 0 && (
         <p className="px-1 text-[13px] text-muted">
-          Aucun réglage enregistré. Réglez les leviers puis appuyez sur <kbd className="rounded border border-line bg-white px-1 text-[11px]">S</kbd> ou
-          « Enregistrer » pour les comparer ici (4 au plus, gardés dans ce navigateur).
+          Aucun scénario personnalisé. Sur la carte, personnalisez un scénario puis appuyez sur <kbd className="rounded border border-line bg-white px-1 text-[11px]">S</kbd> ou
+          « Enregistrer » pour le comparer ici (4 au plus, gardés dans ce navigateur).
         </p>
       )}
     </div>

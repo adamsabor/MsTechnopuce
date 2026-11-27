@@ -119,7 +119,7 @@ export function impact(r: RiskId, p: Params, l: Leviers): Impact | null {
   if (r === 'R1') {
     const kgMer = l.merAfrique * T_JNB * 1000 * f
     const attendre = (kgMer * p.retard! * PORTAGE_EUR_KG_JOUR) / 1e6
-    const air = (afriqueGateways(0).JNB - afriqueGateways(l.merAfrique).JNB) * f
+    const air = (afriqueGateways(0, l).JNB - afriqueGateways(l.merAfrique, l).JNB) * f
     return {
       ...base,
       plans: [
@@ -163,7 +163,7 @@ export function impact(r: RiskId, p: Params, l: Leviers): Impact | null {
         l.merInde * T_INDE * 1000 * B.inde.tarifs.conteneur_40_nhava_sheva_eur_kg) /
       1e6
     const absorber = (p.hausse_mer! / 100) * coutMer * f
-    const air = (afriqueApres(0) - afriqueApres(l.merAfrique) + (indeGain(l.merInde, l.surfaceM2) - indeGain(0, l.surfaceM2))) * f
+    const air = (afriqueApres(0, l) - afriqueApres(l.merAfrique, l) + (indeGain(l.merInde, l.surfaceM2) - indeGain(0, l.surfaceM2))) * f
     return {
       ...base,
       plans: [
@@ -193,7 +193,7 @@ export function impact(r: RiskId, p: Params, l: Leviers): Impact | null {
   }
 
   // R7
-  const fret = afriqueApres(l.merAfrique) + INDE_FRET
+  const fret = afriqueApres(l.merAfrique, l) + INDE_FRET
   const annuel = (p.hausse_fret! / 100) * fret + (p.baisse_euro! / 100) * INDE_INR
   const subir = annuel * f
   const ctrl = annuel * (Math.min(semaines, CONTROLE_SEMAINES) / 52)

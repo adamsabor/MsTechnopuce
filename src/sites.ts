@@ -1,12 +1,11 @@
 /**
  * Contenu du tiroir par site : chaque chiffre porte son origine (dossier, modèle ou simulateur).
  */
-import { B, M7, LEVIERS_V9, afriqueGateways, indeGain, scoreSite, type Leviers, type Origin } from './engine'
+import { B, M7, LEVIERS_V9, afriqueGateways, budget, estPreset, scoreSite, type Leviers, type Origin } from './engine'
 import { GEOMS, T_INDE, TS_BZV, TS_JNB, flows, tronconsDe } from './flows'
 import { norm, PAYS_AF, SITE } from './geo'
 import { CHANGEMENTS, NOEUDS, SCHEMA_PAYS, itineraire } from './schemaAfrique'
 import { int, meur, num, signed } from './format'
-import { isBaseline } from './store'
 
 export interface Row {
   k: string
@@ -40,12 +39,12 @@ const kgDe = (noms: string[]) => noms.reduce((s, n) => s + (B.afrique.pays.find(
 const nomCourt = (n: string) => n.replace(/\s*\(.*\)$/, '')
 
 /** Origine d'une valeur dépendant des leviers : celle du dossier au réglage V9, Simulateur sinon. */
-const live = (l: Leviers, dossier: Origin = 'D'): Origin => (isBaseline(l) ? dossier : 'SIM')
+const live = (l: Leviers, dossier: Origin = 'D'): Origin => (estPreset(l) ? dossier : 'SIM')
 
 function gateway(code: 'JNB' | 'BZV', l: Leviers): Details {
   const g = B.afrique.gateways[code]
   const tot = code === 'JNB' ? TS_JNB : TS_BZV
-  const apres = afriqueGateways(l.merAfrique)[code]
+  const apres = afriqueGateways(l.merAfrique, l)[code]
   const d = apres / g.cout_avant - 1
   const pays = Object.values(SCHEMA_PAYS)
     .filter((p) => p.gateway === code)
@@ -213,7 +212,7 @@ export function details(id: string, l: Leviers): Details | null {
         { k: 'Tarif conteneur 40 pieds', v: `${num(B.inde.tarifs.conteneur_40_nhava_sheva_eur_kg)} €/kg`, o: 'M' },
         { k: 'Tarif avion', v: `${num(B.inde.tarifs.avion_chine_inde_eur_kg)} €/kg`, o: 'M' },
         { k: 'Par mer', v: t(merT), o: live(l) },
-        { k: 'Conteneurs / an', v: `≈ ${int(Math.ceil(merT / 8))}`, o: isBaseline(l) ? 'D' : 'SIM' },
+        { k: 'Conteneurs / an', v: `≈ ${int(Math.ceil(merT / 8))}`, o: estPreset(l) ? 'D' : 'SIM' },
       ],
       split: { label: 'Arrivées Inde', mer: merT, air: T_INDE - merT },
       note: { title: 'Risque R3', text: B.risques.find((r) => r.id === 'R3')!.titre + '.', o: 'D' },
@@ -246,7 +245,7 @@ export function details(id: string, l: Leviers): Details | null {
         { k: 'Score du site', v: `${int(scoreSite('Bhiwandi'))} / 100`, o: 'D' },
         { k: 'Plan B', v: `${B.inde.sites.plan_b} · ${int(scoreSite('Pune'))} / 100`, o: 'D' },
         { k: 'Location + 3PL, 5 ans', v: `${meur(opt.cout)} · ouverture ${opt.ouverture_mois.join('–')} mois`, o: 'D' },
-        { k: 'Gain Inde', v: meur(indeGain(l.merInde, l.surfaceM2), 3), o: live(l), tone: 'accent' },
+        { k: 'Gain Inde', v: meur(-budget(l).inde.delta, 3), o: live(l), tone: 'accent' },
       ],
       split: { label: 'Arrivées', mer: l.merInde * T_INDE, air: (1 - l.merInde) * T_INDE },
       note: { title: 'Engagements du 3PL', text: 'Livraisons dans le délai ≥ 98 % · exactitude du stock ≥ 99,9 % · mise en stock < 48 h.', o: 'D' },

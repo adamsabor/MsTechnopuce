@@ -215,9 +215,20 @@ interface Props {
   /** Zones occupées par les panneaux (px dans le conteneur). */
   avoid: (w: number, h: number) => Rect[]
   choc: ChocCarte | null
+  /** Scénario de comparaison, dessiné en gris sous les flux affichés. */
+  reference: Reference | null
 }
 
-export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, padRight, padLeft, padBottom, avoid, choc }: Props) {
+export interface Reference {
+  nom: string
+  flows: Flow[]
+  /** Même réseau (deux scénarios du nouveau schéma) : les écarts de tonnage sont affichés. */
+  memeReseau: boolean
+}
+
+const NOM_MODE = { mer: 'Mer', air: 'Avion', route: 'Route' }
+
+export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, padRight, padLeft, padBottom, avoid, choc, reference }: Props) {
   const el = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
   const overlay = useRef<MapboxOverlay | null>(null)
@@ -234,10 +245,11 @@ export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, p
     choc,
     schema,
     vue,
+    reference,
     userMoved: false,
     padding: () => ({ top: 64, bottom: 56, left: 40, right: 40 }),
   })
-  Object.assign(st.current, { visible, selected, onSelect, choc, schema, vue, surface: leviers.surfaceM2 })
+  Object.assign(st.current, { visible, selected, onSelect, choc, schema, vue, reference, surface: leviers.surfaceM2 })
   st.current.padding = () => ({ top: 64, bottom: padBottom + 16, left: 40 + padLeft, right: 40 + padRight })
   if (st.current.avoid !== avoid) st.current.moved = true
   st.current.avoid = avoid
@@ -382,7 +394,8 @@ export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, p
     const S = st.current
     const { flows: F, visible: V, selected: sel, hover } = S
     const alerte = S.choc ? ALERTES[S.choc.risk] : null
-    const dataKey = S.schema + F.map((f) => f.tonnes.toFixed(1)).join() + JSON.stringify(V) + (S.choc?.risk ?? '')
+    const R = S.reference
+    const dataKey = S.schema + F.map((f) => f.tonnes.toFixed(1)).join() + JSON.stringify(V) + (S.choc?.risk ?? '') + (R ? `${R.nom}${R.memeReseau}` : '')
     const m = map.current
     if (m && (!cache.current || cache.current.key !== dataKey || S.moved)) {
       S.moved = false
@@ -401,11 +414,17 @@ export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, p
         taken.push({ x: x - w / 2, y: y - 44, w, h: 28 })
       }
       const bulles: { f: Flow; at: LonLat; text: string }[] = []
-      const cand = F.filter((f) => f.bulle && f.tonnes > 0.01 && visibleFlow(f, V)).sort((a, b) => (b.bulle!.prio ?? b.tonnes) - (a.bulle!.prio ?? a.tonnes))
+      // En comparaison sur le même réseau : les bulles montrent les écarts de tonnage au scénario gris.
+      const tRef = R?.memeReseau ? Object.fromEntries(R.flows.map((f) => [f.id, f.tonnes])) : null
+      const ecart = (f: Flow) => (tRef ? f.tonnes - (tRef[f.id] ?? 0) : 0)
+      const cand = tRef
+        ? F.filter((f) => !f.dernier && Math.abs(ecart(f)) >= 1 && visibleFlow(f, V)).sort((a, b) => Math.abs(ecart(b)) - Math.abs(ecart(a)))
+        : F.filter((f) => f.bulle && f.tonnes > 0.01 && visibleFlow(f, V)).sort((a, b) => (b.bulle!.prio ?? b.tonnes) - (a.bulle!.prio ?? a.tonnes))
       for (const f of cand) {
-        const at = along(f.path, f.ts, f.bulle!.f).at
+        const at = along(f.path, f.ts, f.bulle?.f ?? 0.5).at
         const [x, y] = proj(at)
-        const text = f.bulle!.texte(f.tonnes)
+        const e = ecart(f)
+        const text = tRef ? `${NOM_MODE[f.mode]} ${e > 0 ? '+' : '−'}${int(Math.abs(e))} t/an vs ${R!.nom}` : f.bulle!.texte(f.tonnes)
         const w = textWidth(text, 11.5) + 18
         const box = { x: x - w / 2, y: y - 12, w, h: 24 }
         if (box.x < 4 || box.y < 4 || box.x + box.w > W - 4 || box.y + box.h > H - 4 || taken.some((t) => hit(t, box))) continue
@@ -472,7 +491,20 @@ export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, p
     const pulse = (now % 1600) / 1600
     const estNouveau = (s: Site) => S.schema === 'avant' && NOUVEAUX.includes(s.id)
 
+    const ghost = R ? R.flows.filter((f) => f.tonnes > 0.01 && visibleFlow(f, V)) : []
     return [
+      // Scénario de comparaison : flux en gris, sous les flux affichés.
+      new PathLayer<Flow>({
+        id: `ghost-${R?.nom ?? 'aucun'}-${R?.memeReseau ? 'meme' : 'autre'}`,
+        data: ghost,
+        getPath: (f) => f.path as any,
+        getColor: [15, 27, 45, R?.memeReseau ? 46 : 34],
+        getWidth: (f) => largeur(f.tonnes) + (R?.memeReseau ? 4 : 0),
+        widthUnits: 'pixels',
+        capRounded: true,
+        jointRounded: true,
+        updateTriggers: { getWidth: dataKey },
+      }),
       // Liseré blanc (style routier) sous la mer et la route.
       new PathLayer<Flow>({
         id: `casing-${lid}`,

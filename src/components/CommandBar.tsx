@@ -7,7 +7,7 @@ import { useSim } from '../store'
 
 const NAV: Commande[] = [
   { type: 'aller', tab: 'ensemble', label: "Vue d'ensemble" },
-  { type: 'aller', tab: 'carte', label: 'Carte et leviers' },
+  { type: 'aller', tab: 'carte', label: 'Scénarios et carte' },
   { type: 'aller', tab: 'disruption', label: 'Disruption' },
   { type: 'aller', tab: 'comparer', label: 'Comparer les réglages' },
   { type: 'action', action: 'presenter', label: 'Lancer la présentation' },

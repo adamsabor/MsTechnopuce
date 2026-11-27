@@ -33,3 +33,6 @@ export const pctSigned = (v: number, d = 0) => `${signed(v * 100, d)} %`
 export const int = (v: number) => nf(0, 0).format(Math.round(v))
 export const tonnes = (v: number) => `${int(v)} t`
 export const m2 = (v: number) => `${int(v)} m²`
+
+/** Montant signé lisible : en k€ sous 0,1 M€ (+14 k€), sinon en M€ (+0,23 M€). */
+export const montant = (v: number) => (Math.abs(v) < 0.1 ? `${signed(v * 1000, 0)} k€` : `${signed(v)} M€`)

@@ -80,3 +80,43 @@
 ### Pour la phase 3
 - La carte est chargée à part (`lazy`) : environ 480 ko gzip, plus 233 ko pour les pays.
 - Pour rejouer R1 (Durban) et R2 (mer Rouge) sur la carte : `ROUTES_MER` et `GEOMS` permettent de griser ou dévier une route.
+
+## Phase 3 · disruption et effet « wow » (27/11/2026)
+
+### Décisions
+- **Amplitudes des chocs** : non fournies. Tous les paramètres de R1, R2 et R7 démarrent `[à fixer]`, avec le badge Simulateur une fois saisis. Les résultats sont masqués tant que tout n'est pas fixé et validé. Modifier un paramètre annule la validation.
+- **Moteur des chocs** (`src/disruption.ts`, fonctions pures). Chaque plan est chiffré avec le dossier, le modèle V7 et les paramètres saisis :
+  - **R1, Durban congestionné** :
+    - « Air consolidé par Johannesburg » (dossier) : écart du coût de la gateway JNB entre 0 % de mer et le réglage, sur la durée du choc ;
+    - « Maintenir la mer » : tonnage par mer × jours de retard × coût de portage (carte 0,50 € × 100 000/600 cartes par kg × 8 % / 365) ; signale l'allongement du délai client (R3) ;
+    - « Second port d'entrée » : n.c. (non qualifié dans le dossier).
+  - **R2, mer Rouge** :
+    - « Garder le Cap et l'océan Indien » (dossier) : hausse saisie × fret maritime annuel aux tarifs Marché 2026 ;
+    - « Basculer en avion » : courbes Afrique et Inde ramenées à 0 % de mer.
+  - **R7, tarifs et change** :
+    - hausse des tarifs × fret (Afrique + avion et mer Inde), plus baisse de l'euro × postes Inde en roupies (livraison, loyer, 3PL, WMS = 0,38 M€) ;
+    - « Contrôle au 3e mois » (dossier) : exposition limitée à 13 semaines, avec l'hypothèse affichée d'un retour au niveau V9 ;
+    - nombre de pays au-dessus de 3,58 €/kg, avant → après (le modèle V7 en compte déjà 13).
+- **Petits montants** : affichés en k€ sous 0,1 M€. Les chocs sont petits à l'échelle de 70 M€ : c'est un résultat, pas un défaut.
+- **Barre Ctrl/⌘ K** (`src/parser.ts`) :
+  - analyseur à mots-clés hors ligne ;
+  - lit le risque, la semaine de début (S10), la durée (semaines ou mois), les jours de retard et les pourcentages ;
+  - sert aussi à naviguer et aux actions (présenter, comparer, enregistrer, baseline) ;
+  - point d'extension LLM prévu : il renverrait le même objet `Commande`.
+- **Comparer** : baseline V9, jusqu'à 4 réglages enregistrés (gardés dans le navigateur, sans erreur si le stockage est indisponible) et le réglage en cours. Le plus bas est signalé ; on peut charger, renommer ou supprimer un réglage.
+- **Présentation** : 6 étapes plein écran (constat, Afrique, Inde, Londres, budget, déploiement), sur la baseline V9 du dossier.
+- **Non fait** : widgets déplaçables (cités dans CLAUDE.md, absents du prompt de phase 3).
+
+### Parcours de soutenance au clavier (≈ 5 min)
+1. `P` : présentation, `→` × 5 (constat → déploiement), `Échap`.
+2. `1` : vue d'ensemble ; souris sur Favorable / Stress pour la fourchette.
+3. `2` : carte ; curseur Afrique au clavier (Tab puis ←), clic sur Brazzaville, `Échap`.
+4. `3` : leviers ; `→` sur un curseur, `S` pour enregistrer, `R` pour revenir à V9.
+5. `⌘K` : « Durban congestionné 6 semaines à partir de S10, retard 12 jours », `Entrée`, puis Tab jusqu'à « Valider », `Entrée`.
+6. `C` : comparer les réglages.
+
+### Revue visuelle
+- Corrigé : montants illisibles (+0,002 M€ → +2 k€), phrase « 69,57 M€ 0,00 M€ ».
+- Corrigé : l'indicateur R7 attribuait au choc 16 pays au-dessus du plafond, dont 13 l'étaient déjà (affichage avant → après).
+- Corrigé : titre de présentation non sourcé (« presque tout par avion »).
+- Vérifié : l'écran Comparer vide sur une capture venait de l'outil de capture (DOM et opacité corrects).

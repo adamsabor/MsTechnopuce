@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { motion } from 'framer-motion'
-import { RotateCcw, TriangleAlert } from 'lucide-react'
+import { Bookmark, RotateCcw, TriangleAlert } from 'lucide-react'
 import {
   B,
   BORNES,
@@ -97,7 +97,8 @@ const fMeur2 = (v: number) => meur(v)
 const fMeur3 = (v: number) => meur(v, 3)
 
 export function Levers() {
-  const { leviers: l, setLevier, reset, focus } = useSim()
+  const { leviers: l, setLevier, reset, focus, enregistrer, saved } = useSim()
+  const dejaEnregistre = saved.some((x) => (Object.keys(l) as (keyof typeof l)[]).every((k) => Math.abs(x.leviers[k] - l[k]) < 1e-9))
   const b = budget(l)
   const v9 = useMemo(() => budget(LEVIERS_V9), [])
   const atBase = isBaseline(l)
@@ -266,6 +267,16 @@ export function Levers() {
         <div className="p-7">
           <div className="flex items-center justify-between">
             <div className="eyebrow">Budget simulé</div>
+            <div className="flex items-center gap-1">
+            <button
+              onClick={() => enregistrer()}
+              disabled={atBase || dejaEnregistre}
+              className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[12px] font-medium text-accent transition-colors duration-150 hover:bg-accent-soft disabled:cursor-default disabled:text-faint disabled:hover:bg-transparent"
+              title="Enregistrer ce réglage pour le comparer (S)"
+            >
+              <Bookmark size={13} /> {dejaEnregistre ? 'Enregistré' : 'Enregistrer'}
+              <kbd className="ml-0.5 rounded border border-line px-1 text-[10px] leading-[14px] text-faint">S</kbd>
+            </button>
             <button
               onClick={reset}
               disabled={atBase}
@@ -275,6 +286,7 @@ export function Levers() {
               <RotateCcw size={13} /> Baseline V9
               <kbd className="ml-0.5 rounded border border-line px-1 text-[10px] leading-[14px] text-faint">R</kbd>
             </button>
+            </div>
           </div>
 
           <div className="relative mt-3">

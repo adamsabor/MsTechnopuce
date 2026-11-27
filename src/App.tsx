@@ -4,28 +4,40 @@ import { TopBar } from './components/TopBar'
 import { OriginLegend } from './components/OriginBadge'
 import { Overview } from './screens/Overview'
 import { Levers } from './screens/Levers'
-import { Soon } from './screens/Soon'
+import { Disruption } from './screens/Disruption'
+import { Compare } from './screens/Compare'
+import { Presentation } from './screens/Presentation'
+import { CommandBar } from './components/CommandBar'
 
 const MapScreen = lazy(() => import('./screens/MapScreen'))
 import { TABS, useSim } from './store'
 import { titreEnsemble } from './copy'
 
 function useShortcuts() {
-  const setTab = useSim((s) => s.setTab)
-  const reset = useSim((s) => s.reset)
+  const { setTab, reset, setPalette, setPresentation, enregistrer } = useSim()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return
+      const st = useSim.getState()
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setPalette(!st.palette)
+        return
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey || st.palette || st.presentation) return
       const t = e.target as HTMLElement
-      if (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && (t as HTMLInputElement).type !== 'range')) return
+      if (t.tagName === 'TEXTAREA' || t.isContentEditable || (t.tagName === 'INPUT' && (t as HTMLInputElement).type !== 'range')) return
+      const k = e.key.toLowerCase()
       const n = Number(e.key)
       if (n >= 1 && n <= TABS.length) setTab(TABS[n - 1].id)
-      if (e.key === 'r' || e.key === 'R') reset()
+      else if (k === 'r') reset()
+      else if (k === 'p') setPresentation(true)
+      else if (k === 'c') setTab('comparer')
+      else if (k === 's') enregistrer()
+      else if (k === '/') (e.preventDefault(), setPalette(true))
     }
     const onHash = () => {
       const h = window.location.hash.replace('#/', '')
-      const tab = TABS.find((x) => x.id === h)
-      if (tab) setTab(tab.id)
+      if ([...TABS.map((x) => x.id), 'comparer'].includes(h as any)) setTab(h as any)
     }
     window.addEventListener('keydown', onKey)
     window.addEventListener('hashchange', onHash)
@@ -33,7 +45,7 @@ function useShortcuts() {
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('hashchange', onHash)
     }
-  }, [setTab, reset])
+  }, [setTab, reset, setPalette, setPresentation, enregistrer])
 }
 
 const TITLES: Record<string, { h: string; p: string }> = {
@@ -41,6 +53,7 @@ const TITLES: Record<string, { h: string; p: string }> = {
   carte: { h: 'Réseau mer et air', p: 'Flux depuis Shanghai et Singapour vers les gateways, les villes et Heathrow.' },
   leviers: { h: 'Trois leviers, un budget', p: 'Déplacez un curseur : le budget se recalcule à partir des points du dossier et du modèle V7.' },
   disruption: { h: 'Et si le réseau est perturbé ?', p: 'Rejouez les risques du dossier et comparez les plans de repli.' },
+  comparer: { h: 'Comparer les réglages', p: 'La baseline V9 face à vos réglages enregistrés et au réglage en cours.' },
 }
 
 export default function App() {
@@ -72,12 +85,13 @@ export default function App() {
                 <MapScreen />
               </Suspense>
             )}
-            {tab === 'disruption' && (
-              <Soon title="Disruption" phase={3} lines={['Barre de commande Ctrl/⌘ K', 'Frise 52 semaines', 'Plans de repli du dossier, chiffrés']} />
-            )}
+            {tab === 'disruption' && <Disruption />}
+            {tab === 'comparer' && <Compare />}
           </motion.div>
         </AnimatePresence>
       </main>
+      <CommandBar />
+      <Presentation />
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 px-6 py-5 lg:px-10">
           <OriginLegend />

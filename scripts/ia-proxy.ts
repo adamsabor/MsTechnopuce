@@ -11,8 +11,11 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin } from 'vite'
 
-/** Modèles gratuits par défaut : le premier, puis deux secours si le premier est saturé. */
-export const MODELES_PAR_DEFAUT = ['nvidia/nemotron-3.5-super-vl:free', 'baidu/ernie-5.5-flash-preview:free', 'google/gemma-4-31b-it:free']
+/**
+ * Modèles gratuits par défaut : le premier, puis deux secours si le premier est saturé.
+ * Mesuré le 27/11/2026 sur l'alerte Durban : ERNIE 5.5 Flash 5,9 s (9 citations), Nemotron 3.5 Super 6,6 s (3 citations).
+ */
+export const MODELES_PAR_DEFAUT = ['baidu/ernie-5.5-flash-preview:free', 'nvidia/nemotron-3.5-super-vl:free', 'google/gemma-4-31b-it:free']
 
 const URL_OPENROUTER = 'https://openrouter.ai/api/v1/chat/completions'
 const TAILLE_MAX = 400_000 // octets acceptés depuis le navigateur
@@ -75,6 +78,8 @@ export function iaProxy(env: Record<string, string | undefined>): Plugin {
           stream: true,
           temperature: 0.2,
           max_tokens: 6000,
+          // Sans raisonnement : sinon Nemotron épuise les tokens à réfléchir (40 s, aucune réponse).
+          reasoning: { enabled: false },
           response_format: corps.schema
             ? { type: 'json_schema', json_schema: { name: 'analyse_de_crise', strict: true, schema: corps.schema } }
             : { type: 'json_object' },

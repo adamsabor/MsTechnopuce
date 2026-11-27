@@ -240,3 +240,12 @@ Demande : faire analyser les perturbations par une IA (Ling 3.2 Flash demandé),
 - **Effet domino** : propagation calculée par le code dans le réseau (schéma révisé). Un port d'escale fermé ne bloque pas les navires qui continuent leur route. « Voir sur la carte » fait pulser les points touchés, colore la chaîne en rouge et estompe le reste.
 - **Barre de commande** : un texte long propose « Analyser cette alerte dans la cellule de crise ».
 - Testé de bout en bout avec un faux OpenRouter local (réponse en flux) et en mode hors ligne. `npm run check` : 10/10.
+
+### Essais réels avec la clé OpenRouter (27/11/2026)
+- Nemotron 3.5 Super avec raisonnement : 40 s, 6 000 tokens de réflexion et aucune réponse. Raisonnement désactivé (`reasoning.enabled = false`) : 5 à 7 s, JSON valide.
+- ERNIE 5.5 Flash : 5,5 s et une analyse plus riche (9 citations contre 3). Il passe en premier ; Nemotron prend le relais s'il est saturé. Gemma 4 est souvent saturé (erreur 429).
+- Alertes testées :
+  - Durban → R1 (S48, 3 semaines, 14 j, plan air) ;
+  - mer Rouge → R2 (8 semaines, +35 %, plan cap confirmé par le moteur) ;
+  - roupie → R7 (+5 %, −7 %, durée laissée à fixer).
+- Confiance ramenée entre 0 et 1 : un modèle a répondu sur 5.

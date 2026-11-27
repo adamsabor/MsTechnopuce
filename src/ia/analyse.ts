@@ -119,7 +119,7 @@ Règles :
 - Réponds en français, ton factuel de cellule de crise, sans emoji ni formule de politesse.
 - Appuie chaque affirmation sur les extraits : cite-les entre crochets, par exemple [S3]. N'invente aucune source.
 - N'écris aucun chiffre qui ne figure ni dans l'alerte ni dans les extraits. Les montants des plans de repli sont calculés par le simulateur, ne les estime pas.
-- Rattache l'alerte au risque du dossier le plus proche (R1 à R12), ou « hors_dossier » si aucun ne convient. Seuls R1, R2 et R7 sont rejouables : pour eux, remplis les paramètres que l'alerte permet d'établir et laisse les autres à null. Le début est une semaine de l'année (1 à 52) : si l'alerte dit « dès maintenant », prends la semaine courante.
+- Rattache l'alerte au risque du dossier le plus proche (R1 à R12), ou « hors_dossier » si aucun ne convient. Seuls R1, R2 et R7 sont rejouables : pour eux, remplis les paramètres que l'alerte permet d'établir et laisse les autres à null. Le début est une semaine de l'année (1 à 52) : « dès maintenant » ou « cette semaine » = semaine courante, « la semaine prochaine » = semaine courante + 1.
 - Pour chaque paramètre rempli, ajoute dans « extraits » la citation exacte de l'alerte qui le justifie.
 - points_touches : uniquement des identifiants de la liste fournie, les points directement touchés (pas les destinations en aval, le simulateur les propage).
 - plan_recommande : l'identifiant d'un plan du choc concerné (R1 : air, attendre, port ; R2 : cap, air ; R7 : controle, subir), ou null. Justifie ce choix en une ou deux phrases sourcées, sans montant.
@@ -253,6 +253,8 @@ const PAR_NOM = new Map(POINTS.map((p) => [p.nom.toLowerCase(), p.id]))
 
 const entier = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : null)
 const nombre = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+/** Confiance ramenée entre 0 et 1 (certains modèles répondent sur 5 ou sur 100). */
+const confiance = (v: number | null) => (v == null ? 0.5 : v <= 1 ? Math.max(0, v) : v <= 5 ? v / 5 : Math.min(1, v / 100))
 const texte = (v: unknown, max = 2000) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
 export function lire(brut: string): Resultat {
@@ -271,7 +273,7 @@ export function lire(brut: string): Resultat {
     titre: texte(j.titre, 140) || 'Analyse de l’alerte',
     risque,
     gravite: Math.min(5, Math.max(1, entier(j.gravite) ?? 3)),
-    confiance: Math.min(1, Math.max(0, nombre(j.confiance) ?? 0.5)),
+    confiance: confiance(nombre(j.confiance)),
     analyse: texte(j.analyse, 3000),
     points_touches: [...new Set<string>(points)],
     parametres: {

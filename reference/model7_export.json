@@ -1,0 +1,430 @@
+{
+ "meta": {
+  "source": "reference/model7.py (modèle de coûts V7 de l'équipe), exporté par scripts/export_model7.py",
+  "origin": "D",
+  "note": "Afrique scénario central ; la part de mer varie, toutes les autres hypothèses restent celles du modèle."
+ },
+ "afrique": {
+  "avant": 2.4498,
+  "courbe_part_mer": [
+   {
+    "part": 0.0,
+    "cout": 2.6736666506713727,
+    "BZV": 1.9413156482113167,
+    "JNB": 0.7323510024600558
+   },
+   {
+    "part": 0.05,
+    "cout": 2.6282079224750263,
+    "BZV": 1.9129853736936018,
+    "JNB": 0.7152225487814238
+   },
+   {
+    "part": 0.1,
+    "cout": 2.582749194278678,
+    "BZV": 1.884655099175887,
+    "JNB": 0.6980940951027915
+   },
+   {
+    "part": 0.15,
+    "cout": 2.537290466082331,
+    "BZV": 1.8563248246581716,
+    "JNB": 0.6809656414241592
+   },
+   {
+    "part": 0.2,
+    "cout": 2.491831737885985,
+    "BZV": 1.8279945501404573,
+    "JNB": 0.6638371877455272
+   },
+   {
+    "part": 0.25,
+    "cout": 2.446373009689637,
+    "BZV": 1.7996642756227423,
+    "JNB": 0.6467087340668951
+   },
+   {
+    "part": 0.3,
+    "cout": 2.40091428149329,
+    "BZV": 1.771334001105027,
+    "JNB": 0.6295802803882629
+   },
+   {
+    "part": 0.35,
+    "cout": 2.3554555532969426,
+    "BZV": 1.7430037265873124,
+    "JNB": 0.6124518267096309
+   },
+   {
+    "part": 0.4,
+    "cout": 2.3099968251005953,
+    "BZV": 1.7146734520695974,
+    "JNB": 0.5953233730309987
+   },
+   {
+    "part": 0.45,
+    "cout": 2.2645380969042495,
+    "BZV": 1.686343177551883,
+    "JNB": 0.5781949193523666
+   },
+   {
+    "part": 0.5,
+    "cout": 2.2190793687079022,
+    "BZV": 1.6580129030341673,
+    "JNB": 0.5610664656737344
+   },
+   {
+    "part": 0.55,
+    "cout": 2.173620640511555,
+    "BZV": 1.629682628516452,
+    "JNB": 0.5439380119951024
+   },
+   {
+    "part": 0.6,
+    "cout": 2.1281619123152082,
+    "BZV": 1.6013523539987382,
+    "JNB": 0.5268095583164701
+   },
+   {
+    "part": 0.65,
+    "cout": 2.082703184118861,
+    "BZV": 1.573022079481023,
+    "JNB": 0.5096811046378379
+   },
+   {
+    "part": 0.7,
+    "cout": 2.0372444559225142,
+    "BZV": 1.544691804963308,
+    "JNB": 0.4925526509592059
+   },
+   {
+    "part": 0.75,
+    "cout": 1.9917857277261666,
+    "BZV": 1.516361530445593,
+    "JNB": 0.47542419728057367
+   },
+   {
+    "part": 0.8,
+    "cout": 1.9463269995298198,
+    "BZV": 1.4880312559278783,
+    "JNB": 0.45829574360194153
+   }
+  ],
+  "seuil_rentabilite": 0.24623065751529793,
+  "decomposition_central": {
+   "sea": -0.42753342237442915,
+   "contrat": -0.20302717499999998,
+   "hub": 0.17125000000000004,
+   "reg": 0.7324361506713726,
+   "dest_base": 0.36747000000000024,
+   "reg_net": 0.36496615067137234
+  },
+  "pays_central": [
+   {
+    "pays": "Afrique du Sud",
+    "t": 120,
+    "hub": "sa",
+    "km": 0,
+    "mode": "local",
+    "aero": "JNB",
+    "port": "Durban",
+    "unit": 2.34,
+    "cost": 0.2806589234476553,
+    "base": 0.42916204379562045
+   },
+   {
+    "pays": "Ghana",
+    "t": 90,
+    "hub": "co",
+    "km": 2033,
+    "mode": "air",
+    "aero": "ACC",
+    "port": "Tema",
+    "unit": 3.57,
+    "cost": 0.3216889887025026,
+    "base": 0.3218715328467153
+   },
+   {
+    "pays": "Nigeria",
+    "t": 80,
+    "hub": "co",
+    "km": 1790,
+    "mode": "air",
+    "aero": "LOS",
+    "port": "Apapa / Lekki",
+    "unit": 3.48,
+    "cost": 0.27816755229523715,
+    "base": 0.2861080291970803
+   },
+   {
+    "pays": "RD Congo",
+    "t": 60,
+    "hub": "co",
+    "km": 26,
+    "mode": "route",
+    "aero": "FIH",
+    "port": "Matadi / Kinshasa",
+    "unit": 2.62,
+    "cost": 0.1571711030080432,
+    "base": 0.21458102189781023
+   },
+   {
+    "pays": "Égypte",
+    "t": 45,
+    "hub": "co",
+    "km": 4191,
+    "mode": "air",
+    "aero": "CAI",
+    "port": "Alexandrie / Sokhna",
+    "unit": 4.44,
+    "cost": 0.19968762029471987,
+    "base": 0.16093576642335766
+   },
+   {
+    "pays": "Côte d’Ivoire",
+    "t": 40,
+    "hub": "co",
+    "km": 2378,
+    "mode": "air",
+    "aero": "ABJ",
+    "port": "Abidjan",
+    "unit": 3.71,
+    "cost": 0.14849508705536102,
+    "base": 0.14305401459854014
+   },
+   {
+    "pays": "Kenya",
+    "t": 35,
+    "hub": "sa",
+    "km": 2912,
+    "mode": "air",
+    "aero": "NBO",
+    "port": "Mombasa",
+    "unit": 3.79,
+    "cost": 0.1327767670278864,
+    "base": 0.12517226277372262
+   },
+   {
+    "pays": "Maroc",
+    "t": 30,
+    "hub": "co",
+    "km": 4824,
+    "mode": "air",
+    "aero": "CMN",
+    "port": "Casablanca / Tanger Med",
+    "unit": 4.69,
+    "cost": 0.14072107725450755,
+    "base": 0.10729051094890511
+   },
+   {
+    "pays": "Libye",
+    "t": 25,
+    "hub": "co",
+    "km": 4136,
+    "mode": "air",
+    "aero": "MJI",
+    "port": "Tripoli / Misrata",
+    "unit": 4.42,
+    "cost": 0.11038385775462686,
+    "base": 0.08940875912408759
+   },
+   {
+    "pays": "Tanzanie",
+    "t": 21,
+    "hub": "sa",
+    "km": 2436,
+    "mode": "air",
+    "aero": "DAR",
+    "port": "Dar es Salaam",
+    "unit": 3.6,
+    "cost": 0.07566908704048785,
+    "base": 0.07510335766423357
+   },
+   {
+    "pays": "Mali",
+    "t": 20,
+    "hub": "co",
+    "km": 3171,
+    "mode": "air",
+    "aero": "BKO",
+    "port": "enclavé (Dakar / Abidjan)",
+    "unit": 4.03,
+    "cost": 0.08059176989491852,
+    "base": 0.07152700729927007
+   },
+   {
+    "pays": "Tunisie",
+    "t": 15,
+    "hub": "co",
+    "km": 4600,
+    "mode": "air",
+    "aero": "TUN",
+    "port": "Radès",
+    "unit": 4.6,
+    "cost": 0.06901670135590758,
+    "base": 0.053645255474452556
+   },
+   {
+    "pays": "Ouganda",
+    "t": 15,
+    "hub": "sa",
+    "km": 2946,
+    "mode": "air",
+    "aero": "EBB",
+    "port": "enclavé (Mombasa)",
+    "unit": 3.81,
+    "cost": 0.05710696582927005,
+    "base": 0.053645255474452556
+   },
+   {
+    "pays": "Guinée",
+    "t": 15,
+    "hub": "co",
+    "km": 3549,
+    "mode": "air",
+    "aero": "CKY",
+    "port": "Conakry",
+    "unit": 4.18,
+    "cost": 0.06270792906375776,
+    "base": 0.053645255474452556
+   },
+   {
+    "pays": "Mozambique",
+    "t": 13,
+    "hub": "sa",
+    "km": 433,
+    "mode": "route",
+    "aero": "MPM",
+    "port": "Maputo",
+    "unit": 2.62,
+    "cost": 0.03405415257434137,
+    "base": 0.046492554744525544
+   },
+   {
+    "pays": "Cameroun",
+    "t": 9,
+    "hub": "co",
+    "km": 1105,
+    "mode": "air",
+    "aero": "DLA",
+    "port": "Douala",
+    "unit": 3.2,
+    "cost": 0.028827911859034827,
+    "base": 0.03218715328467153
+   },
+   {
+    "pays": "Angola",
+    "t": 8,
+    "hub": "co",
+    "km": 559,
+    "mode": "air",
+    "aero": "LAD",
+    "port": "Luanda",
+    "unit": 2.98,
+    "cost": 0.023876513427871518,
+    "base": 0.02861080291970803
+   },
+   {
+    "pays": "Bénin",
+    "t": 7,
+    "hub": "co",
+    "km": 1853,
+    "mode": "air",
+    "aero": "COO",
+    "port": "Cotonou",
+    "unit": 3.5,
+    "cost": 0.02451524521019228,
+    "base": 0.025034452554744527
+   },
+   {
+    "pays": "Libéria",
+    "t": 7,
+    "hub": "co",
+    "km": 3074,
+    "mode": "air",
+    "aero": "ROB",
+    "port": "Monrovia",
+    "unit": 3.99,
+    "cost": 0.027933535900233914,
+    "base": 0.025034452554744527
+   },
+   {
+    "pays": "Algérie",
+    "t": 6,
+    "hub": "co",
+    "km": 4721,
+    "mode": "air",
+    "aero": "ALG",
+    "port": "Alger",
+    "unit": 4.65,
+    "cost": 0.027897010908656115,
+    "base": 0.02145810218978102
+   },
+   {
+    "pays": "Congo",
+    "t": 6,
+    "hub": "co",
+    "km": 0,
+    "mode": "local",
+    "aero": "BZV",
+    "port": "Pointe-Noire",
+    "unit": 2.47,
+    "cost": 0.014826439323067693,
+    "base": 0.02145810218978102
+   },
+   {
+    "pays": "Sénégal",
+    "t": 6,
+    "hub": "co",
+    "km": 4137,
+    "mode": "air",
+    "aero": "DSS",
+    "port": "Dakar",
+    "unit": 4.42,
+    "cost": 0.02649538327867381,
+    "base": 0.02145810218978102
+   },
+   {
+    "pays": "Botswana",
+    "t": 6,
+    "hub": "sa",
+    "km": 293,
+    "mode": "route",
+    "aero": "GBE",
+    "port": "enclavé (Durban)",
+    "unit": 2.57,
+    "cost": 0.01544394736196072,
+    "base": 0.02145810218978102
+   },
+   {
+    "pays": "Zimbabwe",
+    "t": 6,
+    "hub": "sa",
+    "km": 958,
+    "mode": "route",
+    "aero": "HRE",
+    "port": "enclavé (Beira / Durban)",
+    "unit": 2.79,
+    "cost": 0.016741983428029173,
+    "base": 0.02145810218978102
+   }
+  ]
+ },
+ "scenarios": {
+  "stress": {
+   "model7": "prudent",
+   "delta_afrique": 0.3286608353725349,
+   "delta_inde": -0.19601542283105045
+  },
+  "central": {
+   "model7": "central",
+   "delta_afrique": -0.09434444670305764,
+   "delta_inde": -0.3345433972602738
+  },
+  "favorable": {
+   "model7": "ambitieux",
+   "delta_afrique": -0.56389914750011,
+   "delta_inde": -0.37611751780821934
+  }
+ }
+}

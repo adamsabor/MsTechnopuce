@@ -1,0 +1,30 @@
+# Simulateur TECHNOPUCE (démo MS fictive, ISTELI × AFTRAL)
+
+Objectif : une démo **premium, fluide, juste**. Pas de sur-ingénierie : pas de backend obligatoire, pas de Docker, pas de suite de tests lourde.
+
+## Règles
+1. Les chiffres viennent de `reference/baseline.json` (dossier V9). Ne jamais les modifier ni en inventer. Absent du dossier = badge `Simulateur` ou `n.c.`.
+   Les courbes du modèle V7 de l'équipe viennent de `reference/model7_export.json`, généré par `npm run export:model7` depuis `reference/model7.py`.
+2. Stack : Vite + React + TypeScript + Tailwind, MapLibre + deck.gl (carte), ECharts (courbes), Framer Motion. Tout tourne dans le navigateur, hors-ligne, `npm run dev`.
+3. Le moteur est un fichier TypeScript (`src/engine.ts`) : fonctions pures. Entre les points du dossier, interpolation linéaire, bornée aux points connus (jamais d'extrapolation).
+4. Un seul script `npm run check` vérifie les 10 chiffres clés de `reference/check.json`. Rien d'autre à tester.
+5. Le texte du copilote vient de gabarits remplis par le moteur. Le LLM, s'il est branché, ne renvoie que des paramètres JSON.
+
+## Design
+Fond #F6F7F9, cartes blanches, texte #0F1B2D, **un seul accent** #1B5FC1. Inter + Space Grotesk, chiffres tabulaires. Rayon 12, animations 150–250 ms, gros chiffres animés. Max 7 éléments d'information par écran.
+Interdits : dégradés violets, glow, glassmorphism, emojis, icônes étincelles, bulles de chat, badge « IA » partout.
+Référence visuelle : `reference/maquette/`. Faire mieux : plus d'air, plus de hiérarchie.
+
+## Écrans (V1)
+1. Vue d'ensemble : un grand chiffre (budget 69,57 M€ vs plafond 70), 3 cartes Afrique / Inde / Londres.
+2. Carte : arcs animés mer/air proportionnels au tonnage, couches activables, curseur « part par mer » sur la carte, tiroir par site.
+3. Leviers : part de mer Afrique, part de mer Inde, surface Bhiwandi. Baseline en filigrane, résultats en direct.
+4. Disruption : barre de commande (Ctrl/⌘ K), paramètres en puces éditables, frise 52 semaines, plans de repli.
+Plus : mode Présentation (6 étapes plein écran) et vue Comparer. Modularité simple : widgets déplaçables et vues enregistrées.
+
+## Points ouverts (ne pas trancher seul)
+- Chocs R1/R2/R7 : amplitudes = hypothèses de l'équipe, champs `[à fixer]` tant que non fournis.
+- Ligne logistique 1→1,42 M€ : reclassement, ne s'ajoute pas. Budget = 70 + ΔAfrique + ΔInde.
+
+## Méthode
+Une phase à la fois, commit à chaque phase. Après chaque écran : ouvre-le, une capture, critique avec la liste des interdits, corrige. Fin de phase : 5 lignes de bilan, puis j'attends mon feu vert. Journal dans `JOURNAL.md`.

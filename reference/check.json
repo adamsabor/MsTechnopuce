@@ -1,0 +1,11 @@
+{"checks":[
+{"id":"C1","label":"Afrique : 685 t, 900 envois","attendu":[685,900]},
+{"id":"C2","label":"Afrique coût 2,45 → 2,36 M€","attendu":[2.45,2.36],"tol":0.005},
+{"id":"C3","label":"Inde : 433 t, 988 départs","attendu":[433,988]},
+{"id":"C4","label":"Inde coût 1,386 → 1,051 M€","attendu":[1.386,1.051],"tol":0.002},
+{"id":"C5","label":"Inde gain à 0/40/60/80 % de mer","attendu":[0.03,0.23,0.335,0.44],"tol":0.01},
+{"id":"C6","label":"Inde gain surface 700/1000/1400/1800/2000 m²","attendu":[0.370,0.359,0.335,0.320,0.303],"tol":0.003},
+{"id":"C7","label":"Budget central = 70 + ΔAfrique + ΔInde","attendu":69.57,"tol":0.01},
+{"id":"C8","label":"Budget favorable / stress","attendu":[69.06,70.13],"tol":0.005},
+{"id":"C9","label":"Score Bhiwandi 97, Pune 86","attendu":[97,86],"tol":0.5},
+{"id":"C10","label":"Seuil Afrique 25 % mer, cible 35 %","attendu":[0.25,0.35]}]}

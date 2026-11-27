@@ -1,0 +1,1008 @@
+{
+  "meta": {
+    "source": "Dossier technique MS TECHNOPUCE équipe 3, baseline V9 verrouillée 25/11/2026",
+    "devise": "EUR",
+    "unite_cout": "M€ par an",
+    "regle": "Aucune valeur du dossier n'est modifiée par le simulateur. Toute valeur absente du dossier porte l'origine 'Simulateur' et est éditable.",
+    "origines": {
+      "S": "Sujet",
+      "M": "Marché 2026",
+      "H": "Hyp. équipe",
+      "C": "Choix équipe",
+      "N": "n.c.",
+      "D": "Dossier V9 (calcul équipe)"
+    }
+  },
+  "budget_sujet": {
+    "total": 70.0,
+    "douane_frais_postaux": 30,
+    "transport_logistique": 40,
+    "detail": {
+      "transport_international": 18,
+      "transport_securise": 9,
+      "transport_domestique": 8,
+      "express": 4,
+      "logistique": 1
+    },
+    "origin": "S"
+  },
+  "budget_scenarios": {
+    "central": 69.57,
+    "favorable": 69.06,
+    "stress": 70.13,
+    "stress_hors_cout_financier_stock": 69.76,
+    "plafond": 70.0,
+    "londres_compte": false,
+    "origin": "D",
+    "ecart_central": -0.43,
+    "gain_pct_budget": 0.6,
+    "gain_pct_pfo": 0.14,
+    "pfo_meur": 300
+  },
+  "afrique": {
+    "pays": [
+      {
+        "nom": "Afrique du Sud",
+        "kg_an": 120000,
+        "envois_mois": 8,
+        "gateway": "JNB",
+        "origin": "S",
+        "gateway_origin": "C"
+      },
+      {
+        "nom": "Ghana",
+        "kg_an": 90000,
+        "envois_mois": 4,
+        "gateway": "BZV",
+        "origin": "S",
+        "gateway_origin": "C"
+      },
+      {
+        "nom": "Nigeria",
+        "kg_an": 80000,
+        "envois_mois": 4,
+        "gateway": "BZV",
+        "origin": "S",
+        "gateway_origin": "C"
+      },
+      {
+        "nom": "RD Congo",
+        "kg_an": 60000,
+        "envois_mois": 4,
+        "gateway": "BZV",
+        "origin": "S",
+        "gateway_origin": "C"
+      },
+      {
+        "nom": "Égypte",
+        "kg_an": 45000,
+        "envois_mois": 4,
+        "gateway": "BZV",
+        "origin": "S",
+        "gateway_origin": "C"
+      },
+      {
+        "nom": "Côte d'Ivoire",
+        "kg_an": 40000,
+        "envois_mois": 4,
+        "gateway": "BZV",
+        "origin": "S",
+        "gateway_origin": "C"
+      },
+      {
+        "nom": "Kenya",
+        "kg_an": 35000,
+        "envois_mois": 4,
+        "gateway": "JNB",
+        "origin": "S",
+        "gateway_origin": "C"
+      },
+      {
+        "nom": "Maroc",
+        "kg_an": 30000,
+        "envois_mois": 4,
+        "gateway": "BZV",
+        "origin": "S",
+        "gateway_origin": "C"
+      },
+      {
+        "nom": "Libye",
+        "kg_an": 25000,
+        "envois_mois": 4,
+        "gateway": "BZV",
+        "origin": "S",
+        "gateway_origin": "C"
+      },
+      {
+        "nom": "Tanzanie",
+        "kg_an": 21000,
+        "envois_mois": 4,
+        "gateway": "JNB",
+        "origin": "S",
+        "gateway_origin": "C"
+      },
+      {
+        "nom": "Mali",
+        "kg_an": 20000,
+        "envois_mois": 4,
+        "gateway": "BZV",
+        "origin": "S",
+        "gateway_origin": "C"
+      },
+      {
+        "nom": "Tunisie",
+        "kg_an": 15000,
+        "envois_mois": 4,
+        "gateway": "BZV",
+        "origin": "S",
+        "gateway_origin": "C"
+      },
+      {
+        "nom": "Ouganda",
+        "kg_an": 15000,
+        "envois_mois": 4,
+        "gateway": "JNB",
+        "origin": "S",
+        "gateway_origin": "C"
+      },
+      {
+        "nom": "Guinée",
+        "kg_an": 15000,
+        "envois_mois": 4,
+        "gateway": "BZV",
+        "origin": "S",
+        "gateway_origin": "C"
+      },
+      {
+        "nom": "Mozambique",
+        "kg_an": 13000,
+        "envois_mois": 4,
+        "gateway": "JNB",
+        "origin": "S",
+        "gateway_origin": "C"
+      },
+      {
+        "nom": "Cameroun",
+        "kg_an": 9000,
+        "envois_mois": 2,
+        "gateway": "BZV",
+        "origin": "S",
+        "gateway_origin": "C"
+      },
+      {
+        "nom": "Angola",
+        "kg_an": 8000,
+        "envois_mois": 2,
+        "gateway": "BZV",
+        "origin": "S",
+        "gateway_origin": "C"
+      },
+      {
+        "nom": "Bénin",
+        "kg_an": 7000,
+        "envois_mois": 1,
+        "gateway": "BZV",
+        "origin": "S",
+        "gateway_origin": "C"
+      },
+      {
+        "nom": "Libéria",
+        "kg_an": 7000,
+        "envois_mois": 1,
+        "gateway": "BZV",
+        "origin": "S",
+        "gateway_origin": "C"
+      },
+      {
+        "nom": "Algérie",
+        "kg_an": 6000,
+        "envois_mois": 1,
+        "gateway": "BZV",
+        "origin": "S",
+        "gateway_origin": "C"
+      },
+      {
+        "nom": "Congo",
+        "kg_an": 6000,
+        "envois_mois": 1,
+        "gateway": "BZV",
+        "origin": "S",
+        "gateway_origin": "C"
+      },
+      {
+        "nom": "Botswana",
+        "kg_an": 6000,
+        "envois_mois": 1,
+        "gateway": "JNB",
+        "origin": "S",
+        "gateway_origin": "C"
+      },
+      {
+        "nom": "Sénégal",
+        "kg_an": 6000,
+        "envois_mois": 1,
+        "gateway": "BZV",
+        "origin": "S",
+        "gateway_origin": "C"
+      },
+      {
+        "nom": "Zimbabwe",
+        "kg_an": 6000,
+        "envois_mois": 1,
+        "gateway": "JNB",
+        "origin": "S",
+        "gateway_origin": "C"
+      }
+    ],
+    "totaux": {
+      "tonnes": 685,
+      "envois_an_actuel": 900,
+      "envois_an_cible": 104,
+      "kg_par_envoi_actuel": 761,
+      "t_par_envoi_cible": 6.6
+    },
+    "gateways": {
+      "BZV": {
+        "nom": "Brazzaville",
+        "pays": 17,
+        "tonnes": 469,
+        "t_par_depart": 9.0,
+        "entree_mer": "Pointe-Noire (548 km ; 30–45 j)",
+        "cout_avant": 1.68,
+        "cout_apres": 1.74,
+        "delta_pct": 4
+      },
+      "JNB": {
+        "nom": "Johannesburg",
+        "pays": 7,
+        "tonnes": 216,
+        "t_par_depart": 4.2,
+        "entree_mer": "Durban (~570 km ; 22–35 j)",
+        "cout_avant": 0.77,
+        "cout_apres": 0.61,
+        "delta_pct": -21
+      }
+    },
+    "cout": {
+      "avant": 2.45,
+      "apres": 2.36,
+      "delta": -0.09,
+      "stress_delta": 0.33,
+      "favorable_delta": -0.56,
+      "decomposition": {
+        "mer_et_groupage": -0.63,
+        "dernier_troncon": 0.53
+      }
+    },
+    "part_mer": {
+      "cible": 0.35,
+      "seuil_critique": 0.25,
+      "origin": "C"
+    },
+    "envoi_actuel": {
+      "cny": 20000,
+      "cny_eur": 0.1361,
+      "eur": 2722,
+      "eur_par_kg": 3.58,
+      "origin": "S"
+    },
+    "tarifs": {
+      "mer_durban_eur_kg": 0.45,
+      "mer_pointe_noire_eur_kg": 0.7,
+      "origin": "M"
+    },
+    "relais_futurs": {
+      "afrique_du_nord_t": 121,
+      "detour_cout_meur": 0.11,
+      "accra_t": 265
+    },
+    "tonnes_reportees_vers_mer": 240
+  },
+  "inde": {
+    "villes": [
+      {
+        "nom": "Chennai",
+        "kg_an": 51000,
+        "kg_par_depart": 981,
+        "delai_jours_ouvres": 4,
+        "origin": "S",
+        "delai_origin": "D"
+      },
+      {
+        "nom": "Mumbai",
+        "kg_an": 45000,
+        "kg_par_depart": 865,
+        "delai_jours_ouvres": 1,
+        "origin": "S",
+        "delai_origin": "D"
+      },
+      {
+        "nom": "New Delhi",
+        "kg_an": 42000,
+        "kg_par_depart": 808,
+        "delai_jours_ouvres": 4,
+        "origin": "S",
+        "delai_origin": "D"
+      },
+      {
+        "nom": "Lucknow",
+        "kg_an": 38000,
+        "kg_par_depart": 731,
+        "delai_jours_ouvres": 4,
+        "origin": "S",
+        "delai_origin": "D"
+      },
+      {
+        "nom": "Bangalore",
+        "kg_an": 38000,
+        "kg_par_depart": 731,
+        "delai_jours_ouvres": 3,
+        "origin": "S",
+        "delai_origin": "D"
+      },
+      {
+        "nom": "Hyderabad",
+        "kg_an": 32000,
+        "kg_par_depart": 615,
+        "delai_jours_ouvres": 3,
+        "origin": "S",
+        "delai_origin": "D"
+      },
+      {
+        "nom": "Jaipur",
+        "kg_an": 29000,
+        "kg_par_depart": 558,
+        "delai_jours_ouvres": 3,
+        "origin": "S",
+        "delai_origin": "D"
+      },
+      {
+        "nom": "Ahmedabad",
+        "kg_an": 24000,
+        "kg_par_depart": 462,
+        "delai_jours_ouvres": 2,
+        "origin": "S",
+        "delai_origin": "D"
+      },
+      {
+        "nom": "Kolkata",
+        "kg_an": 23000,
+        "kg_par_depart": 442,
+        "delai_jours_ouvres": 5,
+        "origin": "S",
+        "delai_origin": "D"
+      },
+      {
+        "nom": "Chandigarh",
+        "kg_an": 18000,
+        "kg_par_depart": 346,
+        "delai_jours_ouvres": 4,
+        "origin": "S",
+        "delai_origin": "D"
+      },
+      {
+        "nom": "Ranchi",
+        "kg_an": 15000,
+        "kg_par_depart": 288,
+        "delai_jours_ouvres": 5,
+        "origin": "S",
+        "delai_origin": "D"
+      },
+      {
+        "nom": "Pune",
+        "kg_an": 15000,
+        "kg_par_depart": 288,
+        "delai_jours_ouvres": 1,
+        "origin": "S",
+        "delai_origin": "D"
+      },
+      {
+        "nom": "Madurai",
+        "kg_an": 15000,
+        "kg_par_depart": 288,
+        "delai_jours_ouvres": 4,
+        "origin": "S",
+        "delai_origin": "D"
+      },
+      {
+        "nom": "Bhubaneswar",
+        "kg_an": 11000,
+        "kg_par_depart": 212,
+        "delai_jours_ouvres": 5,
+        "origin": "S",
+        "delai_origin": "D"
+      },
+      {
+        "nom": "Gurgaon",
+        "kg_an": 11000,
+        "kg_par_depart": 212,
+        "delai_jours_ouvres": 4,
+        "origin": "S",
+        "delai_origin": "D"
+      },
+      {
+        "nom": "Shillong",
+        "kg_an": 8000,
+        "kg_par_depart": 154,
+        "delai_jours_ouvres": 6,
+        "origin": "S",
+        "delai_origin": "D"
+      },
+      {
+        "nom": "Bhopal",
+        "kg_an": 7000,
+        "kg_par_depart": 135,
+        "delai_jours_ouvres": 3,
+        "origin": "S",
+        "delai_origin": "D"
+      },
+      {
+        "nom": "Gandhinagar",
+        "kg_an": 7000,
+        "kg_par_depart": 135,
+        "delai_jours_ouvres": 2,
+        "origin": "S",
+        "delai_origin": "D"
+      },
+      {
+        "nom": "Bhiwandi",
+        "kg_an": 4000,
+        "kg_par_depart": 77,
+        "delai_jours_ouvres": 1,
+        "origin": "S",
+        "delai_origin": "D"
+      }
+    ],
+    "totaux": {
+      "tonnes": 433,
+      "departs_an": 988,
+      "mer_t": 260,
+      "air_t": 173,
+      "conteneurs_40": 33,
+      "air_t_par_semaine": 3.3
+    },
+    "cout": {
+      "avant": 1.386,
+      "apres": 1.051,
+      "gain": 0.335,
+      "gain_pct": -24,
+      "cout_actuel_eur_kg": 3.2,
+      "decomposition": {
+        "avion_groupe": 0.391,
+        "mer_stock_inclus": 0.279,
+        "livraison": 0.13,
+        "loyer": 0.05,
+        "exploitation_3pl": 0.16,
+        "wms": 0.04
+      }
+    },
+    "part_mer": {
+      "cible": 0.6,
+      "origin": "C"
+    },
+    "gain_selon_part_mer": [
+      {
+        "part": 0.0,
+        "gain": 0.03
+      },
+      {
+        "part": 0.4,
+        "gain": 0.23
+      },
+      {
+        "part": 0.6,
+        "gain": 0.335,
+        "note": "0,33 dans le document infrastructures (arrondi)"
+      },
+      {
+        "part": 0.8,
+        "gain": 0.44
+      }
+    ],
+    "gain_selon_surface_m2": [
+      {
+        "m2": 700,
+        "gain": 0.37
+      },
+      {
+        "m2": 1000,
+        "gain": 0.359
+      },
+      {
+        "m2": 1400,
+        "gain": 0.335
+      },
+      {
+        "m2": 1800,
+        "gain": 0.32
+      },
+      {
+        "m2": 2000,
+        "gain": 0.303
+      }
+    ],
+    "pire_cas_tous_chiffres": {
+      "surcout": 0.6,
+      "note": "cas improbable"
+    },
+    "surface": {
+      "besoin_m2_an1": 634,
+      "besoin_m2_an5": 662,
+      "louee_m2": 1400,
+      "louee_pi2": 15070,
+      "reserve_m2": 738,
+      "cout_reserve_meur": 0.026,
+      "croissance_volumes": 0.107,
+      "zones": {
+        "stockage": [
+          46,
+          68
+        ],
+        "reception_controle": 90,
+        "preparation_colisage": 85,
+        "regroupement_quai": 106,
+        "zone_securisee": 60,
+        "retours": 30,
+        "emballages": 30,
+        "bureaux": 60,
+        "circulation_pct": 0.25
+      },
+      "palettes_pointe": [
+        51,
+        76
+      ],
+      "palette_kg": 600,
+      "cartes_par_palette": 100000,
+      "niveaux": 4,
+      "note": "1 400 m² est un choix de prudence (double du besoin), pas un calcul",
+      "origin": "C"
+    },
+    "tarifs": {
+      "avion_chine_inde_eur_kg": 2.4,
+      "conteneur_40_nhava_sheva_eur_kg": 0.4,
+      "express_routier_eur_kg": 0.3,
+      "origin": "M"
+    },
+    "options_5_ans": {
+      "construire": {
+        "cout": 1.98,
+        "ouverture_mois": [
+          12,
+          24
+        ]
+      },
+      "louer_exploiter": {
+        "cout": 1.37,
+        "ouverture_mois": [
+          4,
+          6
+        ]
+      },
+      "louer_3pl": {
+        "cout": 1.33,
+        "ouverture_mois": [
+          2,
+          4
+        ],
+        "retenue": true
+      }
+    },
+    "sites": {
+      "ponderation": {
+        "cout": 0.35,
+        "delai": 0.25,
+        "marche": 0.25,
+        "aerien": 0.15
+      },
+      "scores": [
+        {
+          "site": "Bhiwandi",
+          "cout": 100,
+          "delai": 99,
+          "marche": 95,
+          "aerien": 90,
+          "score": 97
+        },
+        {
+          "site": "Pune",
+          "cout": 100,
+          "delai": 96,
+          "marche": 70,
+          "aerien": 60,
+          "score": 86
+        },
+        {
+          "site": "Hyderabad",
+          "cout": 96,
+          "delai": 73,
+          "marche": 70,
+          "aerien": 80,
+          "score": 81
+        },
+        {
+          "site": "Chennai",
+          "cout": 59,
+          "delai": 90,
+          "marche": 75,
+          "aerien": 85,
+          "score": 75
+        },
+        {
+          "site": "Nagpur",
+          "cout": 97,
+          "delai": 64,
+          "marche": 35,
+          "aerien": 40,
+          "score": 65
+        },
+        {
+          "site": "New Delhi",
+          "cout": 30,
+          "delai": 21,
+          "marche": 80,
+          "aerien": 95,
+          "score": 50
+        }
+      ],
+      "marche_aerien_origin": "H",
+      "plan_b": "Pune",
+      "second_point_futur": "Chennai",
+      "tests_ponderation": {
+        "poids_egaux": {
+          "Bhiwandi": 96,
+          "Pune": 82
+        },
+        "cout_d_abord": {
+          "Bhiwandi": 98,
+          "Pune": 89
+        },
+        "delai_d_abord": {
+          "Bhiwandi": 97,
+          "Pune": 84
+        },
+        "marche_100_pune": 93
+      }
+    }
+  },
+  "londres": {
+    "tonnes": 360,
+    "vols_par_semaine": 2,
+    "envois_an": 104,
+    "t_par_envoi": 3.5,
+    "delai_max_jours": 4,
+    "incoterm": "CIP Heathrow",
+    "origin": "S",
+    "poste_securise_meur": 9,
+    "gain_par_10pct_meur": 0.9,
+    "gain_compte_dans_budget": false,
+    "cout_brinks": "n.c.",
+    "retenu": "Vol direct + emballage scellé + véhicule non blindé accompagné (sous accord VISA/MasterCard)"
+  },
+  "parametres_modele": [
+    {
+      "id": "fx_inr",
+      "label": "Taux de change",
+      "valeur": "1 € = 108 ₹",
+      "origin": "H"
+    },
+    {
+      "id": "fx_usd",
+      "label": "Taux de change",
+      "valeur": "1 $ = 0,92 €",
+      "origin": "H"
+    },
+    {
+      "id": "croissance",
+      "label": "Croissance des volumes",
+      "valeur": "+10,7 % par an (×1,5 en 4 ans, PFO)",
+      "origin": "S"
+    },
+    {
+      "id": "cout_actuel_inde",
+      "label": "Coût actuel Inde",
+      "valeur": "3,20 €/kg × 433 t",
+      "origin": "H"
+    },
+    {
+      "id": "fret_part_afrique",
+      "label": "Fret dans le coût Afrique",
+      "valeur": "85 % des 3,58 €/kg",
+      "origin": "H"
+    },
+    {
+      "id": "remise_groupage",
+      "label": "Remise de groupage",
+      "valeur": "15 % Afrique · 10 % Inde",
+      "origin": "H"
+    },
+    {
+      "id": "capital",
+      "label": "Coût du capital",
+      "valeur": "8 %",
+      "origin": "H"
+    },
+    {
+      "id": "carte",
+      "label": "Coût de la carte",
+      "valeur": "0,50 €",
+      "origin": "H"
+    },
+    {
+      "id": "manutention",
+      "label": "Manutention",
+      "valeur": "0,25 €/kg",
+      "origin": "H"
+    },
+    {
+      "id": "loyer",
+      "label": "Loyer Bhiwandi",
+      "valeur": "22–28 ₹/pi²/mois ; retenu 28 + 2 ₹",
+      "origin": "M"
+    },
+    {
+      "id": "construction",
+      "label": "Construction",
+      "valeur": "1 200 ₹/pi²",
+      "origin": "H"
+    },
+    {
+      "id": "terrain",
+      "label": "Terrain",
+      "valeur": "3–4 crores l'acre",
+      "origin": "M"
+    }
+  ],
+  "risques": [
+    {
+      "id": "R1",
+      "titre": "Congestion du terminal de Durban",
+      "flux": "Afrique austral (mer)",
+      "probabilite": "Élevée",
+      "impact": "Moyen",
+      "parade_dossier": "Part par mer plafonnée (alerte à 25 %), air consolidé par Johannesburg en secours, second port d'entrée à qualifier",
+      "statut": "actualité vérifiée 26/11/2026",
+      "sources": "Daily Maverick 11/11/2026 ; EWN 18/11/2026",
+      "origin": "D",
+      "rejouable_v1": true
+    },
+    {
+      "id": "R2",
+      "titre": "Mer Rouge et Bab el-Mandeb",
+      "flux": "Mer (tarifs, capacités)",
+      "probabilite": "Moyenne",
+      "impact": "Moyen",
+      "parade_dossier": "Schéma sans dépendance à Suez (Afrique par le Cap, Inde par l'océan Indien) ; suivi des tarifs",
+      "statut": "actualité vérifiée 26/11/2026",
+      "sources": "Lloyd's List Intelligence ; Seatrade Maritime 22/10/2026",
+      "origin": "D",
+      "rejouable_v1": true
+    },
+    {
+      "id": "R3",
+      "titre": "Allongement du délai MTO par la mer (14–18 j Inde ; 22–35 j Durban ; 30–45 j Pointe-Noire)",
+      "flux": "Afrique, Inde",
+      "probabilite": "Élevée",
+      "impact": "Élevé",
+      "parade_dossier": "Basculer en mer seulement les commandes dont le délai client le permet ; air consolidé pour le reste",
+      "statut": "général",
+      "sources": "",
+      "origin": "D",
+      "rejouable_v1": false
+    },
+    {
+      "id": "R4",
+      "titre": "Dépendance au 3PL et à son WMS",
+      "flux": "Inde",
+      "probabilite": "Moyenne",
+      "impact": "Élevé",
+      "parade_dossier": "Contrat 3 ans résiliable à 12 mois, données propriété Technopuce, recette, audit annuel (annexe C)",
+      "statut": "général",
+      "sources": "",
+      "origin": "D",
+      "rejouable_v1": false
+    },
+    {
+      "id": "R5",
+      "titre": "Vol ou perte de cartes",
+      "flux": "Tous",
+      "probabilite": "Faible",
+      "impact": "Élevé",
+      "parade_dossier": "Zone sécurisée 60 m², scellés, entrepôt sous douane, signature électronique",
+      "statut": "général",
+      "sources": "",
+      "origin": "D",
+      "rejouable_v1": false
+    },
+    {
+      "id": "R6",
+      "titre": "Refus ou retard de l'accord VISA/MasterCard sur l'emballage scellé",
+      "flux": "Londres",
+      "probabilite": "Moyenne",
+      "impact": "Moyen",
+      "parade_dossier": "Convoi BRINKS conservé jusqu'à l'accord ; gain non compté",
+      "statut": "général",
+      "sources": "",
+      "origin": "D",
+      "rejouable_v1": false
+    },
+    {
+      "id": "R7",
+      "titre": "Dérive des tarifs et variation de change (prix 3PL en INR, revus chaque année)",
+      "flux": "Inde, Afrique",
+      "probabilite": "Moyenne",
+      "impact": "Moyen",
+      "parade_dossier": "Plafond 3,58 €/kg par liaison ; contrôle du €/kg au 3e mois ; prix annuels révisables",
+      "statut": "général",
+      "sources": "",
+      "origin": "D",
+      "rejouable_v1": true
+    },
+    {
+      "id": "R8",
+      "titre": "Douane : entrepôts sous douane à équiper (Brazzaville, Johannesburg, Bhiwandi)",
+      "flux": "Tous",
+      "probabilite": "Moyenne",
+      "impact": "Moyen",
+      "parade_dossier": "Prérequis de mise en œuvre ; transit ou entrepôt sous douane",
+      "statut": "général",
+      "sources": "",
+      "origin": "D",
+      "rejouable_v1": false
+    },
+    {
+      "id": "R9",
+      "titre": "Volumes du Moyen-Orient inconnus ; hub aérien de Brazzaville non choisi",
+      "flux": "Afrique",
+      "probabilite": "Élevée",
+      "impact": "Faible",
+      "parade_dossier": "Relais ajouté dès que les volumes sont connus ; hub choisi en appel d'offres",
+      "statut": "général",
+      "sources": "",
+      "origin": "D",
+      "rejouable_v1": false
+    },
+    {
+      "id": "R10",
+      "titre": "Restrictions d'importation Chine → Inde",
+      "flux": "Inde",
+      "probabilite": "Moyenne",
+      "impact": "Élevé",
+      "parade_dossier": "Entrepôt sous douane, contrat 3PL résiliable 12 mois, veille réglementaire",
+      "statut": "non vérifié",
+      "sources": "",
+      "origin": "D",
+      "rejouable_v1": false
+    },
+    {
+      "id": "R11",
+      "titre": "Droits de douane, sanctions, contrôles export (poste douane 30 M€)",
+      "flux": "Tous",
+      "probabilite": "Moyenne",
+      "impact": "Élevé",
+      "parade_dossier": "Sortie bloquée sans déclaration (WMS), commissionnaire agréé, suivi du poste douane",
+      "statut": "non vérifié",
+      "sources": "",
+      "origin": "D",
+      "rejouable_v1": false
+    },
+    {
+      "id": "R12",
+      "titre": "Détroits de Malacca et d'Ormuz",
+      "flux": "Mer",
+      "probabilite": "Faible",
+      "impact": "Moyen",
+      "parade_dossier": "Aucune perturbation vérifiée ; à rejouer dans l'outil (livrable 7)",
+      "statut": "non vérifié",
+      "sources": "",
+      "origin": "D",
+      "rejouable_v1": false
+    }
+  ],
+  "kpis": [
+    {
+      "id": "part_mer_afrique",
+      "cible": "35 %",
+      "alerte": "25 %",
+      "freq": "Mensuelle",
+      "source": "TMS (Consolidation Engine)"
+    },
+    {
+      "id": "part_mer_inde",
+      "cible": "60 %",
+      "freq": "Mensuelle",
+      "source": "TMS, WMS"
+    },
+    {
+      "id": "cout_kg_liaison",
+      "cible": "≤ 3,58 €/kg",
+      "freq": "Mensuelle",
+      "source": "Invoice Control"
+    },
+    {
+      "id": "gains_cumules",
+      "cible": "Reporting DG vs 70 M€",
+      "freq": "Mensuelle",
+      "source": "Transport Analytics"
+    },
+    {
+      "id": "departs_tenus",
+      "cible": "100 %",
+      "freq": "Mensuelle",
+      "source": "WMS"
+    },
+    {
+      "id": "livraisons_delai_inde",
+      "cible": "≥ 98 %",
+      "freq": "Mensuelle",
+      "source": "WMS, preuve de livraison"
+    },
+    {
+      "id": "exactitude_stock",
+      "cible": "≥ 99,9 %",
+      "freq": "À chaque inventaire",
+      "source": "WMS"
+    },
+    {
+      "id": "mise_en_stock",
+      "cible": "< 48 h",
+      "freq": "Chaque arrivée",
+      "source": "WMS"
+    },
+    {
+      "id": "pertes_dommages",
+      "cible": "≤ 0,1 % des palettes",
+      "freq": "Mensuelle",
+      "source": "WMS"
+    },
+    {
+      "id": "delai_singapour_heathrow",
+      "cible": "≤ 4 jours",
+      "freq": "Chaque envoi",
+      "source": "TMS (Event Manager)"
+    }
+  ],
+  "deploiement": [
+    {
+      "vague": 0,
+      "nom": "Préparation",
+      "perimetre": "Appel d'offres 3PL (Bhiwandi et Pune), contrats cadres, demande d'accord VISA/MasterCard"
+    },
+    {
+      "vague": 1,
+      "nom": "Afrique du Sud",
+      "perimetre": "Gateway Johannesburg : 7 pays, 216 t",
+      "condition": "Gain confirmé (cible −21 %) ; part mer ≥ 25 % ; alerte Durban suivie"
+    },
+    {
+      "vague": 2,
+      "nom": "Inde",
+      "perimetre": "Bhiwandi, 3PL, 19 villes",
+      "condition": "Contrôle du €/kg au 3e mois ; part mer vers 60 %"
+    },
+    {
+      "vague": 3,
+      "nom": "Congo",
+      "perimetre": "Gateway Brazzaville : 17 pays, 469 t",
+      "condition": "Coût par liaison sous le plafond"
+    },
+    {
+      "vague": 4,
+      "nom": "Londres",
+      "perimetre": "Emballage scellé, véhicule non blindé accompagné",
+      "condition": "Accord VISA/MasterCard ; 4 jours tenus"
+    },
+    {
+      "vague": 5,
+      "nom": "Relais",
+      "perimetre": "Accra (265 t), Afrique du Nord (121 t), Moyen-Orient",
+      "condition": "Volumes connus"
+    }
+  ],
+  "durable": {
+    "tonnes_reportees_mer_total": 500,
+    "sur_tonnes_flux": 1118,
+    "part": 0.45,
+    "co2e": "n.c. (livrable 8)"
+  },
+  "plafond_eur_kg": 3.58
+}

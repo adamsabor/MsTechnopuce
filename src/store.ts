@@ -2,13 +2,14 @@ import { create } from 'zustand'
 import { LEVIERS_V9, LEVIER_IDS, PRESETS, memesLeviers, type LevierId, type Leviers, type ScenarioId } from './engine'
 import { emptyParams, type Params, type RiskId } from './disruption'
 
-export type Tab = 'ensemble' | 'carte' | 'disruption' | 'comparer'
+export type Tab = 'ensemble' | 'carte' | 'disruption' | 'historique' | 'comparer'
 export const TABS: { id: Tab; label: string }[] = [
   { id: 'ensemble', label: "Vue d'ensemble" },
   { id: 'carte', label: 'Scénarios et carte' },
   { id: 'disruption', label: 'Disruption' },
+  { id: 'historique', label: 'Historique' },
 ]
-const ALL_TABS: Tab[] = ['ensemble', 'carte', 'disruption', 'comparer']
+const ALL_TABS: Tab[] = ['ensemble', 'carte', 'disruption', 'historique', 'comparer']
 
 export type { LevierId }
 

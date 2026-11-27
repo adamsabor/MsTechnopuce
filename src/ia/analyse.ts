@@ -174,10 +174,10 @@ L'équipe a recoté ce risque : probabilité ${NIVEAUX_P[m.cotation.p]}, impact 
       : ''
   }
 1. Dans « scenario », rédige la dépêche fictive de cette crise en 2 à 3 phrases : date, lieu précis du réseau Technopuce, cause, durée annoncée, ampleur. Elle doit être plausible au regard des extraits.
-2. Analyse ensuite cette crise comme une alerte réelle, avec risque = ${r.id}.
+2. Analyse ensuite cette crise comme une alerte réelle, avec risque = ${r.id}. Si des extraits « Historique » sont fournis, appuie-toi sur ces précédents réels et cite-les.
 ${
   choc
-    ? `3. Les amplitudes (${choc.params.map((p) => `${p.id} de ${p.min} à ${p.max} ${p.unit}`).join(', ')}) sont des hypothèses de la crise simulée : choisis-les cohérentes avec l'intensité, écris-les dans le scénario, et cite dans « extraits » la phrase du scénario qui porte chacune. Début entre la semaine courante + 1 et + 6.`
+    ? `3. Les amplitudes (${choc.params.map((p) => `${p.id} de ${p.min} à ${p.max} ${p.unit}`).join(', ')}) sont des hypothèses de la crise simulée : calibre-les sur les précédents historiques fournis quand il y en a (modérée : proche de la médiane observée ; forte : haut de la fourchette ; extrême : au niveau du maximum observé ou légèrement au-delà), dans les bornes du choc, écris-les dans le scénario, et cite dans « extraits » la phrase du scénario qui porte chacune. Début entre la semaine courante + 1 et + 6.`
     : '3. Ce risque n’est pas rejouable : laisse tous les paramètres à null.'
 }`
 }
@@ -238,11 +238,11 @@ export interface Flux {
 }
 
 /** Envoie la requête et suit le flux SSE. `onFlux` reçoit le texte cumulé. */
-export async function appeler(msgs: ReturnType<typeof messages>, onFlux: (f: Flux) => void, signal: AbortSignal): Promise<Flux> {
+export async function appeler(msgs: ReturnType<typeof messages>, onFlux: (f: Flux) => void, signal: AbortSignal, schema: object = SCHEMA): Promise<Flux> {
   const r = await fetch('/api/ia', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ messages: msgs, schema: SCHEMA }),
+    body: JSON.stringify({ messages: msgs, schema }),
     signal,
   })
   if (!r.ok || !r.body) {
@@ -408,7 +408,7 @@ export function controler(textes: string[], references: string[], moteur: number
       if (!Number.isFinite(v)) continue
       if (Number.isInteger(v) && v <= 10 && !pct) continue // petits dénombrements (2 ports, 3 semaines…)
       const tol = Math.max(0.5 * 10 ** -decimales(brut), v * 0.005)
-      out.push({ brut, ok: (pct ? connusPct : connus).some((c) => Math.abs(Math.abs(c) - v) <= tol) })
+      out.push({ brut, ok: (pct ? [...connusPct, ...moteur] : connus).some((c) => Math.abs(Math.abs(c) - v) <= tol) })
     }
   }
   return out

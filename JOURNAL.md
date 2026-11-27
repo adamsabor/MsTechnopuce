@@ -272,3 +272,38 @@ Retour : taper une alerte n'est pas ergonomique. Choix de l'utilisateur : une ma
   - la case d'origine reste en pointillés et la fiche affiche « Simulateur », la cotation du dossier et « rétablir » ;
   - cotations gardées dans le navigateur (`technopuce.cotations.v1`) ; bouton « Cotations du dossier » ;
   - la cotation recotée est transmise au modèle, qui en tient compte pour la gravité et le ton.
+
+## Itération 9 · historique et prévisions (27/11/2026)
+
+Suggestion du professeur : alimenter l'IA par des données historiques (CSV) pour des prédictions. Choix de l'utilisateur : des sources publiques réelles.
+
+- **Données** (`reference/historique/`), toutes sourcées avec lien :
+  - `evenements.csv` : 11 perturbations réelles, 2020–2026 :
+    - production en Chine : Wuhan 2020, Shanghai 2022 ;
+    - Suez (Ever Given) 2021 ;
+    - KwaZulu-Natal : émeutes et N3 fermée en 2021, cyberattaque Transnet en 2021, inondations en 2022, grève Transnet en 2022, congestion de Durban en 2023 ;
+    - licences d'importation en Inde, 2023 ;
+    - mer Rouge depuis décembre 2023 ;
+    - frontière du Mozambique, 2024.
+  - Durées, attentes et hausses de fret relevées dans les sources ; la fin de la crise de la mer Rouge est marquée « non vérifiée ».
+  - `change_mensuel.csv` : moyennes mensuelles BCE EUR/INR, ZAR, CNY, USD, de 2015-01 à 2026-10 (`scripts/maj_change_bce.py`).
+  - `saisonnalite.csv` : nouvel an chinois 2015–2027, mousson indienne, saison cyclonique du sud-ouest de l'océan Indien.
+- **Statistiques calculées par le code** (`src/historique/donnees.ts`) :
+  - par groupe : épisodes, fréquence annuelle, probabilité de base sur 12 mois (Poisson), durées médiane et maximale, attente maximale ;
+  - change : variations de l'euro sur 3 mois (médiane, 9 sur 10, pire) et volatilité.
+- **Prévision par l'IA** (`src/historique/prevision.ts`) : le modèle reçoit l'historique [H#], les statistiques, la saisonnalité, le change et le dossier [S#]. Pour 7 groupes (R1, R2, R7, R10, R12, production Chine, risque pays Afrique), il rend :
+  - une probabilité sur 12 mois (écart de plus de 15 points à la base à justifier) ;
+  - un profil de vigilance mois par mois, les mois critiques et l'intensité attendue ;
+  - une justification citée et des signaux précurseurs.
+  - Chiffres contrôlés ; repli hors ligne sur la base et la saisonnalité.
+- **Écran Historique** (onglet 4) :
+  - frise depuis 2020, avec les 12 mois de vigilance prévue projetés sur le même axe ;
+  - fréquences observées et courbe de change BCE ;
+  - cartes de prévision avec base et écart ;
+  - « Recoter la matrice des risques » : passe les probabilités prévues dans la matrice de Disruption, ou confirme les cotations du dossier ;
+  - import CSV de l'équipe et modèle CSV téléchargeable.
+- **Lien avec la cellule de crise** : les événements historiques sont indexés dans le RAG. Les crises générées calibrent leurs amplitudes sur les précédents réels (modérée ≈ médiane, extrême ≈ maximum observé).
+- **Essai réel (ERNIE 5.5 Flash, 12 s, 35/35 chiffres retrouvés)** :
+  - R1 Durban à 70 % (base 52 %), critique en novembre-décembre 2026 ;
+  - production Chine en pic autour du nouvel an chinois 2027 ;
+  - la prévision confirme les probabilités du dossier pour les 5 risques du registre.

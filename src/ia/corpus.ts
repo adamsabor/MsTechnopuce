@@ -12,6 +12,7 @@ import { GEOMS, TS_BZV, TS_JNB } from '../flows'
 import { SITES, norm, PAYS_AF } from '../geo'
 import { CHANGEMENTS, NOEUDS, SCHEMA_PAYS, itineraire } from '../schemaAfrique'
 import arbre from '../../reference/arbre_reflexion.json'
+import { EVENEMENTS_SOURCES, groupeDe } from '../historique/donnees'
 
 /** Arbre de réflexion de l'équipe : question, branches, nœuds (identifiants « branche.noeud »). */
 export const ARBRE = arbre
@@ -206,6 +207,18 @@ function statiques(): Passage[] {
       tags: [b.titre, ...b.noeuds.flatMap((n) => [n.titre, ...n.feuilles])],
       source: 'Équipe · arbre de réflexion',
       o: 'C',
+    })
+  }
+
+  // --- Historique sourcé : précédents réels ---
+  for (const e of EVENEMENTS_SOURCES) {
+    out.push({
+      id: `hist:${e.id}`,
+      titre: `Historique ${e.id} · ${e.titre}`,
+      texte: `${e.titre} (${e.lieu}), du ${e.debut}${e.fin ? ` au ${e.fin}` : ' (fin non vérifiée)'}${e.duree != null ? `, ${e.duree} jours` : ''}${e.retard != null ? `, retard ou attente jusqu'à ${e.retard} jours` : ''}${e.hausseFret != null ? `, fret +${e.hausseFret} %` : ''}. ${e.mesure}. Source : ${e.source}.`,
+      tags: [e.risque, groupeDe(e), e.categorie, e.lieu, 'historique', 'précédent'],
+      source: `Historique sourcé · ${e.source}`,
+      o: 'HIST',
     })
   }
 

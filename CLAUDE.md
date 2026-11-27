@@ -8,6 +8,7 @@ Objectif : une démo **premium, fluide, juste**. Pas de sur-ingénierie : pas de
    Scénarios = jeux de leviers (`PRESETS`, moteur) : Stress / Central (V9) / Favorable du modèle V7. Les curseurs d'hypothèses restent bornés aux valeurs favorable → stress du modèle.
    Le schéma des flux Afrique (modes, ports de transbordement, destinations) vient de `reference/schema_flux_afrique.json` ; les tracés de la carte sont précalculés par `scripts/build_routes.py`.
    L'arbre de réflexion de l'équipe (`reference/arbre_reflexion.json`) guide la cellule de crise : branches concernées et indicateurs à suivre.
+   L'historique (`reference/historique/`) ne contient que des faits publics vérifiés, chacun avec sa source et son lien (événements 2020–2026, change BCE via `scripts/maj_change_bce.py`, saisonnalité). Aucune ligne inventée ; l'équipe peut en ajouter par import CSV (origine Choix équipe).
 2. Stack : Vite + React + TypeScript + Tailwind, MapLibre + deck.gl (carte), ECharts (courbes), Framer Motion. Tout tourne dans le navigateur, hors-ligne, `npm run dev`.
 3. Le moteur est un fichier TypeScript (`src/engine.ts`) : fonctions pures. Entre les points du dossier, interpolation linéaire, bornée aux points connus (jamais d'extrapolation).
 4. Un seul script `npm run check` vérifie les 10 chiffres clés de `reference/check.json`. Rien d'autre à tester.

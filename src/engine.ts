@@ -15,7 +15,7 @@ export const B = baseline
 export const M7 = model7
 
 /** Origine d'un chiffre : codes du dossier + `SIM` pour une valeur produite par le simulateur. */
-export type Origin = 'S' | 'M' | 'H' | 'C' | 'N' | 'D' | 'SIM' | 'LLM'
+export type Origin = 'S' | 'M' | 'H' | 'C' | 'N' | 'D' | 'SIM' | 'LLM' | 'HIST'
 
 export const ORIGIN_LABEL: Record<Origin, string> = {
   S: 'Sujet',
@@ -26,6 +26,7 @@ export const ORIGIN_LABEL: Record<Origin, string> = {
   D: 'Dossier V9 (calcul équipe)',
   SIM: 'Simulateur',
   LLM: 'Rédigé par un modèle de langue, sources citées, chiffres contrôlés',
+  HIST: 'Historique : événement réel, source publique citée',
 }
 
 // ---------------------------------------------------------------------------

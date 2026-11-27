@@ -1,6 +1,6 @@
 import { ORIGIN_LABEL, type Origin } from '../engine'
 
-const SHORT: Record<Origin, string> = { S: 'S', M: 'M', H: 'H', C: 'C', N: 'n.c.', D: 'D', SIM: 'Simulateur', LLM: 'Modèle' }
+const SHORT: Record<Origin, string> = { S: 'S', M: 'M', H: 'H', C: 'C', N: 'n.c.', D: 'D', SIM: 'Simulateur', LLM: 'Modèle', HIST: 'Hist.' }
 
 /** Origine d'un chiffre (S, M, H, C, D, n.c.) ou badge Simulateur. */
 export function OriginBadge({ o, className = '' }: { o: Origin; className?: string }) {

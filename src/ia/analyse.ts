@@ -16,7 +16,19 @@ import { chercher } from './rag'
 
 export type RisqueId = `R${number}` | 'hors_dossier'
 
+export type Intensite = 'moderee' | 'forte' | 'extreme'
+export const INTENSITES: { id: Intensite; label: string; guide: string }[] = [
+  { id: 'moderee', label: 'Modérée', guide: 'perturbation limitée : courte, un seul maillon touché, hausses modestes' },
+  { id: 'forte', label: 'Forte', guide: 'perturbation sérieuse : plusieurs semaines, effets en cascade probables' },
+  { id: 'extreme', label: 'Extrême', guide: 'pire cas crédible : plusieurs mois, plusieurs maillons touchés, capacités tendues ; plausible, jamais apocalyptique' },
+]
+
+/** Ce que l'on demande au modèle : analyser une alerte réelle, ou imaginer puis analyser une crise. */
+export type Mission = { type: 'alerte'; texte: string } | { type: 'generation'; risque: string; intensite: Intensite }
+
 export interface Resultat {
+  /** Crise décrite : résumé de l'alerte, ou dépêche fictive imaginée par le modèle. */
+  scenario: string
   titre: string
   risque: RisqueId
   gravite: number
@@ -49,8 +61,9 @@ const nul = (t: string) => ({ type: [t, 'null'] })
 export const SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['titre', 'risque', 'gravite', 'confiance', 'analyse', 'branches', 'indicateurs', 'points_touches', 'parametres', 'extraits', 'plan_recommande', 'justification_plan', 'questions', 'signaux'],
+  required: ['scenario', 'titre', 'risque', 'gravite', 'confiance', 'analyse', 'branches', 'indicateurs', 'points_touches', 'parametres', 'extraits', 'plan_recommande', 'justification_plan', 'questions', 'signaux'],
   properties: {
+    scenario: { type: 'string', description: 'Dépêche de la crise : résumé de l’alerte, ou crise imaginée (2 à 3 phrases).' },
     titre: { type: 'string', description: 'Titre de la note de crise, 90 caractères au plus.' },
     risque: { type: 'string', description: 'Identifiant du risque du dossier (R1 à R12) ou hors_dossier.' },
     gravite: { type: 'integer', description: '1 (faible) à 5 (critique) pour le réseau Technopuce.' },
@@ -128,7 +141,36 @@ Règles :
 - questions : 2 ou 3 questions précises à poser au transporteur ou au partenaire. signaux : 2 ou 3 signaux à surveiller dans les jours qui viennent.
 - Réponds uniquement par l'objet JSON demandé.`
 
-export function messages(alerte: string, src: Source[]): { role: 'system' | 'user'; content: string }[] {
+/** Requête de recherche dans le dossier pour une mission. */
+export function requete(m: Mission): string {
+  if (m.type === 'alerte') return m.texte
+  const r = B.risques.find((x) => x.id === m.risque)
+  return r ? `${r.titre} ${r.flux} ${r.parade_dossier}` : m.risque
+}
+
+function consigne(m: Mission): string {
+  if (m.type === 'alerte') {
+    return `ALERTE À ANALYSER (dans « scenario », résume-la en une phrase)
+"""
+${m.texte.trim().slice(0, 6000)}
+"""`
+  }
+  const r = B.risques.find((x) => x.id === m.risque)!
+  const i = INTENSITES.find((x) => x.id === m.intensite)!
+  const choc = m.risque in RISKS ? RISKS[m.risque as RiskId] : null
+  return `MISSION : CRISE SIMULÉE
+Imagine une crise réaliste pour le risque ${r.id} du registre, « ${r.titre} » (flux : ${r.flux}), d'intensité ${i.label.toLowerCase()} : ${i.guide}.
+1. Dans « scenario », rédige la dépêche fictive de cette crise en 2 à 3 phrases : date, lieu précis du réseau Technopuce, cause, durée annoncée, ampleur. Elle doit être plausible au regard des extraits.
+2. Analyse ensuite cette crise comme une alerte réelle, avec risque = ${r.id}.
+${
+  choc
+    ? `3. Les amplitudes (${choc.params.map((p) => `${p.id} de ${p.min} à ${p.max} ${p.unit}`).join(', ')}) sont des hypothèses de la crise simulée : choisis-les cohérentes avec l'intensité, écris-les dans le scénario, et cite dans « extraits » la phrase du scénario qui porte chacune. Début entre la semaine courante + 1 et + 6.`
+    : '3. Ce risque n’est pas rejouable : laisse tous les paramètres à null.'
+}`
+}
+
+export function messages(mission: Mission | string, src: Source[]): { role: 'system' | 'user'; content: string }[] {
+  const m: Mission = typeof mission === 'string' ? { type: 'alerte', texte: mission } : mission
   const extraits = src.map((s) => `[S${s.n}] ${s.p.titre} (${s.p.source})\n${s.p.texte}`).join('\n\n')
   const points = POINTS.map((p) => `${p.id} = ${p.nom}`).join(' ; ')
   const arbre = ARBRE.branches.map((b) => `${b.titre} : ${b.noeuds.map((n) => `${b.id}.${n.id} = ${n.titre}`).join(' ; ')}`).join('\n')
@@ -148,12 +190,9 @@ INDICATEURS DU DOSSIER (identifiants autorisés pour indicateurs)
 ${kpis}
 
 FORMAT DE RÉPONSE
-Objet JSON avec exactement les clés : titre, risque, gravite, confiance, analyse, branches, indicateurs [{id, pourquoi}], points_touches, parametres {debut, duree, retard, hausse_mer, hausse_fret, baisse_euro}, extraits [{parametre, citation}], plan_recommande, justification_plan, questions, signaux.
+Objet JSON avec exactement les clés : scenario, titre, risque, gravite, confiance, analyse, branches, indicateurs [{id, pourquoi}], points_touches, parametres {debut, duree, retard, hausse_mer, hausse_fret, baisse_euro}, extraits [{parametre, citation}], plan_recommande, justification_plan, questions, signaux.
 
-ALERTE À ANALYSER
-"""
-${alerte.trim().slice(0, 6000)}
-"""`
+${consigne(m)}`
   return [
     { role: 'system', content: SYSTEME },
     { role: 'user', content: user },
@@ -270,6 +309,7 @@ export function lire(brut: string): Resultat {
     .map((x: unknown) => (typeof x === 'string' ? (IDS_POINTS.has(x) ? x : PAR_NOM.get(x.toLowerCase()) ?? null) : null))
     .filter((x: string | null): x is string => !!x)
   return {
+    scenario: texte(j.scenario, 1200),
     titre: texte(j.titre, 140) || 'Analyse de l’alerte',
     risque,
     gravite: Math.min(5, Math.max(1, entier(j.gravite) ?? 3)),
@@ -442,12 +482,25 @@ export function chiffrage(r: Resultat, l: Leviers) {
 // Repli hors ligne : mots-clés + recherche, sans modèle
 // ---------------------------------------------------------------------------
 
-export function analyseLocale(alerte: string, src: Source[]): Resultat {
-  const c = analyser(alerte)
-  const risque: RisqueId = c?.type === 'risque' ? c.risk : ((src.find((s) => s.p.id.startsWith('risque:'))?.p.id.slice(7) as RisqueId) ?? 'hors_dossier')
+export function analyseLocale(mission: Mission | string, src: Source[]): Resultat {
+  const m: Mission = typeof mission === 'string' ? { type: 'alerte', texte: mission } : mission
+  const alerte = m.type === 'alerte' ? m.texte : ''
+  const c = m.type === 'alerte' ? analyser(alerte) : null
+  const risque: RisqueId =
+    m.type === 'generation'
+      ? (m.risque as RisqueId)
+      : c?.type === 'risque'
+        ? c.risk
+        : ((src.find((s) => s.p.id.startsWith('risque:'))?.p.id.slice(7) as RisqueId) ?? 'hors_dossier')
   const p = c?.type === 'risque' ? c.params : {}
   const premier = src.find((s) => s.p.id === `risque:${risque}`)
+  const reg = B.risques.find((x) => x.id === risque)
+  const scenario =
+    m.type === 'generation' && reg
+      ? `Crise simulée, intensité ${INTENSITES.find((x) => x.id === m.intensite)!.label.toLowerCase()} : ${reg.titre.toLowerCase()} (flux ${reg.flux.toLowerCase()}). Amplitudes à fixer par l’équipe.`
+      : alerte.trim().slice(0, 240)
   return {
+    scenario,
     titre: premier ? premier.p.titre : 'Alerte à qualifier',
     risque,
     gravite: 3,

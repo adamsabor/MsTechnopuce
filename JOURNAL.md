@@ -249,3 +249,22 @@ Demande : faire analyser les perturbations par une IA (Ling 3.2 Flash demandé),
   - mer Rouge → R2 (8 semaines, +35 %, plan cap confirmé par le moteur) ;
   - roupie → R7 (+5 %, −7 %, durée laissée à fixer).
 - Confiance ramenée entre 0 et 1 : un modèle a répondu sur 5.
+
+## Itération 8 · matrice des risques (27/11/2026)
+
+Retour : taper une alerte n'est pas ergonomique. Choix de l'utilisateur : une matrice des risques.
+
+- **Matrice probabilité × impact** des 12 risques du registre, placés selon le dossier. Repères : chiffrable par le moteur (R1, R2, R7) et déjà analysé.
+- **Un risque + une intensité = une crise** :
+  - fiche du risque (parade, statut, sources du dossier) ;
+  - trois boutons : modérée, forte, extrême ;
+  - le modèle imagine une dépêche fictive plausible (mission « génération »), puis l'analyse comme une alerte réelle avec le RAG, l'arbre de réflexion et les indicateurs. Le moteur chiffre et propage.
+- **Dépêche marquée « crise simulée · fictive »**. Ses amplitudes sont des hypothèses à valider par l'équipe. Le contrôle des chiffres accepte les chiffres du scénario dans l'analyse, mais pas ailleurs.
+- **Hors ligne** : dépêche type sans chiffre et amplitudes « à fixer ».
+- **Saisie libre d'une alerte réelle** : conservée, repliée sous la matrice.
+- **Étapes en bandeau horizontal** ; défilement automatique vers le résultat.
+- Essais réels :
+  - R1 forte : 4 semaines, 28 j, plan air ;
+  - R7 modérée : +12 % / −8 %, plan contrôle confirmé par le moteur ;
+  - R10 extrême : non chiffrable, effet domino sur Nhava Sheva, Bhiwandi et 19 villes.
+  - Durée 6 à 21 s selon la disponibilité des modèles gratuits.

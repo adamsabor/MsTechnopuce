@@ -22,7 +22,7 @@ Référence visuelle : `reference/maquette/`. Faire mieux : plus d'air, plus de 
 1. Vue d'ensemble : un grand chiffre (budget 69,57 M€ vs plafond 70), 3 cartes Afrique / Inde / Londres.
 2. Carte : arcs animés mer/air proportionnels au tonnage, couches activables, curseur « part par mer » sur la carte, tiroir par site.
 3. Leviers : part de mer Afrique, part de mer Inde, surface Bhiwandi. Baseline en filigrane, résultats en direct.
-4. Disruption : barre de commande (Ctrl/⌘ K), paramètres en puces éditables, frise 52 semaines, plans de repli.
+4. Disruption : matrice des risques (risque × intensité → crise imaginée et analysée par le modèle, chiffrée par le moteur), paramètres en puces éditables, frise 52 semaines, plans de repli. Alerte réelle en option repliée et via Ctrl/⌘ K.
 Plus : mode Présentation (6 étapes plein écran) et vue Comparer. Modularité simple : widgets déplaçables et vues enregistrées.
 
 ## Points ouverts (ne pas trancher seul)

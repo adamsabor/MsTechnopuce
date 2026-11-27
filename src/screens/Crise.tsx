@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowRight, Check, ChevronDown, CircleAlert, Loader2, Map as MapIcon, Square, X } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, CircleAlert, Loader2, Map as MapIcon, X } from 'lucide-react'
 import { B } from '../engine'
 import { RISKS } from '../disruption'
 import { int, montant, num, pct } from '../format'
 import { useSim } from '../store'
 import { OriginBadge } from '../components/OriginBadge'
 import { useCrise, type Etape } from '../ia/store'
-import { chiffrage, nombresDe, paramsChoc, statut, type Resultat, type Source, type Statut } from '../ia/analyse'
+import { chiffrage, INTENSITES, nombresDe, paramsChoc, statut, type Intensite, type Mission, type Resultat, type Source, type Statut } from '../ia/analyse'
 import { ARBRE, POINTS } from '../ia/corpus'
 
 // ---------------------------------------------------------------------------
@@ -186,7 +186,11 @@ function Recommandation({ r, cite }: { r: Resultat; cite: (t: string) => React.R
   if (!pc) {
     return (
       <p className="text-[12.5px] leading-relaxed text-ink-2">
-        {r.risque === 'hors_dossier' ? 'Aucun risque du dossier ne correspond.' : `${r.risque} n’est pas rejouable dans le simulateur : pas de chiffrage moteur.`} {cite(r.justification_plan)}
+        {r.justification_plan
+          ? cite(r.justification_plan)
+          : r.risque === 'hors_dossier'
+            ? 'Aucun risque du dossier ne correspond.'
+            : `${r.risque} n’est pas rejouable dans le simulateur : pas de chiffrage moteur.`}
       </p>
     )
   }
@@ -311,7 +315,8 @@ function Domino() {
             ))}
             <ArrowRight size={12} className="text-faint" />
             <span className="text-ink-2">
-              <span className="font-semibold tnum text-ink">{int(p.tonnes)} t/an</span> exposées · {p.pays.length} pays{p.villes ? ` · ${p.villes} villes indiennes` : ''}
+              <span className="font-semibold tnum text-ink">{int(p.tonnes)} t/an</span> exposées
+              {[p.pays.length ? `${p.pays.length} pays` : '', p.villes ? `${p.villes} villes indiennes` : ''].filter(Boolean).map((x) => ` · ${x}`).join('')}
             </span>
             <OriginBadge o="SIM" />
           </div>
@@ -342,6 +347,164 @@ const nomPoint = (id: string) => NOMS.get(id) ?? id
 // Composant
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Matrice des risques et fiche du risque choisi
+// ---------------------------------------------------------------------------
+
+/** Libellés courts des risques du registre (affichage de la matrice). */
+const COURT: Record<string, string> = {
+  R1: 'Durban congestionné',
+  R2: 'Mer Rouge fermée',
+  R3: 'Délais allongés par la mer',
+  R4: 'Dépendance au 3PL',
+  R5: 'Vol ou perte de cartes',
+  R6: 'Accord VISA/MasterCard',
+  R7: 'Tarifs et change',
+  R8: 'Douane à équiper',
+  R9: 'Moyen-Orient, hub BZV',
+  R10: 'Import Chine → Inde',
+  R11: 'Droits et sanctions',
+  R12: 'Malacca et Ormuz',
+}
+const NIVEAU: Record<string, number> = { Faible: 0, Moyenne: 1, Moyen: 1, Élevée: 2, Élevé: 2 }
+const AXE_P = ['Faible', 'Moyenne', 'Élevée']
+const AXE_I = ['Faible', 'Moyen', 'Élevé']
+
+function Matrice({ choisi, onChoisir, faits }: { choisi: string; onChoisir: (id: string) => void; faits: Set<string> }) {
+  const cell = (p: number, i: number) => B.risques.filter((r) => NIVEAU[r.probabilite] === p && NIVEAU[r.impact] === i)
+  return (
+    <div>
+      <div className="grid grid-cols-[64px_repeat(3,minmax(0,1fr))] gap-1.5">
+        {[2, 1, 0].map((i) => (
+          <div key={i} className="contents">
+            <div className="flex items-center justify-end pr-2 text-right text-[11px] leading-tight text-muted">
+              {i === 2 ? (
+                <span>
+                  Impact
+                  <br />
+                  <span className="font-semibold text-ink-2">{AXE_I[i]}</span>
+                </span>
+              ) : (
+                <span className="font-semibold text-ink-2">{AXE_I[i]}</span>
+              )}
+            </div>
+            {[0, 1, 2].map((p) => {
+              const score = (p + 1) * (i + 1)
+              const fond = score >= 6 ? 'bg-alert-soft' : score >= 3 ? 'bg-alert/[0.05]' : 'bg-line-soft/70'
+              return (
+                <div key={p} className={`flex min-h-[86px] flex-wrap content-start gap-1.5 rounded-[10px] p-2 ${fond}`}>
+                  {cell(p, i).map((r) => {
+                    const on = r.id === choisi
+                    const chiffrable = r.id in RISKS
+                    return (
+                      <button
+                        key={r.id}
+                        onClick={() => onChoisir(r.id)}
+                        aria-pressed={on}
+                        title={r.titre}
+                        className={`inline-flex max-w-full items-center gap-1.5 rounded-[8px] border px-2 py-1 text-left text-[11.5px] transition-colors duration-150 ${
+                          on ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink-2 hover:border-faint hover:text-ink'
+                        }`}
+                      >
+                        <span className={`font-display text-[11px] font-semibold tnum ${on ? 'text-white/70' : 'text-faint'}`}>{r.id}</span>
+                        <span className="truncate">{COURT[r.id] ?? r.titre}</span>
+                        {chiffrable && <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${on ? 'bg-white' : 'bg-accent'}`} title="Chiffrable par le moteur" />}
+                        {faits.has(r.id) && <Check size={11} className={on ? 'text-white/80' : 'text-accent'} />}
+                      </button>
+                    )
+                  })}
+                </div>
+              )
+            })}
+          </div>
+        ))}
+        <div />
+        {[0, 1, 2].map((p) => (
+          <div key={p} className="pt-1 text-center text-[11px] text-muted">
+            {p === 1 ? (
+              <>
+                <span className="font-semibold text-ink-2">{AXE_P[p]}</span> · probabilité
+              </>
+            ) : (
+              <span className="font-semibold text-ink-2">{AXE_P[p]}</span>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 flex items-center gap-4 pl-[70px] text-[11px] text-muted">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-1.5 w-1.5 rounded-full bg-accent" /> chiffrable par le moteur (R1, R2, R7)
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <Check size={11} className="text-accent" /> déjà analysé
+        </span>
+        <OriginBadge o="D" />
+      </div>
+    </div>
+  )
+}
+
+function Fiche({ id, enCours, mission, onGenerer, onArreter }: { id: string; enCours: boolean; mission: Mission | null; onGenerer: (i: Intensite) => void; onArreter: () => void }) {
+  const r = B.risques.find((x) => x.id === id)!
+  const chiffrable = id in RISKS
+  const actif = (i: Intensite) => enCours && mission?.type === 'generation' && mission.risque === id && mission.intensite === i
+  return (
+    <aside className="flex flex-col rounded-[12px] bg-[#FBFBFC] p-5 ring-1 ring-line">
+      <div className="flex items-center gap-2">
+        <span className="rounded-[6px] bg-ink px-2 py-[3px] text-[11px] font-semibold text-white">{r.id}</span>
+        <span className="text-[11.5px] text-muted">
+          probabilité {r.probabilite.toLowerCase()} · impact {r.impact.toLowerCase()}
+        </span>
+      </div>
+      <h3 className="mt-2.5 text-[15px] font-semibold leading-snug text-ink">{r.titre}</h3>
+      <p className="mt-2 text-[12.5px] leading-relaxed text-ink-2">
+        <span className="font-medium text-ink">Parade du dossier : </span>
+        {r.parade_dossier}.
+      </p>
+      <p className="mt-1.5 text-[11.5px] text-faint">
+        Flux {r.flux.toLowerCase()} · {r.statut}
+        {r.sources ? ` · ${r.sources}` : ''}
+      </p>
+      <div className="mt-auto pt-4">
+        <div className="mb-2 flex items-baseline justify-between">
+          <span className="text-[12px] font-semibold text-ink">Générer une crise</span>
+          <span className="text-[11px] text-muted">{chiffrable ? 'analysée et chiffrée' : 'analysée, non chiffrable en V1'}</span>
+        </div>
+        <div className="grid grid-cols-3 gap-1.5">
+          {INTENSITES.map((i) => (
+            <button
+              key={i.id}
+              onClick={() => (actif(i.id) ? onArreter() : onGenerer(i.id))}
+              disabled={enCours && !actif(i.id)}
+              title={i.guide}
+              className={`flex h-[52px] flex-col items-center justify-center rounded-[9px] border text-[12.5px] font-semibold transition-colors duration-150 disabled:opacity-50 ${
+                actif(i.id)
+                  ? 'border-accent bg-accent text-white'
+                  : i.id === 'extreme'
+                    ? 'border-alert/40 bg-white text-alert hover:bg-alert-soft'
+                    : 'border-line bg-white text-ink hover:border-accent hover:text-accent-ink'
+              }`}
+            >
+              <span className="inline-flex items-center gap-1">
+                {actif(i.id) && <Loader2 size={12} className="animate-spin" />}
+                {i.label}
+              </span>
+              <span className={`mt-0.5 flex gap-[2px] ${actif(i.id) ? 'opacity-80' : ''}`}>
+                {[0, 1, 2].map((k) => (
+                  <span
+                    key={k}
+                    className={`h-[4px] w-3 rounded-full ${k <= INTENSITES.findIndex((x) => x.id === i.id) ? (actif(i.id) ? 'bg-white' : i.id === 'extreme' ? 'bg-alert' : 'bg-ink-2') : actif(i.id) ? 'bg-white/30' : 'bg-track'}`}
+                  />
+                ))}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </aside>
+  )
+}
+
 export function Crise() {
   const leviers = useSim((s) => s.leviers)
   const c = useCrise()
@@ -349,6 +512,7 @@ export function Crise() {
   const [cite, setCite] = useState<number | null>(null)
   const [voirSources, setVoirSources] = useState(false)
   const sourcesRef = useRef<HTMLDivElement>(null)
+  const etapesRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     statut().then(setSt)
   }, [])
@@ -357,124 +521,152 @@ export function Crise() {
   const r = c.resultat
   const douteux = useMemo(() => new Set(c.chiffres.filter((x) => !x.ok).map((x) => x.brut)), [c.chiffres])
   const verifies = c.chiffres.filter((x) => x.ok).length
-  const lancer = () => c.lancer(leviers)
+  const lancer = () => {
+    c.lancer(leviers)
+    setTimeout(() => etapesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120)
+  }
   const onCite = (n: number) => {
     setCite(n)
     setVoirSources(true)
     setTimeout(() => sourcesRef.current?.querySelector(`[data-s="${n}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60)
   }
   const idx = ORDRE.indexOf(c.etape)
+  const [choisi, setChoisi] = useState('R1')
+  const [saisie, setSaisie] = useState(false)
+  // Risques déjà analysés pendant la session (repère discret dans la matrice).
+  const [faits, setFaits] = useState<Set<string>>(new Set())
+  useEffect(() => {
+    if (c.etape === 'fini' && r && r.risque !== 'hors_dossier') setFaits((f) => new Set(f).add(r.risque))
+  }, [c.etape, r])
 
   return (
     <section className="card overflow-hidden" aria-label="Cellule de crise">
-      {/* ---- saisie ---- */}
-      <div className="grid gap-6 p-7 lg:grid-cols-[1fr_300px]">
-        <div>
-          <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <div>
-              <div className="eyebrow">Cellule de crise</div>
-              <h2 className="mt-1 font-display text-[22px] font-semibold tracking-[-0.02em] text-ink">Analyser une alerte</h2>
-            </div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[11.5px] text-ink-2">
-              <span className={`h-1.5 w-1.5 rounded-full ${st?.actif ? 'bg-accent' : 'bg-faint'}`} />
-              {st == null ? 'Connexion…' : st.actif ? `Modèle ${nomModele(c.modele ?? st.modele)}` : 'Hors ligne · analyse par mots-clés'}
-            </span>
+      {/* ---- matrice des risques ---- */}
+      <div className="p-7">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <div>
+            <div className="eyebrow">Cellule de crise</div>
+            <h2 className="mt-1 font-display text-[22px] font-semibold tracking-[-0.02em] text-ink">Matrice des risques du dossier</h2>
+            <p className="mt-1 text-[13px] text-muted">Choisissez un risque puis une intensité : le modèle imagine une crise réaliste, l’analyse avec le dossier, le moteur la chiffre.</p>
           </div>
-          <div className="mt-4 rounded-[12px] border border-line bg-white focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15">
-            <textarea
-              value={c.alerte}
-              onChange={(e) => c.setAlerte(e.target.value)}
-              onKeyDown={(e) => {
-                if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') (e.preventDefault(), lancer())
-              }}
-              rows={4}
-              placeholder="Collez une dépêche, un message de transporteur ou une note de veille…"
-              className="block w-full resize-none rounded-[12px] bg-transparent px-4 py-3 text-[14px] leading-relaxed text-ink outline-none placeholder:text-faint"
-              aria-label="Alerte à analyser"
-            />
-            <div className="flex items-center justify-between gap-3 border-t border-line-soft px-3 py-2">
-              <div className="flex flex-wrap gap-1.5">
-                {EXEMPLES.map((e) => (
-                  <button
-                    key={e.titre}
-                    onClick={() => c.setAlerte(e.texte)}
-                    className="rounded-full border border-line px-2.5 py-[3px] text-[11.5px] text-ink-2 transition-colors hover:border-faint hover:text-ink"
-                  >
-                    {e.titre}
-                  </button>
-                ))}
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                {(r || c.alerte) && !enCours && (
-                  <button onClick={c.effacer} className="rounded-md p-1.5 text-faint hover:bg-line-soft hover:text-ink-2" aria-label="Effacer">
-                    <X size={14} />
-                  </button>
-                )}
-                {enCours ? (
-                  <button onClick={c.annuler} className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-line px-3 text-[12.5px] font-medium text-ink-2 hover:border-faint">
-                    <Square size={11} /> Arrêter
-                  </button>
-                ) : (
-                  <button
-                    onClick={lancer}
-                    disabled={c.alerte.trim().length < 12}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-accent px-3.5 text-[12.5px] font-semibold text-white transition-colors hover:bg-accent-ink disabled:bg-track disabled:text-faint"
-                  >
-                    Analyser <kbd className="rounded bg-white/15 px-1 text-[10px]">⌘↵</kbd>
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[11.5px] text-ink-2">
+            <span className={`h-1.5 w-1.5 rounded-full ${st?.actif ? 'bg-accent' : 'bg-faint'}`} />
+            {st == null ? 'Connexion…' : st.actif ? `Modèle ${nomModele(c.modele ?? st.modele)}` : 'Hors ligne · analyse par mots-clés'}
+          </span>
         </div>
 
-        {/* ---- étapes ---- */}
-        <ol className="flex flex-col justify-center gap-3 lg:border-l lg:border-line lg:pl-6">
+        <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_340px]">
+          <Matrice choisi={choisi} onChoisir={setChoisi} faits={faits} />
+          <Fiche
+            id={choisi}
+            enCours={enCours}
+            mission={c.mission}
+            onGenerer={(i) => {
+              c.generer(choisi, i, leviers)
+              setTimeout(() => etapesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120)
+            }}
+            onArreter={c.annuler}
+          />
+        </div>
+
+        {/* alerte réelle, en option */}
+        <div className="mt-5 border-t border-line-soft pt-4">
+          <button onClick={() => setSaisie((v) => !v)} aria-expanded={saisie} className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ink-2 hover:text-ink">
+            <ChevronDown size={14} className={`transition-transform duration-200 ${saisie ? 'rotate-180' : ''}`} />
+            Ou analyser une alerte réelle (dépêche, message d’un transporteur)
+          </button>
+          {saisie && (
+            <div className="mt-3 rounded-[12px] border border-line bg-white focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15">
+              <textarea
+                value={c.alerte}
+                onChange={(e) => c.setAlerte(e.target.value)}
+                onKeyDown={(e) => {
+                  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') (e.preventDefault(), lancer())
+                }}
+                rows={3}
+                placeholder="Collez une dépêche, un message de transporteur ou une note de veille…"
+                className="block w-full resize-none rounded-[12px] bg-transparent px-4 py-3 text-[13.5px] leading-relaxed text-ink outline-none placeholder:text-faint"
+                aria-label="Alerte à analyser"
+              />
+              <div className="flex items-center justify-between gap-3 border-t border-line-soft px-3 py-2">
+                <div className="flex flex-wrap gap-1.5">
+                  {EXEMPLES.map((e) => (
+                    <button
+                      key={e.titre}
+                      onClick={() => c.setAlerte(e.texte)}
+                      className="rounded-full border border-line px-2.5 py-[3px] text-[11.5px] text-ink-2 transition-colors hover:border-faint hover:text-ink"
+                    >
+                      {e.titre}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  onClick={lancer}
+                  disabled={c.alerte.trim().length < 12 || enCours}
+                  className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[8px] bg-ink px-3.5 text-[12.5px] font-semibold text-white transition-colors hover:bg-ink-2 disabled:bg-track disabled:text-faint"
+                >
+                  Analyser <kbd className="rounded bg-white/15 px-1 text-[10px]">⌘↵</kbd>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ---- étapes ---- */}
+      <div ref={etapesRef} className="scroll-mt-4" />
+      {c.etape !== 'vide' && (
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line bg-white px-7 py-3">
           {ETAPES.map((e, k) => {
             const pos = ORDRE.indexOf(e.id)
-            const fait = c.etape !== 'vide' && idx > pos
+            const fait = idx > pos
             const actif = c.etape === e.id
             const detail =
               e.id === 'recherche'
                 ? c.sources.length
-                  ? `${c.sources.length} passages retenus sur le dossier`
-                  : 'BM25 hors ligne sur le dossier V9'
+                  ? `${c.sources.length} passages`
+                  : 'BM25 sur le dossier'
                 : e.id === 'modele'
                   ? c.locale && fait
                     ? c.erreur
-                      ? 'Modèle indisponible : mots-clés'
-                      : 'Hors ligne : mots-clés'
+                      ? 'indisponible : mots-clés'
+                      : 'hors ligne : mots-clés'
                     : actif && c.reflexion > 0 && !c.partiel
-                      ? `Réflexion… ${int(c.reflexion)} caractères`
-                      : nomModele(c.modele) || 'OpenRouter, réponse structurée'
+                      ? `réflexion… ${int(c.reflexion)} car.`
+                      : nomModele(c.modele) || 'réponse structurée'
                   : e.id === 'chiffrage'
-                    ? 'Plans de repli et propagation'
+                    ? 'plans et propagation'
                     : c.chiffres.length && fait
                       ? `${verifies}/${c.chiffres.length} chiffres retrouvés`
-                      : 'Chaque chiffre du modèle est vérifié'
+                      : 'chiffres vérifiés'
             return (
-              <li key={e.id} className="flex items-start gap-3">
+              <div key={e.id} className="flex items-center gap-2">
                 <span
-                  className={`mt-[1px] grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10.5px] font-semibold transition-colors duration-200 ${
+                  className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10.5px] font-semibold transition-colors duration-200 ${
                     fait ? 'bg-accent text-white' : actif ? 'bg-accent-soft text-accent-ink' : 'bg-line-soft text-faint'
                   }`}
                 >
                   {fait ? <Check size={11} /> : actif ? <Loader2 size={11} className="animate-spin" /> : k + 1}
                 </span>
-                <div className="min-w-0">
-                  <div className={`text-[12.5px] font-semibold ${fait || actif ? 'text-ink' : 'text-faint'}`}>{e.titre}</div>
-                  <div className="truncate text-[11.5px] text-muted">{detail}</div>
-                </div>
-              </li>
+                <span className={`text-[12px] font-semibold ${fait || actif ? 'text-ink' : 'text-faint'}`}>{e.titre}</span>
+                <span className="text-[11.5px] text-muted">{detail}</span>
+              </div>
             )
           })}
-          {c.etape === 'fini' && <li className="pl-8 text-[11px] text-faint tnum">Terminé en {num(c.duree / 1000, 1)} s</li>}
-        </ol>
-      </div>
+          <span className="ml-auto flex items-center gap-2">
+            {c.etape === 'fini' && <span className="text-[11px] text-faint tnum">Terminé en {num(c.duree / 1000, 1)} s</span>}
+            {!enCours && (
+              <button onClick={c.effacer} className="rounded-md p-1 text-faint hover:bg-line-soft hover:text-ink-2" aria-label="Effacer l’analyse">
+                <X size={14} />
+              </button>
+            )}
+          </span>
+        </div>
+      )}
 
       {/* ---- résultat ---- */}
       <AnimatePresence>
-        {(c.etape !== 'vide' && (c.partiel || r)) && (
+        {c.etape !== 'vide' && (c.partiel || c.scenario || r) && (
           <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }} className="border-t border-line bg-[#FBFBFC]">
             {c.erreur && (
               <div className="flex items-start gap-2 border-b border-line bg-[#FBF3E6] px-7 py-2.5 text-[12px] text-[#8A5A00]">
@@ -484,6 +676,17 @@ export function Crise() {
             <div className="grid gap-8 p-7 lg:grid-cols-[1.25fr_1fr]">
               {/* note de crise */}
               <div className="min-w-0">
+                {c.scenario && (
+                  <div className="mb-5 rounded-[10px] border border-line bg-white px-4 py-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="eyebrow">
+                        {c.mission?.type === 'generation' ? `Crise simulée · intensité ${INTENSITES.find((x) => x.id === (c.mission as { intensite: string }).intensite)?.label.toLowerCase()}` : 'Alerte analysée'}
+                      </span>
+                      {c.mission?.type === 'generation' && <span className="text-[11px] text-faint">fictive · {c.locale ? 'gabarit local' : 'imaginée par le modèle'}</span>}
+                    </div>
+                    <p className="mt-1.5 text-[13.5px] italic leading-relaxed text-ink">{c.scenario}</p>
+                  </div>
+                )}
                 {r ? (
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-[6px] bg-ink px-2 py-[3px] text-[11px] font-semibold text-white">{r.risque === 'hors_dossier' ? 'Hors dossier' : r.risque}</span>
@@ -523,7 +726,7 @@ export function Crise() {
 
                 {r && (
                   <div className="mt-6 space-y-5">
-                    <Bloc titre="Plan recommandé">
+                    <Bloc titre={r.risque in RISKS ? 'Plan recommandé' : 'Parade recommandée'}>
                       <Recommandation r={r} cite={(t) => <Texte t={t} src={c.sources} douteux={douteux} onCite={onCite} />} />
                     </Bloc>
                     <Bloc titre="Paramètres lus dans l’alerte" droite={<span className="text-[11px] text-faint">à valider par l’équipe</span>}>

@@ -4,6 +4,7 @@ import { ArrowRight, CornerDownLeft, Search } from 'lucide-react'
 import { analyser, EXEMPLES, type Commande } from '../parser'
 import { RISKS } from '../disruption'
 import { useSim } from '../store'
+import { useCrise } from '../ia/store'
 
 const NAV: Commande[] = [
   { type: 'aller', tab: 'ensemble', label: "Vue d'ensemble" },
@@ -19,7 +20,7 @@ interface Item {
   key: string
   titre: string
   sous?: string
-  cmd: Commande | { type: 'texte'; texte: string }
+  cmd: Commande | { type: 'texte'; texte: string } | { type: 'crise'; texte: string }
 }
 
 export function useExec() {
@@ -57,6 +58,10 @@ export function CommandBar() {
 
   const items: Item[] = useMemo(() => {
     const out: Item[] = []
+    // Texte long : proposé à la cellule de crise (modèle de langue + dossier).
+    if (q.trim().length >= 25) {
+      out.push({ key: 'crise', titre: 'Analyser cette alerte dans la cellule de crise', sous: 'Recherche dans le dossier, analyse par le modèle, chiffrage par le moteur', cmd: { type: 'crise', texte: q.trim() } })
+    }
     if (parsed?.type === 'risque') {
       const r = RISKS[parsed.risk]
       const manquants = r.params.filter((p) => parsed.params[p.id] == null).map((p) => p.label.toLowerCase())
@@ -86,6 +91,14 @@ export function CommandBar() {
     if (it.cmd.type === 'texte') {
       setQ(it.cmd.texte)
       setI(0)
+      return
+    }
+    if (it.cmd.type === 'crise') {
+      setOpen(false)
+      const c = useCrise.getState()
+      c.setAlerte(it.cmd.texte)
+      useSim.getState().setTab('disruption')
+      c.lancer(useSim.getState().leviers)
       return
     }
     setOpen(false)
@@ -145,7 +158,7 @@ export function CommandBar() {
                   }`}
                 >
                   <div className="min-w-0">
-                    <div className={`truncate text-[14px] ${it.key === 'parsed' ? 'font-semibold text-ink' : 'text-ink-2'}`}>{it.titre}</div>
+                    <div className={`truncate text-[14px] ${it.key === 'parsed' || it.key === 'crise' ? 'font-semibold text-ink' : 'text-ink-2'}`}>{it.titre}</div>
                     {it.sous && <div className="mt-0.5 truncate text-[12px] text-muted">{it.sous}</div>}
                   </div>
                   {k === i ? (
@@ -158,7 +171,7 @@ export function CommandBar() {
               {items.length === 0 && <li className="px-3 py-6 text-center text-[13px] text-muted">Aucune commande reconnue.</li>}
             </ul>
             <div className="flex items-center justify-between border-t border-line bg-[#FBFBFC] px-5 py-2.5 text-[11.5px] text-muted">
-              <span>Analyse par mots-clés, hors ligne. Les paramètres lus restent à valider.</span>
+              <span>Phrase courte : mots-clés, hors ligne. Alerte longue : cellule de crise. Les paramètres lus restent à valider.</span>
               <span className="tnum">↑ ↓ · Entrée</span>
             </div>
           </motion.div>

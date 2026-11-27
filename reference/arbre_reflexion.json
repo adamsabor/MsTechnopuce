@@ -1,0 +1,74 @@
+{
+  "source": "Équipe 3 · arbre de réflexion (carte mentale), transcrit le 27/11/2026",
+  "question": "Comment réduire les coûts transport de TECHNOPUCE (70 M€) tout en sécurisant délais, conformité et durabilité ?",
+  "branches": [
+    {
+      "id": "geopolitique",
+      "titre": "Risques géopolitiques",
+      "noeuds": [
+        { "id": "passages", "titre": "Points de passage critiques", "feuilles": ["Suez / mer Rouge", "Détroit de Malacca", "Détroit d'Ormuz"] },
+        { "id": "risque_pays", "titre": "Risque pays Afrique / Moyen-Orient", "feuilles": ["Instabilité politique et sécuritaire", "Impact sur le choix des gateways"] },
+        { "id": "chine_inde", "titre": "Relations Chine – Inde", "feuilles": ["Restrictions d'importation", "Argument pour une unité logistique locale"] },
+        { "id": "douane_sanctions", "titre": "Droits de douane et sanctions", "feuilles": ["Impact sur le poste douane (30 M€)"] },
+        { "id": "controles_export", "titre": "Contrôles export", "feuilles": ["Produits de sécurité numérique"] },
+        { "id": "mitigation", "titre": "Plan de mitigation", "feuilles": ["Diversifier routes et modes", "Redondance des transitaires (SDV, K+N, UTi)", "Incoterms CIP / DAP (transfert du risque)", "Scénarios de disruption (simulateur IA)", "Sujet"] }
+      ]
+    },
+    {
+      "id": "chiffrage",
+      "titre": "Chiffrage des cost savings",
+      "noeuds": [
+        { "id": "cout_reference", "titre": "Coût de référence par flux", "feuilles": [] },
+        { "id": "gains_scenario", "titre": "Gains par scénario vs situation actuelle", "feuilles": [] },
+        { "id": "couts_mise_en_oeuvre", "titre": "Coûts de mise en œuvre", "feuilles": [] },
+        { "id": "roi", "titre": "ROI et délai de récupération", "feuilles": [] }
+      ]
+    },
+    {
+      "id": "leviers",
+      "titre": "Leviers transverses",
+      "noeuds": [
+        { "id": "negociation", "titre": "Négociation tarifaire", "feuilles": [] },
+        { "id": "politique_transport", "titre": "Politique transport", "feuilles": ["Segmentation client"] },
+        { "id": "kpis", "titre": "Pilotage par KPIs", "feuilles": ["Reporting mensuel"] },
+        { "id": "simulation", "titre": "Outil de simulation IA/data", "feuilles": [] },
+        { "id": "durable", "titre": "Développement durable", "feuilles": ["Bilan carbone par flux"] }
+      ]
+    },
+    {
+      "id": "inde",
+      "titre": "Implantation logistique en Inde",
+      "noeuds": [
+        { "id": "localisation", "titre": "Localisation et dimensionnement", "feuilles": ["Analyse des volumes par ville"] },
+        { "id": "construire_louer", "titre": "Construire vs louer", "feuilles": ["CAPEX", "OPEX"] },
+        { "id": "option_3pl", "titre": "Option 3PL", "feuilles": ["Avantages", "Risques", "Critères de sélection"] },
+        { "id": "air_vers_mer", "titre": "Passage aérien vers maritime", "feuilles": [] },
+        { "id": "wms_tms", "titre": "Cahier des charges WMS/TMS", "feuilles": [] }
+      ]
+    },
+    {
+      "id": "afrique",
+      "titre": "Flux Chine → Afrique / Moyen-Orient",
+      "noeuds": [
+        { "id": "consolidation", "titre": "Consolidation hebdomadaire", "feuilles": [] },
+        { "id": "gateways", "titre": "Création de gateways", "feuilles": ["Critères de localisation (volumes, dessertes, douane)"] },
+        { "id": "mode_amont", "titre": "Mode amont (aérien / maritime / multimodal)", "feuilles": ["Négociation de gros volumes"] },
+        { "id": "distribution_aval", "titre": "Distribution aval clients finaux", "feuilles": [] },
+        { "id": "transit_times", "titre": "Sécurisation des transit times", "feuilles": [] },
+        { "id": "moyen_orient", "titre": "Hypothèse volumes Moyen-Orient à valider", "feuilles": [] }
+      ]
+    },
+    {
+      "id": "londres",
+      "titre": "Flux Singapour → Heathrow",
+      "noeuds": [
+        { "id": "visa_mastercard", "titre": "Conformité VISA/MasterCard", "feuilles": [] },
+        { "id": "brinks", "titre": "Alternatives à Brinks", "feuilles": [] },
+        { "id": "packaging", "titre": "Sécurisation du packaging", "feuilles": [] },
+        { "id": "cip_4j", "titre": "Contrainte 4 jours CIP Heathrow", "feuilles": [] },
+        { "id": "volume_360", "titre": "Volume 360 t/an", "feuilles": [] },
+        { "id": "envois_semaine", "titre": "2 envois par semaine", "feuilles": [] }
+      ]
+    }
+  ]
+}

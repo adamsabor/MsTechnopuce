@@ -6,3 +6,4 @@ __pycache__
 model7.json
 rows_central.json
 .env*
+!.env.example

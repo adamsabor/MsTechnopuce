@@ -213,3 +213,30 @@ Demande : remplacer les réglages libres par des scénarios établis, montrer le
   - Comparer affiche les trois scénarios et les scénarios personnalisés enregistrés, avec toutes leurs hypothèses ;
   - les réglages déjà enregistrés sont complétés aux valeurs centrales.
 - `npm run check` : 10/10. C8 est désormais calculé à partir des leviers des scénarios.
+
+## Itération 7 · cellule de crise : modèle de langue + RAG (27/11/2026)
+
+Demande : faire analyser les perturbations par une IA (Ling 3.2 Flash demandé), avec du contexte et une logique RAG, pour un vrai effet « waouw ».
+
+### Décisions
+- **Modèle** :
+  - Ling 3.2 Flash n'a plus de version gratuite sur OpenRouter (0,30 $ / 0,90 $ par million de tokens). Choix de l'utilisateur : un modèle gratuit.
+  - Par défaut : `nvidia/nemotron-3.5-super-vl:free`, avec en secours `baidu/ernie-5.5-flash-preview:free` puis `google/gemma-4-31b-it:free`.
+  - Configurable dans `.env.local` (`OPENROUTER_MODEL`) ; Ling 3.2 Flash reste à une ligne près.
+- **Clé côté serveur** : le relais `scripts/ia-proxy.ts` est un plugin Vite, actif en `dev` et en `preview`. La clé `OPENROUTER_API_KEY` ne quitte jamais le serveur et le navigateur ne choisit pas le modèle. Flux SSE relayé tel quel.
+- **RAG hors ligne** (`src/ia/`) :
+  - corpus de passages citables, écrits depuis les données : registre des risques, chocs rejouables et plans, budget, scénarios V7, gateways, 24 pays avec itinéraires du schéma révisé, transbordements, Inde, Londres, paramètres, KPI, déploiement, arbre de réflexion, état du simulateur ;
+  - recherche BM25 avec synonymes métier (grève → congestion, Houthis → mer Rouge, roupie → change…) et bonus pour les noms propres du réseau ;
+  - 9 passages retenus, plus 5 toujours fournis : état du simulateur, chocs R1, R2, R7 et KPI.
+- **Arbre de réflexion de l'équipe** : transcrit dans `reference/arbre_reflexion.json`. Il est indexé dans le RAG et fourni au modèle, qui indique les nœuds concernés et choisit 2 à 4 indicateurs du dossier à suivre. Cibles, seuils d'alerte, fréquences et sources sont affichés depuis le dossier.
+- **Réponse structurée** (schéma JSON strict) : titre, risque R1–R12, gravité, confiance, analyse citée [S#], branches de l'arbre, indicateurs, points touchés, paramètres avec la citation exacte de l'alerte, plan recommandé et justification, questions, signaux.
+- **Garde-fous** :
+  - montants des plans calculés par le moteur ;
+  - chaque chiffre du modèle est cherché dans les sources, l'alerte et le moteur, en tenant compte de l'unité (un pourcentage doit être retrouvé comme pourcentage). Les chiffres non retrouvés sont soulignés ;
+  - citations invalides signalées ;
+  - le moteur vérifie le plan recommandé : « le moteur confirme » ou « à arbitrer » ;
+  - les amplitudes lues sont à valider par l'équipe (« Valider et chiffrer le choc ») ;
+  - si la clé manque ou si le modèle échoue : repli par mots-clés, avec le RAG et une correspondance fixe risque → branches, indicateurs et points.
+- **Effet domino** : propagation calculée par le code dans le réseau (schéma révisé). Un port d'escale fermé ne bloque pas les navires qui continuent leur route. « Voir sur la carte » fait pulser les points touchés, colore la chaîne en rouge et estompe le reste.
+- **Barre de commande** : un texte long propose « Analyser cette alerte dans la cellule de crise ».
+- Testé de bout en bout avec un faux OpenRouter local (réponse en flux) et en mode hors ligne. `npm run check` : 10/10.

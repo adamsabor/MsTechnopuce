@@ -7,10 +7,11 @@ Objectif : une démo **premium, fluide, juste**. Pas de sur-ingénierie : pas de
    Les courbes du modèle V7 de l'équipe viennent de `reference/model7_export.json`, généré par `npm run export:model7` depuis `reference/model7.py`.
    Scénarios = jeux de leviers (`PRESETS`, moteur) : Stress / Central (V9) / Favorable du modèle V7. Les curseurs d'hypothèses restent bornés aux valeurs favorable → stress du modèle.
    Le schéma des flux Afrique (modes, ports de transbordement, destinations) vient de `reference/schema_flux_afrique.json` ; les tracés de la carte sont précalculés par `scripts/build_routes.py`.
+   L'arbre de réflexion de l'équipe (`reference/arbre_reflexion.json`) guide la cellule de crise : branches concernées et indicateurs à suivre.
 2. Stack : Vite + React + TypeScript + Tailwind, MapLibre + deck.gl (carte), ECharts (courbes), Framer Motion. Tout tourne dans le navigateur, hors-ligne, `npm run dev`.
 3. Le moteur est un fichier TypeScript (`src/engine.ts`) : fonctions pures. Entre les points du dossier, interpolation linéaire, bornée aux points connus (jamais d'extrapolation).
 4. Un seul script `npm run check` vérifie les 10 chiffres clés de `reference/check.json`. Rien d'autre à tester.
-5. Le texte du copilote vient de gabarits remplis par le moteur. Le LLM, s'il est branché, ne renvoie que des paramètres JSON.
+5. Le texte du copilote vient de gabarits remplis par le moteur. Exception : la cellule de crise (Disruption) fait rédiger une analyse par un modèle de langue (OpenRouter, relais `scripts/ia-proxy.ts`, clé dans `.env.local`). Cadre : RAG sur le dossier (`src/ia/`), citations [S#] obligatoires, réponse JSON structurée, montants calculés par le moteur uniquement, chaque chiffre du modèle contrôlé contre les sources, amplitudes à valider par l'équipe, repli hors ligne par mots-clés.
 
 ## Design
 Fond #F6F7F9, cartes blanches, texte #0F1B2D, **un seul accent** #1B5FC1. Inter + Space Grotesk, chiffres tabulaires. Rayon 12, animations 150–250 ms, gros chiffres animés. Max 7 éléments d'information par écran.

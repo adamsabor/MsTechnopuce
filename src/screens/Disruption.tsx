@@ -6,6 +6,7 @@ import { RISKS, cumul, impact, meilleur, missing, valid, type Impact, type Param
 import { montant, num } from '../format'
 import { useSim } from '../store'
 import { AnimatedNumber } from '../components/AnimatedNumber'
+import { Crise } from './Crise'
 import { OriginBadge } from '../components/OriginBadge'
 
 const enter = (i: number) => ({
@@ -155,8 +156,12 @@ export function Disruption() {
 
   return (
     <div className="space-y-6">
+      <motion.div {...enter(0)}>
+        <Crise />
+      </motion.div>
+
       {/* ---------- scénario + paramètres ---------- */}
-      <motion.section {...enter(0)} className="card p-7">
+      <motion.section {...enter(1)} id="choc" className="card scroll-mt-4 p-7">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             {(['R1', 'R2', 'R7'] as RiskId[]).map((id) => (

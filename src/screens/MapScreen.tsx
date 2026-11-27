@@ -34,6 +34,10 @@ import { Bridge } from '../components/Bridge'
 import { Curve, type CurveProps } from '../components/Curve'
 import { lectureBudget } from '../copy'
 import { flows, type Schema } from '../flows'
+import { useCrise } from '../ia/store'
+import { POINTS } from '../ia/corpus'
+import { SITE, VILLES_IN, type LonLat } from '../geo'
+import { NOEUDS, finDe } from '../schemaAfrique'
 
 const DRAWER_W = 372
 const PAD_LEGENDE = 92
@@ -675,6 +679,15 @@ const COUCHES: [keyof Visible, string][] = [
   ['vehicules', 'Véhicules'],
 ]
 
+/** Coordonnées d'un point désigné par la cellule de crise. */
+function positionPoint(id: string): LonLat | undefined {
+  if (SITE[id]) return SITE[id].at
+  if (id.startsWith('n:')) return NOEUDS[id.slice(2)]?.at
+  if (id.startsWith('pays:')) return finDe(id.slice(5))
+  if (id.startsWith('ville:')) return VILLES_IN[id.slice(6)]
+  return undefined
+}
+
 export default function MapScreen() {
   const { leviers: l, choc, setTab } = useSim()
   const [visible, setVisible] = useState<Visible>({ mer: true, air: true, route: true, sites: true, pays: true, vehicules: true })
@@ -693,6 +706,17 @@ export default function MapScreen() {
   }, [])
 
   const open = !!d
+  // Alerte analysée par la cellule de crise.
+  const crise = useCrise()
+  const criseCarte = useMemo(() => {
+    const r = crise.resultat
+    if (!crise.surCarte || !r || !r.points_touches.length) return null
+    const points = r.points_touches
+      .map((id) => ({ at: positionPoint(id), texte: `Alerte · ${POINTS.find((p) => p.id === id)?.nom ?? id}` }))
+      .filter((p): p is { at: LonLat; texte: string } => !!p.at)
+    return points.length ? { points, flux: crise.propagation?.flux ?? [] } : null
+  }, [crise.surCarte, crise.resultat, crise.propagation])
+
   // Scénario de comparaison : dessiné en gris sous le scénario affiché.
   const actif: RefId = schema === 'avant' ? 'aujourdhui' : l.base
   const refId: RefId | null = cible && (cible !== actif || (!estPreset(l) && schema === 'apres')) ? cible : null
@@ -735,6 +759,7 @@ export default function MapScreen() {
           avoid={avoid}
           choc={chocActif}
           reference={reference}
+          crise={criseCarte}
         />
 
         {/* couches */}
@@ -776,6 +801,20 @@ export default function MapScreen() {
               {reference.memeReseau ? ' · bulles = écarts de tonnage' : ''}
             </span>
             <button onClick={() => setCible(null)} aria-label="Arrêter la comparaison" className="rounded-full p-1 text-muted hover:bg-line-soft hover:text-ink">
+              <X size={13} />
+            </button>
+          </div>
+        )}
+
+        {/* alerte analysée */}
+        {criseCarte && crise.resultat && schema === 'apres' && (
+          <div style={{ top: chocActif ? 100 : 60 }} className="absolute left-1/2 z-10 flex max-w-[min(560px,calc(100%-24px))] -translate-x-1/2 items-center gap-2 rounded-full border border-alert/30 bg-white py-1 pl-3 pr-1 text-[12px] shadow-[0_4px_16px_-10px_rgba(15,27,45,.3)]">
+            <TriangleAlert size={13} className="shrink-0 text-alert" />
+            <button onClick={() => setTab('disruption')} className="min-w-0 truncate text-left text-ink-2 hover:text-ink">
+              <span className="font-semibold text-alert">{crise.resultat.risque === 'hors_dossier' ? 'Alerte' : crise.resultat.risque}</span> · {crise.resultat.titre}
+              {crise.propagation ? <span className="text-muted tnum"> · {int(crise.propagation.tonnes)} t/an exposées</span> : null}
+            </button>
+            <button onClick={() => crise.setSurCarte(false)} aria-label="Masquer l’alerte" className="shrink-0 rounded-full p-1 text-muted hover:bg-line-soft hover:text-ink">
               <X size={13} />
             </button>
           </div>

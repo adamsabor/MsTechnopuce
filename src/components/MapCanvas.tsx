@@ -217,6 +217,13 @@ interface Props {
   choc: ChocCarte | null
   /** Scénario de comparaison, dessiné en gris sous les flux affichés. */
   reference: Reference | null
+  /** Alerte analysée par la cellule de crise : points touchés et flux en aval. */
+  crise: CriseCarte | null
+}
+
+export interface CriseCarte {
+  points: { at: LonLat; texte: string }[]
+  flux: string[]
 }
 
 export interface Reference {
@@ -228,7 +235,7 @@ export interface Reference {
 
 const NOM_MODE = { mer: 'Mer', air: 'Avion', route: 'Route' }
 
-export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, padRight, padLeft, padBottom, avoid, choc, reference }: Props) {
+export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, padRight, padLeft, padBottom, avoid, choc, reference, crise }: Props) {
   const el = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
   const overlay = useRef<MapboxOverlay | null>(null)
@@ -246,10 +253,11 @@ export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, p
     schema,
     vue,
     reference,
+    crise,
     userMoved: false,
     padding: () => ({ top: 64, bottom: 56, left: 40, right: 40 }),
   })
-  Object.assign(st.current, { visible, selected, onSelect, choc, schema, vue, reference, surface: leviers.surfaceM2 })
+  Object.assign(st.current, { visible, selected, onSelect, choc, schema, vue, reference, crise, surface: leviers.surfaceM2 })
   st.current.padding = () => ({ top: 64, bottom: padBottom + 16, left: 40 + padLeft, right: 40 + padRight })
   if (st.current.avoid !== avoid) st.current.moved = true
   st.current.avoid = avoid
@@ -394,8 +402,19 @@ export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, p
     const S = st.current
     const { flows: F, visible: V, selected: sel, hover } = S
     const alerte = S.choc ? ALERTES[S.choc.risk] : null
+    const K = S.schema === 'apres' ? S.crise : null
+    // Alertes : choc rejoué (Disruption) et points touchés par l'alerte analysée.
+    const pointsK = K ? K.points.map((p, i) => ({ at: p.at, texte: p.texte, flux: i === 0 ? K.flux : [] })) : []
+    // Un même lieu n'a qu'une étiquette : l'alerte analysée remplace celle du choc rejoué.
+    const proche = (a: LonLat, b: LonLat) => Math.abs(a[0] - b[0]) < 0.3 && Math.abs(a[1] - b[1]) < 0.3
+    const alertes = [
+      ...(alerte && !pointsK.some((p) => proche(p.at, alerte.at)) ? [alerte] : alerte ? [{ ...alerte, texte: '', at: alerte.at }] : []),
+      ...pointsK,
+    ]
+    const fluxAlerte = new Set(alertes.flatMap((a) => a.flux))
+    const criseKey = K ? K.points.map((p) => p.texte).join('|') + K.flux.length : ''
     const R = S.reference
-    const dataKey = S.schema + F.map((f) => f.tonnes.toFixed(1)).join() + JSON.stringify(V) + (S.choc?.risk ?? '') + (R ? `${R.nom}${R.memeReseau}` : '')
+    const dataKey = S.schema + F.map((f) => f.tonnes.toFixed(1)).join() + JSON.stringify(V) + (S.choc?.risk ?? '') + (R ? `${R.nom}${R.memeReseau}` : '') + criseKey
     const m = map.current
     if (m && (!cache.current || cache.current.key !== dataKey || S.moved)) {
       S.moved = false
@@ -408,9 +427,9 @@ export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, p
       const hit = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
       // Bulles de transit : ancrées sur le tracé, gardées seulement si elles ne recouvrent rien.
       const taken: Rect[] = [...S.avoid(W, H)]
-      if (alerte) {
-        const [x, y] = proj(alerte.at)
-        const w = textWidth(alerte.texte, 11.5) + 18
+      for (const a of alertes) {
+        const [x, y] = proj(a.at)
+        const w = textWidth(a.texte, 11.5) + 18
         taken.push({ x: x - w / 2, y: y - 44, w, h: 28 })
       }
       const bulles: { f: Flow; at: LonLat; text: string }[] = []
@@ -464,9 +483,10 @@ export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, p
       const id = hover.slice(5)
       return f.from === id || f.to === id || (SITE_CHAINE[id] ?? []).includes(f.chaine)
     }
-    const enAlerte = (f: Flow) => !!alerte && alerte.flux.includes(f.id)
+    const enAlerte = (f: Flow) => fluxAlerte.has(f.id)
+    const estompe = K && !hover ? 0.32 : 1
     const w = (f: Flow) => (visibleFlow(f, V) ? largeur(f.tonnes) : 0)
-    const colorKey = `${hover}|${S.choc?.risk ?? ''}`
+    const colorKey = `${hover}|${S.choc?.risk ?? ''}|${criseKey}`
     const lid = S.schema
 
     const zoom = m?.getZoom() ?? 2
@@ -522,7 +542,7 @@ export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, p
         id: `flows-sol-${lid}`,
         data: C.sol,
         getPath: (f) => f.path as any,
-        getColor: (f) => (enAlerte(f) ? ALERT : alpha(COLOR[f.mode], related(f) ? 0.88 : 0.12)),
+        getColor: (f) => (enAlerte(f) ? ALERT : alpha(COLOR[f.mode], related(f) ? 0.88 * estompe : 0.12)),
         getWidth: w,
         widthUnits: 'pixels',
         capRounded: true,
@@ -535,7 +555,8 @@ export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, p
         id: `flows-air-${lid}`,
         data: TIRETS[S.schema],
         getPath: (t) => t.path as any,
-        getColor: (t) => alpha(AIR, related(C.byId[t.id] ?? { chaine: t.chaine, from: '', to: '' }) ? 0.62 : 0.1),
+        getColor: (t) =>
+          C.byId[t.id] && enAlerte(C.byId[t.id]) ? alpha(ALERT, 0.85) : alpha(AIR, related(C.byId[t.id] ?? { chaine: t.chaine, from: '', to: '' }) ? 0.62 * estompe : 0.1),
         getWidth: (t) => (C.byId[t.id] ? w(C.byId[t.id]) : 0),
         widthUnits: 'pixels',
         capRounded: true,
@@ -613,7 +634,7 @@ export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, p
       }),
       new ScatterplotLayer<{ at: LonLat }>({
         id: 'alerte',
-        data: alerte ? [{ at: alerte.at }] : [],
+        data: alertes.map((a) => ({ at: a.at })),
         getPosition: (d) => d.at,
         getRadius: 10 + pulse * 22,
         radiusUnits: 'pixels',
@@ -639,7 +660,7 @@ export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, p
       }),
       new TextLayer<{ f: Flow | null; at: LonLat; text: string }>({
         id: 'bulles',
-        data: [...C.bulles, ...(alerte ? [{ f: null, at: alerte.at, text: alerte.texte }] : [])],
+        data: [...C.bulles, ...alertes.filter((a) => a.texte).map((a) => ({ f: null, at: a.at, text: a.texte }))],
         getPosition: (b: Bul) => b.at,
         getText: (b: Bul) => b.text,
         getSize: 11.5,

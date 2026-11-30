@@ -7,6 +7,8 @@ export default defineConfig(({ mode }) => {
   // Préfixe vide : lit aussi OPENROUTER_* (côté serveur uniquement, jamais exposé au navigateur).
   const env = loadEnv(mode, process.cwd(), '')
   return {
+    // GitHub Pages sert le site sous /MsTechnopuce/ : chemin fourni par le workflow (BASE_PATH).
+    base: process.env.BASE_PATH ?? '/',
     plugins: [react(), tailwindcss(), iaProxy(env)],
     server: { port: 5173 },
     // Démo locale hors ligne : la carte (deck.gl + MapLibre) est chargée à part, à l'ouverture de l'onglet.

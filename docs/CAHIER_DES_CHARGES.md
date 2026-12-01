@@ -318,7 +318,7 @@ Navigation : **1** Vue d'ensemble · **2** Scénarios et carte · **3** Disrupti
 id,date_debut,date_fin,risque,categorie,lieu,points,titre,duree_jours,retard_jours,hausse_fret_pct,mesure,source,url
 ```
 
-- **Obligatoires** : `id` (unique, hors H01–H11), `date_debut` (AAAA-MM-JJ) et `titre`.
+- **Obligatoires** : `id` (unique, hors H01–H24), `date_debut` (AAAA-MM-JJ) et `titre`.
 - **`risque`** : R1 à R12, ou HD (hors registre). Avec HD, `categorie` = `production` va dans « Production en Chine » et `risque pays` dans « Risque pays Afrique ».
 - **`points`** : identifiants du réseau séparés par `;` (`durban`, `jnb`, `n:abidjan`, `pays:Kenya`, `ville:Chennai`…).
 - **Format** : séparateur `,` ou `;` (détecté), UTF-8, décimales avec `,` ou `.`.

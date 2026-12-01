@@ -528,7 +528,7 @@ export function Historique() {
             {
               n: 1,
               t: 'Le passé',
-              d: `${EVENEMENTS_SOURCES.length} crises réelles sourcées${pv.imports.length ? ` et ${pv.imports.length} ajoutées par l’équipe` : ''}, comptées par le simulateur.`,
+              d: `${EVENEMENTS_SOURCES.length} crises réelles sourcées${pv.imports.length ? ` et ${pv.imports.length} ajoutées par l’équipe` : ''}, déjà intégrées : rien à saisir.`,
               action: null,
             },
             {
@@ -588,6 +588,70 @@ export function Historique() {
           })}
         </ol>
         {pv.erreur && <p className="border-t border-line px-7 py-2.5 text-[12px] text-[#8A5A00]">IA indisponible ({pv.erreur}) : les verdicts restent ceux du passé.</p>}
+      </motion.section>
+
+
+      {/* ---------- provenance ---------- */}
+      <motion.section {...enter(1)} className="card overflow-hidden">
+        <div className="flex flex-wrap items-baseline justify-between gap-3 px-7 pt-6">
+          <h3 className="eyebrow">D’où viennent ces données ?</h3>
+          <span className="text-[11.5px] text-muted">Rien n’est saisi à la main ni inventé : chaque ligne a sa source publique.</span>
+        </div>
+        <div className="grid gap-6 px-7 pb-6 pt-4 lg:grid-cols-3">
+          <div>
+            <div className="text-[13px] font-semibold text-ink">Les données</div>
+            <ul className="mt-2 space-y-2.5 text-[12.5px] leading-relaxed text-ink-2">
+              <li>
+                <span className="font-semibold text-ink tnum">{EVENEMENTS_SOURCES.length} crises réelles</span>, 2020 → 2026, chacune avec dates, durée et lien vers la source (Maersk,
+                Daily Maverick, Al Jazeera, Maritime Executive, India Briefing…). <OriginBadge o="HIST" />
+              </li>
+              <li>
+                <span className="font-semibold text-ink tnum">{CHANGE.length} mois de change</span> euro / roupie, rand, yuan, dollar :{' '}
+                <a href="https://data.ecb.europa.eu/" target="_blank" rel="noreferrer" className="text-accent hover:underline">
+                  série officielle de la BCE
+                </a>
+                , mise à jour par script.
+              </li>
+              <li>
+                <span className="font-semibold text-ink tnum">{SAISONS.length} repères saisonniers</span> : nouvel an chinois, mousson (service météo indien), saison des cyclones
+                (Météo-France La Réunion).
+              </li>
+              {pv.imports.length > 0 && (
+                <li>
+                  <span className="font-semibold text-ink tnum">{pv.imports.length} lignes ajoutées par l’équipe</span>, en gris sur la frise. <OriginBadge o="C" />
+                </li>
+              )}
+            </ul>
+          </div>
+          <div>
+            <div className="text-[13px] font-semibold text-ink">Comment elles ont été construites</div>
+            <ul className="mt-2 list-disc space-y-1.5 pl-4 text-[12.5px] leading-relaxed text-ink-2 marker:text-faint">
+              <li>Seulement des faits publics et datés, vérifiables par un lien.</li>
+              <li>Seulement ce qui touche nos routes ou nos sites : Shanghai, Suez et mer Rouge, Durban et son corridor, Pointe-Noire, l’Inde.</li>
+              <li>Durées et attentes reprises telles que la source les donne ; une fin non vérifiée reste marquée comme telle.</li>
+              <li>Le calcul (fréquence, chance sur 12 mois) est fait par le code, jamais par l’IA ; l’IA ne fait que commenter et ajuster, en citant.</li>
+            </ul>
+          </div>
+          <div>
+            <div className="text-[13px] font-semibold text-ink">Ce qu’elles ne disent pas</div>
+            <ul className="mt-2 list-disc space-y-1.5 pl-4 text-[12.5px] leading-relaxed text-ink-2 marker:text-faint">
+              <li>
+                <span className="font-medium text-ink">Période courte</span> : {num(st.periode.annees, 1)} ans. Un risque rare peut ne pas y apparaître.
+              </li>
+              <li>
+                <span className="font-medium text-ink">Crises médiatisées seulement</span> : les petits incidents ne laissent pas de trace publique, le risque réel est donc plutôt
+                sous-estimé.
+              </li>
+              <li>
+                <span className="font-medium text-ink">Durban mieux documenté</span> que les autres ports : il peut paraître plus risqué en partie pour cette raison.
+              </li>
+              <li>
+                <span className="font-medium text-ink">Sans épisode (R7, R12), on ne conclut pas</span> : le verdict l’affiche « Pas de précédent ».
+              </li>
+            </ul>
+            <p className="mt-2 text-[11.5px] text-faint">Pour réduire ces biais : importer les incidents internes de l’équipe (CSV, en bas de page).</p>
+          </div>
+        </div>
       </motion.section>
 
       {/* ---------- verdicts ---------- */}

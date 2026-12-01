@@ -422,3 +422,11 @@ Suggestion du professeur : alimenter l'IA par des données historiques (CSV) pou
 - **Change** : une phrase de verdict (« 1 fois sur 139 périodes… »), et le graphique en dessous.
 - **Méthode, chiffres détaillés, import CSV** : section repliée en bas d'écran, avec un exemple concret pour Durban.
 - **Essai réel** (Nemotron puis ERNIE) : 20/20 chiffres vérifiés ; R1 passe de 51 % à 62 %, mois à surveiller déc. 2026 à févr. 2027 ; R7 et R10 recotés.
+
+## Itération 17 · Historique : « D'où viennent ces données ? »
+
+- Nouveau bloc visible sous le guide, en trois colonnes :
+  - **les données** : 11 crises publiques sourcées avec lien, 142 mois de change de la série officielle de la BCE, 15 repères saisonniers (service météo indien, Météo-France La Réunion) ;
+  - **comment elles ont été construites** : faits publics et datés seulement, limités à nos routes et nos sites ; durées reprises telles que la source les donne ; calcul fait par le code, jamais par l'IA ;
+  - **ce qu'elles ne disent pas** : période courte (6,9 ans), crises médiatisées seulement (risque plutôt sous-estimé), Durban mieux documenté, pas de conclusion sans épisode (R7, R12).
+- Étape 1 du guide : « déjà intégrées, rien à saisir ». L'import CSV sert seulement à ajouter les incidents internes, pour réduire ces biais.

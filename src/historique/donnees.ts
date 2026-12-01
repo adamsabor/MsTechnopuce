@@ -178,12 +178,22 @@ export const GROUPES: { id: string; titre: string; court: string; registre: bool
   { id: 'R7', titre: 'Tarifs et change', court: 'Tarifs et change', registre: true },
   { id: 'R10', titre: 'Import Chine → Inde', court: 'Import Inde', registre: true },
   { id: 'R12', titre: 'Malacca et Ormuz', court: 'Malacca, Ormuz', registre: true },
-  { id: 'PROD', titre: 'Production en Chine', court: 'Usines Chine', registre: false },
+  { id: 'PROD', titre: 'Départ de Chine (usines, ports)', court: 'Départ Chine', registre: false },
   { id: 'PAYS', titre: 'Risque pays Afrique', court: 'Pays Afrique', registre: false },
+  { id: 'INDE', titre: 'Ports et routes en Inde', court: 'Logistique Inde', registre: false },
 ]
 
 /** Groupe d'un événement : son risque, ou une famille hors registre selon la catégorie. */
-export const groupeDe = (e: Evenement) => (e.risque !== 'HD' ? e.risque : e.categorie === 'production' ? 'PROD' : e.categorie === 'risque pays' ? 'PAYS' : 'HD')
+export const groupeDe = (e: Evenement) => {
+  if (e.risque !== 'HD') return e.risque
+  if (e.categorie === 'risque pays') return 'PAYS'
+  if (e.categorie === 'production' || e.points.includes('shanghai')) return 'PROD'
+  if (e.points.some((p) => ['nhava-sheva', 'bhiwandi', 'bom'].includes(p))) return 'INDE'
+  return 'HD'
+}
+
+/** Crise toujours en cours (fin non vérifiée) : tracée jusqu'à aujourd'hui. Sans date de fin sinon : ponctuelle. */
+export const enCoursEv = (e: Evenement) => !e.fin && /fin non vérifiée/.test(e.mesure)
 
 export interface StatGroupe {
   id: string

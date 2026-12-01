@@ -430,3 +430,17 @@ Suggestion du professeur : alimenter l'IA par des données historiques (CSV) pou
   - **comment elles ont été construites** : faits publics et datés seulement, limités à nos routes et nos sites ; durées reprises telles que la source les donne ; calcul fait par le code, jamais par l'IA ;
   - **ce qu'elles ne disent pas** : période courte (6,9 ans), crises médiatisées seulement (risque plutôt sous-estimé), Durban mieux documenté, pas de conclusion sans épisode (R7, R12).
 - Étape 1 du guide : « déjà intégrées, rien à saisir ». L'import CSV sert seulement à ajouter les incidents internes, pour réduire ces biais.
+
+## Itération 18 · Historique par défaut plus fourni (24 crises réelles)
+
+- `reference/historique/evenements.csv` passe de 11 à 24 crises, toutes publiques, datées et sourcées avec un lien :
+  - **départ de Chine** : Yantian (mai-juin 2021), typhon In-Fa (juillet 2021), Ningbo Meishan (août 2021), typhon Muifa (sept. 2022), typhon Bebinca (sept. 2024) ;
+  - **Inde** : cyclone Tauktae à Nhava Sheva (mai 2021), rançongiciel au terminal JNPCT (févr. 2022), grève des camionneurs (janv. 2024) ;
+  - **R7** : l'indice Drewry du fret dépasse 10 000 $ par 40 pieds (sept. 2021) ;
+  - **R12** : saisie du MSC Aries à Ormuz (avr. 2024), congestion record à Singapour (mai-juill. 2024), brouillage GPS à Ormuz pendant la guerre Israël–Iran (juin 2025) ;
+  - **R2** : deux vraquiers coulés en mer Rouge (juill. 2025).
+- Nouveau groupe hors registre « Ports et routes en Inde ». « Production en Chine » devient « Départ de Chine (usines, ports) ».
+- Une crise sans date de fin est ponctuelle, sauf si sa source la marque « fin non vérifiée » (mer Rouge 2023, toujours en cours).
+- Frise : une étiquette ne s'affiche que si elle ne chevauche pas la crise suivante ; les autres se lisent au survol.
+- Le texte sur les biais se calcule désormais à partir des données (risques sans épisode, risques à un seul épisode).
+- Non retenus faute de source sûre : grève Transnet de 2025 (issue non confirmée), incidents de Pointe-Noire (aucun trouvé), vents à Durban en 2024 (port non identifié).

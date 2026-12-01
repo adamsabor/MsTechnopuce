@@ -21,6 +21,7 @@ import {
   analyserImport,
   douzeMois,
   ecrireImport,
+  enCoursEv,
   groupeDe,
   lireImport,
   statChange,
@@ -57,6 +58,19 @@ const NOM_EV: Record<string, string> = {
   H09: 'Congestion Durban',
   H10: 'Mer Rouge',
   H11: 'Frontière Mozambique',
+  H12: 'Yantian fermé',
+  H13: 'Cyclone Tauktae',
+  H14: 'Typhon In-Fa',
+  H15: 'Ningbo fermé',
+  H16: 'Fret à 10 000 $',
+  H17: 'Rançongiciel JNPT',
+  H18: 'Typhon Muifa',
+  H19: 'Grève camionneurs',
+  H20: 'MSC Aries saisi',
+  H21: 'Singapour saturé',
+  H22: 'Typhon Bebinca',
+  H23: 'Brouillage Ormuz',
+  H24: 'Navires coulés',
 }
 export const nomEv = (e: Evenement) => NOM_EV[e.id] ?? (e.titre.split(/[:(]/)[0].trim().slice(0, 22) || e.id)
 
@@ -133,17 +147,21 @@ function Frise({ evs, profils, choisi, onChoisir }: { evs: Evenement[]; profils:
               })}
               {(() => {
                 let finLabel = -Infinity
-                return evs
-                .filter((e) => groupeDe(e) === g.id)
-                .map((e) => {
+                const ligne = evs.filter((e) => groupeDe(e) === g.id).sort((u, v) => u.debut.localeCompare(v.debut))
+                return ligne
+                .map((e, k) => {
                   const a = x(ms(e.debut))
-                  const b = e.fin ? x(ms(e.fin)) : x(debutPrev) - 2
+                  const b = e.fin ? x(ms(e.fin)) : enCoursEv(e) ? x(debutPrev) - 2 : a
                   const on = choisi === e.id
                   // Étiquette masquée si elle chevauche la précédente (le survol la montre).
                   const lx = a + Math.max(7, b - a) + 4
                   const nom = nomEv(e)
-                  const label = lx > finLabel + 4
-                  if (label) finLabel = lx + nom.length * 5.6
+                  // Étiquette affichée seulement si elle ne chevauche ni la précédente ni la crise suivante.
+                  // Prochaine crise qui commence après la fin de celle-ci (une crise incluse dans une longue barre ne gêne pas).
+                  const suivante = ligne.slice(k + 1).find((u) => x(ms(u.debut)) > b)
+                  const finTexte = lx + nom.length * 5.6
+                  const label = lx > finLabel + 4 && (!suivante || finTexte < x(ms(suivante.debut)) - 4)
+                  if (label) finLabel = finTexte
                   return (
                     <g
                       key={e.id}
@@ -162,7 +180,7 @@ function Frise({ evs, profils, choisi, onChoisir }: { evs: Evenement[]; profils:
                         opacity={on ? 1 : 0.82}
                         stroke={on ? '#1B5FC1' : 'white'}
                         strokeWidth={on ? 2.5 : 1}
-                        strokeDasharray={e.fin ? undefined : '3 2'}
+                        strokeDasharray={enCoursEv(e) ? '3 2' : undefined}
                       />
                       {label && (
                         <text x={Math.min(lx, W - 8 - nom.length * 5.6)} y={y + LANE / 2 + 4} fontSize="10.5" fill="#3A4759" fontFamily="Inter" fontWeight="600">
@@ -184,7 +202,7 @@ function Frise({ evs, profils, choisi, onChoisir }: { evs: Evenement[]; profils:
         >
           <div className="font-semibold text-ink">{survol.e.titre}</div>
           <div className="mt-0.5 text-muted">
-            {dateFr(survol.e.debut)} → {survol.e.fin ? dateFr(survol.e.fin) : 'fin non vérifiée'}
+            {dateFr(survol.e.debut)} → {survol.e.fin ? dateFr(survol.e.fin) : enCoursEv(survol.e) ? 'fin non vérifiée' : 'fin non communiquée'}
             {survol.e.duree != null ? ` · ${survol.e.duree} j` : ''}
           </div>
           <div className="mt-1 text-[11.5px] leading-snug text-ink-2">{survol.e.mesure}</div>
@@ -375,7 +393,7 @@ function CarteVerdict({
   return (
     <motion.article {...enter(i)} className="card flex flex-col p-5">
       <div className="flex items-center gap-2">
-        <span className="rounded-[6px] bg-ink px-1.5 py-[2px] text-[10.5px] font-semibold text-white">{def.registre ? g.id : 'Hors registre'}</span>
+        <span className="shrink-0 whitespace-nowrap rounded-[6px] bg-ink px-1.5 py-[2px] text-[10.5px] font-semibold text-white">{def.registre ? g.id : 'Hors registre'}</span>
         <span className="truncate text-[12.5px] font-semibold text-ink">{def.titre}</span>
       </div>
 
@@ -603,7 +621,7 @@ export function Historique() {
             <ul className="mt-2 space-y-2.5 text-[12.5px] leading-relaxed text-ink-2">
               <li>
                 <span className="font-semibold text-ink tnum">{EVENEMENTS_SOURCES.length} crises réelles</span>, 2020 → 2026, chacune avec dates, durée et lien vers la source (Maersk,
-                Daily Maverick, Al Jazeera, Maritime Executive, India Briefing…). <OriginBadge o="HIST" />
+                Daily Maverick, Al Jazeera, S&P Global, Bloomberg, Drewry, MSC…). <OriginBadge o="HIST" />
               </li>
               <li>
                 <span className="font-semibold text-ink tnum">{CHANGE.length} mois de change</span> euro / roupie, rand, yuan, dollar :{' '}
@@ -627,7 +645,7 @@ export function Historique() {
             <div className="text-[13px] font-semibold text-ink">Comment elles ont été construites</div>
             <ul className="mt-2 list-disc space-y-1.5 pl-4 text-[12.5px] leading-relaxed text-ink-2 marker:text-faint">
               <li>Seulement des faits publics et datés, vérifiables par un lien.</li>
-              <li>Seulement ce qui touche nos routes ou nos sites : Shanghai, Suez et mer Rouge, Durban et son corridor, Pointe-Noire, l’Inde.</li>
+              <li>Seulement ce qui touche nos routes ou nos sites : départ de Chine, Singapour et Malacca, Ormuz, Suez et mer Rouge, Durban et son corridor, l’Inde.</li>
               <li>Durées et attentes reprises telles que la source les donne ; une fin non vérifiée reste marquée comme telle.</li>
               <li>Le calcul (fréquence, chance sur 12 mois) est fait par le code, jamais par l’IA ; l’IA ne fait que commenter et ajuster, en citant.</li>
             </ul>
@@ -646,7 +664,10 @@ export function Historique() {
                 <span className="font-medium text-ink">Durban mieux documenté</span> que les autres ports : il peut paraître plus risqué en partie pour cette raison.
               </li>
               <li>
-                <span className="font-medium text-ink">Sans épisode (R7, R12), on ne conclut pas</span> : le verdict l’affiche « Pas de précédent ».
+                <span className="font-medium text-ink">Sans épisode, on ne conclut pas</span> :{' '}
+                {st.groupes.filter((g) => g.n === 0).length
+                  ? `${st.groupes.filter((g) => g.n === 0).map((g) => GROUPES.find((x) => x.id === g.id)!.titre).join(', ')} : verdict « Pas de précédent ».`
+                  : 'chaque risque suivi a au moins un épisode ; ceux qui en ont un seul restent fragiles.'}
               </li>
             </ul>
             <p className="mt-2 text-[11.5px] text-faint">Pour réduire ces biais : importer les incidents internes de l’équipe (CSV, en bas de page).</p>
@@ -729,7 +750,7 @@ export function Historique() {
                   <OriginBadge o={detail.importe ? 'C' : 'HIST'} />
                 </div>
                 <div className="mt-1 text-[12.5px] text-muted">
-                  {detail.lieu} · {dateFr(detail.debut)} → {detail.fin ? dateFr(detail.fin) : 'fin non vérifiée'}
+                  {detail.lieu} · {dateFr(detail.debut)} → {detail.fin ? dateFr(detail.fin) : enCoursEv(detail) ? 'fin non vérifiée' : 'fin non communiquée'}
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {[
@@ -822,7 +843,7 @@ export function Historique() {
               </tbody>
             </table>
             <p className="mt-3 text-[11.5px] leading-relaxed text-faint">
-              Historique sourcé mais non exhaustif : sans épisode recensé (R7, R12), on ne conclut pas. Seuils du verdict : moins de 20 % peu probable, 20 à 50 % possible, 50 % et plus
+              Historique sourcé mais non exhaustif : sans épisode recensé, on ne conclut pas ; avec un seul épisode, le chiffre reste fragile. Seuils du verdict : moins de 20 % peu probable, 20 à 50 % possible, 50 % et plus
               probable ; ce sont aussi les niveaux reportés dans la matrice.
             </p>
           </div>

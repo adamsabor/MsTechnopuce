@@ -520,7 +520,7 @@ function Fiche({ id, enCours, mission, onGenerer, onArreter }: { id: string; enC
   const chiffrable = id in RISKS
   const { cotations, recoter } = useCrise()
   const cot = cotations[id]
-  const actif = (i: Intensite) => enCours && mission?.type === 'generation' && mission.risque === id && mission.intensite === i
+  const actif = (i: Intensite) => enCours && mission?.type === 'generation' && !mission.imposes && mission.risque === id && mission.intensite === i
   return (
     <aside className="flex flex-col rounded-[12px] bg-[#FBFBFC] p-5 ring-1 ring-line">
       <div className="flex items-center gap-2">
@@ -644,7 +644,7 @@ function Trace({ c, leviers }: { c: ReturnType<typeof useCrise.getState>; levier
   const m = c.mission
   const question =
     m.type === 'generation'
-      ? `Imaginer puis analyser une crise ${m.risque}, intensité ${INTENSITES.find((x) => x.id === m.intensite)?.label.toLowerCase()}${m.cotation ? `, cotation recotée : probabilité ${NIVEAUX_P[m.cotation.p]}, impact ${NIVEAUX_I[m.cotation.i]}` : ''}.`
+      ? `Imaginer puis analyser une crise ${m.risque}, ${m.imposes ? 'aux paramètres saisis par l’équipe' : `intensité ${INTENSITES.find((x) => x.id === m.intensite)?.label.toLowerCase()}`}${m.cotation ? `, cotation recotée : probabilité ${NIVEAUX_P[m.cotation.p]}, impact ${NIVEAUX_I[m.cotation.i]}` : ''}.`
       : `Analyser une alerte réelle de ${int(m.texte.split(/\s+/).length)} mots.`
   const params = ch
     ? RISKS[ch.risk].params
@@ -897,7 +897,7 @@ export function Crise() {
       </div>
 
       {/* ---- étapes ---- */}
-      <div ref={etapesRef} className="scroll-mt-4" />
+      <div ref={etapesRef} id="cellule-resultat" className="scroll-mt-4" />
       {c.etape !== 'vide' && (
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line bg-white px-7 py-3">
           {ETAPES.map((e, k) => {
@@ -963,7 +963,11 @@ export function Crise() {
                   <div className="mb-5 rounded-[10px] border border-line bg-white px-4 py-3">
                     <div className="flex items-center justify-between gap-3">
                       <span className="eyebrow">
-                        {c.mission?.type === 'generation' ? `Crise simulée · intensité ${INTENSITES.find((x) => x.id === (c.mission as { intensite: string }).intensite)?.label.toLowerCase()}` : 'Alerte analysée'}
+                        {c.mission?.type === 'generation'
+                          ? c.mission.imposes
+                            ? 'Crise simulée · paramètres de l’équipe'
+                            : `Crise simulée · intensité ${INTENSITES.find((x) => x.id === (c.mission as { intensite: string }).intensite)?.label.toLowerCase()}`
+                          : 'Alerte analysée'}
                       </span>
                       {c.mission?.type === 'generation' && <span className="text-[11px] text-faint">fictive · {c.locale ? 'gabarit local' : 'imaginée par le modèle'}</span>}
                     </div>

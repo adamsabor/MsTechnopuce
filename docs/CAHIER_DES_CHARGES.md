@@ -378,6 +378,7 @@ python3 scripts/build_routes.py <dossier_routes> # recalcul des tracés (préreq
   - la carte se cadre sur la zone touchée ;
   - un compteur de tronçons et de tonnes exposées suit la propagation ;
   - un bouton rejoue l'animation, et un lien ouvre la grande carte.
+- **Simulateur de choc** : on saisit les paramètres (R1, R2 ou R7), puis « Envoyer ». Le moteur chiffre le choc, et la cellule de crise analyse la même crise avec ces valeurs, reprises telles quelles.
 - **IA expliquée** :
   - « Comment l’IA travaille » présente les quatre rôles : le dossier recherche, le modèle rédige et cite, le moteur chiffre, l’équipe valide. La liste des garde-fous suit.
   - « Comment cette note a été produite » retrace, pour chaque analyse, les six étapes réelles :

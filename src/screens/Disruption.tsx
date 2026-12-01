@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowUp, Check, Command, TriangleAlert } from 'lucide-react'
+import { Check, Command, Send, TriangleAlert } from 'lucide-react'
 import { B, budget } from '../engine'
 import { RISKS, cumul, impact, meilleur, missing, valid, type Impact, type ParamDef, type RiskId } from '../disruption'
 import { montant, num } from '../format'
@@ -154,7 +154,14 @@ export function Disruption() {
   const over = total > base.plafond
   const lus = new Set(choc.lus)
   const autres = B.risques.filter((x) => !['R1', 'R2', 'R7'].includes(x.id)).length
-  const appelerMatrice = useCrise((s) => s.appelerMatrice)
+  const envoyerCrise = useCrise((s) => s.envoyer)
+  const enCours = useCrise((s) => !['vide', 'fini', 'erreur'].includes(s.etape))
+  const envoyer = () => {
+    if (!ok) return
+    valider()
+    envoyerCrise(choc.risk, Object.fromEntries(Object.entries(choc.params).filter(([, v]) => v != null)) as Record<string, number>, leviers)
+    setTimeout(() => document.getElementById('cellule-resultat')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120)
+  }
 
   return (
     <div className="space-y-6">
@@ -164,22 +171,6 @@ export function Disruption() {
 
       {/* ---------- scénario + paramètres ---------- */}
       <motion.section {...enter(1)} id="choc" className="card scroll-mt-4 p-7">
-        <div className="mb-5 flex flex-wrap items-start justify-between gap-4 border-b border-line-soft pb-5">
-          <div className="max-w-[760px]">
-            <div className="eyebrow">Simulateur de choc · moteur de calcul, sans IA</div>
-            <p className="mt-1.5 text-[13px] leading-relaxed text-ink-2">
-              Rejouez un choc chiffrable (R1, R2 ou R7) : fixez son début, sa durée et son amplitude, validez, et le moteur calcule le budget avec le
-              choc, la frise des 52 semaines et le classement des plans de repli. Les paramètres se remplissent seuls depuis la cellule de crise
-              (« Valider et chiffrer le choc ») ou se saisissent ici.
-            </p>
-          </div>
-          <button
-            onClick={() => appelerMatrice(choc.risk)}
-            className="inline-flex h-9 shrink-0 items-center gap-2 rounded-[9px] bg-ink px-3.5 text-[13px] font-semibold text-white transition-colors duration-150 hover:bg-ink-2"
-          >
-            <ArrowUp size={14} /> Lancer la matrice · {choc.risk}
-          </button>
-        </div>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             {(['R1', 'R2', 'R7'] as RiskId[]).map((id) => (
@@ -238,14 +229,18 @@ export function Disruption() {
             </div>
             <div className="mt-5 flex items-center justify-between gap-4">
               <span className="text-[12.5px] text-muted">
-                {ok ? (choc.valide ? 'Paramètres validés.' : 'Tous les paramètres sont fixés.') : `${manque.length} paramètre${manque.length > 1 ? 's' : ''} à fixer.`}
+                {ok
+                  ? choc.valide
+                    ? 'Envoyé : la matrice analyse la crise, le moteur la chiffre ci-dessous.'
+                    : 'Prêt : l’IA analysera la crise avec vos valeurs, le moteur la chiffrera.'
+                  : `${manque.length} paramètre${manque.length > 1 ? 's' : ''} à fixer, puis Envoyer.`}
               </span>
               <button
-                onClick={valider}
-                disabled={!ok || choc.valide}
-                className="inline-flex h-9 items-center gap-2 rounded-[9px] bg-accent px-4 text-[13px] font-semibold text-white transition-colors duration-150 hover:bg-accent-ink disabled:cursor-default disabled:bg-track disabled:text-faint"
+                onClick={envoyer}
+                disabled={!ok || enCours}
+                className="inline-flex h-9 shrink-0 items-center gap-2 rounded-[9px] bg-accent px-4 text-[13px] font-semibold text-white transition-colors duration-150 hover:bg-accent-ink disabled:cursor-default disabled:bg-track disabled:text-faint"
               >
-                <Check size={15} /> {choc.valide ? 'Validé' : 'Valider'}
+                {choc.valide && !enCours ? <Check size={15} /> : <Send size={14} />} {enCours ? 'Analyse en cours…' : choc.valide ? 'Renvoyer' : 'Envoyer'}
               </button>
             </div>
           </div>
@@ -266,22 +261,10 @@ export function Disruption() {
             <div className="max-w-md">
               <div className="eyebrow">Résultats masqués</div>
               <p className="mt-3 text-[15px] leading-relaxed text-ink-2">
-                L’impact s’affiche une fois les paramètres fixés et validés. Le dossier ne donne pas l’amplitude des chocs : c’est à l’équipe
+                L’impact s’affiche une fois les paramètres fixés et envoyés. Le dossier ne donne pas l’amplitude des chocs : c’est à l’équipe
                 de la fixer.
               </p>
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-                <button
-                  onClick={() => appelerMatrice(choc.risk)}
-                  className="inline-flex h-9 items-center gap-2 rounded-[9px] bg-ink px-3.5 text-[13px] font-semibold text-white transition-colors duration-150 hover:bg-ink-2"
-                >
-                  <ArrowUp size={14} /> Générer une crise {choc.risk} dans la matrice
-                </button>
-                <span className="text-[12px] text-faint">ou saisissez les paramètres ci-dessus</span>
-              </div>
-              <p className="mt-3 text-[12px] text-muted">
-                Exemple de saisie libre : <span className="text-ink-2">« Durban congestionné 6 semaines à partir de S10, retard 12 jours »</span> dans la
-                barre de commande (⌘K).
-              </p>
+              <p className="mt-3 text-[13px] text-muted">Remplissez les paramètres ci-dessus puis <span className="font-semibold text-ink-2">Envoyer</span> : la matrice analyse la crise avec l’IA et le moteur la chiffre ici.</p>
             </div>
           </motion.section>
         ) : (

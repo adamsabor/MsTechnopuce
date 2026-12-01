@@ -32,7 +32,9 @@ export interface Cotation {
 export const NIVEAUX_P = ['faible', 'moyenne', 'élevée']
 export const NIVEAUX_I = ['faible', 'moyen', 'élevé']
 
-export type Mission = { type: 'alerte'; texte: string } | { type: 'generation'; risque: string; intensite: Intensite; cotation?: Cotation }
+export type Mission =
+  | { type: 'alerte'; texte: string }
+  | { type: 'generation'; risque: string; intensite: Intensite; cotation?: Cotation; /** Paramètres saisis par l'équipe, repris tels quels. */ imposes?: Record<string, number> }
 
 export interface Resultat {
   /** Crise décrite : résumé de l'alerte, ou dépêche fictive imaginée par le modèle. */
@@ -169,7 +171,7 @@ ${m.texte.trim().slice(0, 6000)}
   const i = INTENSITES.find((x) => x.id === m.intensite)!
   const choc = m.risque in RISKS ? RISKS[m.risque as RiskId] : null
   return `MISSION : CRISE SIMULÉE
-Imagine une crise réaliste pour le risque ${r.id} du registre, « ${r.titre} » (flux : ${r.flux}), d'intensité ${i.label.toLowerCase()} : ${i.guide}.${
+Imagine une crise réaliste pour le risque ${r.id} du registre, « ${r.titre} » (flux : ${r.flux}), ${m.imposes ? 'aux paramètres fixés par l’équipe (ci-dessous)' : `d'intensité ${i.label.toLowerCase()} : ${i.guide}`}.${
     m.cotation
       ? `
 L'équipe a recoté ce risque : probabilité ${NIVEAUX_P[m.cotation.p]}, impact ${NIVEAUX_I[m.cotation.i]} (dossier : probabilité ${r.probabilite.toLowerCase()}, impact ${r.impact.toLowerCase()}). Tiens compte de cette nouvelle cotation pour la gravité et le ton, et mentionne-la dans l'analyse.`
@@ -178,7 +180,9 @@ L'équipe a recoté ce risque : probabilité ${NIVEAUX_P[m.cotation.p]}, impact 
 1. Dans « scenario », rédige la dépêche fictive de cette crise en 2 à 3 phrases : date, lieu précis du réseau Technopuce, cause, durée annoncée, ampleur. Elle doit être plausible au regard des extraits.
 2. Analyse ensuite cette crise comme une alerte réelle, avec risque = ${r.id}. Si des extraits « Historique » sont fournis, appuie-toi sur ces précédents réels et cite-les.
 ${
-  choc
+  choc && m.imposes
+    ? `3. Les paramètres sont FIXÉS par l'équipe : ${choc.params.map((p) => `${p.id} = ${m.imposes![p.id]} ${p.id === 'debut' ? '(semaine)' : p.unit}`).join(', ')}. Reprends-les exactement dans « parametres », écris-les dans le scénario, et cite dans « extraits » la phrase du scénario qui porte chacun. Juge leur gravité au regard des précédents historiques fournis.`
+    : choc
     ? `3. Les amplitudes (${choc.params.map((p) => `${p.id} de ${p.min} à ${p.max} ${p.unit}`).join(', ')}) sont des hypothèses de la crise simulée : calibre-les sur les précédents historiques fournis quand il y en a (modérée : proche de la médiane observée ; forte : haut de la fourchette ; extrême : au niveau du maximum observé ou légèrement au-delà), dans les bornes du choc, écris-les dans le scénario, et cite dans « extraits » la phrase du scénario qui porte chacune. Début entre la semaine courante + 1 et + 6.`
     : '3. Ce risque n’est pas rejouable : laisse tous les paramètres à null.'
 }`

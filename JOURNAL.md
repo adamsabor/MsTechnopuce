@@ -374,3 +374,13 @@ Suggestion du professeur : alimenter l'IA par des données historiques (CSV) pou
 - Le bloc du bas porte désormais un titre et une phrase : « Simulateur de choc · moteur de calcul, sans IA ». Elle explique que l'on fixe début, durée et amplitude, que l'on valide, et que le moteur calcule le budget, la frise sur 52 semaines et les plans de repli. Les paramètres viennent de la cellule de crise ou d'une saisie.
 - Bouton « Lancer la matrice · R# », ajouté aussi dans « Résultats masqués » : il remonte à la matrice, sélectionne le même risque et l'entoure brièvement.
 - Le risque choisi dans la matrice est partagé dans `useCrise` (`choisi`, `appelerMatrice`).
+
+## Itération 14 · Simulateur de choc : « Envoyer » vers la matrice
+
+- Retiré à la demande de l'équipe : le paragraphe d'explication et le bouton « Lancer la matrice ».
+- Nouveau parcours : on saisit les paramètres du choc, puis « Envoyer ». Ce bouton :
+  - valide le choc pour le moteur (budget, frise sur 52 semaines, plans de repli) ;
+  - lance la cellule de crise sur ce risque avec ces valeurs (`useCrise.envoyer`, mission `generation` avec `imposes`) ;
+  - fait défiler jusqu'à la note.
+- Le modèle reçoit la consigne de reprendre les valeurs telles quelles ; le code les réimpose de toute façon, y compris en mode hors ligne. La note s'affiche « Crise simulée · paramètres de l'équipe ».
+- Essai réel (R1, S50, 4 semaines, 18 jours) : valeurs reprises à l'identique, 14/14 chiffres retrouvés, 6,9 s.

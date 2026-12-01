@@ -58,6 +58,8 @@ interface Crise {
   lancer: (l: Leviers) => Promise<void>
   /** Imagine puis analyse une crise pour un risque du registre. */
   generer: (risque: string, intensite: Intensite, l: Leviers) => Promise<void>
+  /** Envoie à la cellule de crise un choc dont l'équipe a saisi les paramètres. */
+  envoyer: (risque: string, params: Record<string, number>, l: Leviers) => Promise<void>
   annuler: () => void
   effacer: () => void
   setSurCarte: (v: boolean) => void
@@ -136,6 +138,8 @@ export const useCrise = create<Crise>((set, get) => {
       }
       if (signal.aborted) return
       if (mission.type === 'generation') res = { ...res, risque: mission.risque as Resultat['risque'] }
+      // Paramètres saisis par l'équipe : ils priment sur ce que le modèle a écrit.
+      if (mission.type === 'generation' && mission.imposes) res = { ...res, parametres: { ...res.parametres, ...mission.imposes } }
 
       set({ resultat: res, locale, partiel: res.analyse, scenario: res.scenario, etape: 'chiffrage', propagation: propager(res.points_touches) })
       await pause(300)
@@ -157,7 +161,8 @@ export const useCrise = create<Crise>((set, get) => {
       if (signal.aborted) return
       // Repli : l'analyse locale reste disponible si le modèle échoue.
       const src = get().sources.length ? get().sources : sources(requete(mission), l)
-      const res = analyseLocale(mission, src)
+      let res = analyseLocale(mission, src)
+      if (mission.type === 'generation') res = { ...res, risque: mission.risque as Resultat['risque'], ...(mission.imposes ? { parametres: { ...res.parametres, ...mission.imposes } } : {}) }
       set({
         sources: src,
         resultat: res,
@@ -192,6 +197,7 @@ export const useCrise = create<Crise>((set, get) => {
       if (texte.length >= 12) await executer({ type: 'alerte', texte }, l)
     },
     generer: (risque, intensite, l) => executer({ type: 'generation', risque, intensite, cotation: get().cotations[risque] }, l),
+    envoyer: (risque, imposes, l) => executer({ type: 'generation', risque, intensite: 'forte', cotation: get().cotations[risque], imposes }, l),
     cotations: lireCotations(),
     recoter: (id, c) => {
       const cotations = { ...get().cotations }

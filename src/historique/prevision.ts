@@ -43,7 +43,7 @@ const SCHEMA_PREVISION = {
   additionalProperties: false,
   required: ['synthese', 'previsions'],
   properties: {
-    synthese: { type: 'string', description: '3 à 4 phrases, citations [H#] et [S#].' },
+    synthese: { type: 'string', description: '2 ou 3 phrases simples, sans jargon, citations [H#] et [S#].' },
     previsions: {
       type: 'array',
       items: {
@@ -101,7 +101,9 @@ export function contexte(evs: Evenement[], l: Leviers) {
 const SYSTEME = `Tu es l'analyste prospectif de la supply chain de Technopuce (cartes à puce produites à Shanghai, livrées en Afrique par Durban et Pointe-Noire, en Inde par Nhava Sheva). Tu prévois les perturbations des 12 prochains mois.
 
 Règles :
-- Français, ton factuel, sans emoji.
+- Français, ton factuel, sans emoji. Tu écris pour un directeur logistique, pas pour un statisticien : phrases courtes et simples, sans jargon (ni « base », ni « Poisson », ni « fréquence »). Dis ce qui s'est passé, ce qui change cette année et pourquoi.
+- synthese : 2 ou 3 phrases qui disent quels risques surveiller en priorité et quand.
+- justification : 1 ou 2 phrases simples, par exemple « Durban a connu 5 crises depuis 2021 et le terminal est de nouveau congestionné en novembre 2026 [H09][S2] : nous relevons le risque. »
 - Pour chaque groupe, pars de la probabilité de base calculée sur l'historique. Tu peux l'ajuster avec la saisonnalité, le change et le dossier, mais justifie tout écart de plus de 15 points.
 - Appuie chaque affirmation sur l'historique [H01]… ou sur les extraits du dossier [S1]… N'invente aucun événement passé ni aucune source.
 - N'écris aucun chiffre absent du contexte, sauf les probabilités que tu prévois.

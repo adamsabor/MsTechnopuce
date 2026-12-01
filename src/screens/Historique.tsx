@@ -27,6 +27,7 @@ import {
   statistiques,
   type Devise,
   type Evenement,
+  type StatGroupe,
 } from '../historique/donnees'
 import { evenements, usePrevision, type PrevisionGroupe } from '../historique/prevision'
 
@@ -41,8 +42,23 @@ const enter = (i: number) => ({
 const MOIS_FR = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
 const moisCourt = (m: string) => `${MOIS_FR[Number(m.slice(5, 7)) - 1]} ${m.slice(2, 4)}`
 const dateFr = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
-const INTENSITE = { moderee: 'Modérée', forte: 'Forte', extreme: 'Extrême' }
 const NIVEAU_FOND = ['#F1F3F6', '#F6E3DF', '#ECB8AE', '#B42318']
+
+/** Noms courts des événements sourcés, lisibles sur la frise (repli : début du titre). */
+const NOM_EV: Record<string, string> = {
+  H01: 'Wuhan confiné',
+  H02: 'Ever Given',
+  H03: 'Émeutes',
+  H04: 'Cyberattaque Transnet',
+  H05: 'Shanghai confiné',
+  H06: 'Crue KZN',
+  H07: 'Grève',
+  H08: 'Licences Inde',
+  H09: 'Congestion Durban',
+  H10: 'Mer Rouge',
+  H11: 'Frontière Mozambique',
+}
+export const nomEv = (e: Evenement) => NOM_EV[e.id] ?? (e.titre.split(/[:(]/)[0].trim().slice(0, 22) || e.id)
 
 // ---------------------------------------------------------------------------
 // Frise : passé réel et 12 mois de prévision sur le même axe
@@ -54,7 +70,7 @@ function Frise({ evs, profils, choisi, onChoisir }: { evs: Evenement[]; profils:
   const t0 = Date.UTC(2020, 0, 1)
   const finPrev = Date.UTC(Number(mois[11].slice(0, 4)), Number(mois[11].slice(5)), 1)
   const W = 1180
-  const G = 150
+  const G = 118
   const LANE = 34
   const TOP = 26
   const H = TOP + GROUPES.length * LANE + 8
@@ -93,10 +109,7 @@ function Frise({ evs, profils, choisi, onChoisir }: { evs: Evenement[]; profils:
             <g key={g.id}>
               <line x1={G} x2={W - 8} y1={y + LANE / 2} y2={y + LANE / 2} stroke="#EEF0F3" />
               <text x={0} y={y + LANE / 2 + 4} fontSize="11.5" fill="#0F1B2D" fontFamily="Inter" fontWeight="600">
-                {g.registre ? g.id : '—'}
-              </text>
-              <text x={34} y={y + LANE / 2 + 4} fontSize="11" fill="#6B7685" fontFamily="Inter">
-                {g.titre.length > 20 ? g.titre.slice(0, 19) + '…' : g.titre}
+                {g.court}
               </text>
               {profil?.map((v, m) => {
                 const a = Date.UTC(Number(mois[m].slice(0, 4)), Number(mois[m].slice(5)) - 1, 1)
@@ -128,8 +141,9 @@ function Frise({ evs, profils, choisi, onChoisir }: { evs: Evenement[]; profils:
                   const on = choisi === e.id
                   // Étiquette masquée si elle chevauche la précédente (le survol la montre).
                   const lx = a + Math.max(7, b - a) + 4
+                  const nom = nomEv(e)
                   const label = lx > finLabel + 4
-                  if (label) finLabel = lx + 26
+                  if (label) finLabel = lx + nom.length * 5.6
                   return (
                     <g
                       key={e.id}
@@ -151,8 +165,8 @@ function Frise({ evs, profils, choisi, onChoisir }: { evs: Evenement[]; profils:
                         strokeDasharray={e.fin ? undefined : '3 2'}
                       />
                       {label && (
-                        <text x={lx} y={y + LANE / 2 + 4} fontSize="10.5" fill="#3A4759" fontFamily="Inter" fontWeight="600">
-                          {e.id}
+                        <text x={Math.min(lx, W - 8 - nom.length * 5.6)} y={y + LANE / 2 + 4} fontSize="10.5" fill="#3A4759" fontFamily="Inter" fontWeight="600">
+                          {nom}
                         </text>
                       )}
                     </g>
@@ -168,9 +182,7 @@ function Frise({ evs, profils, choisi, onChoisir }: { evs: Evenement[]; profils:
           className="pointer-events-none absolute z-10 w-[280px] rounded-[10px] border border-line bg-white px-3 py-2 text-[12px] shadow-[0_8px_24px_-12px_rgba(15,27,45,.35)]"
           style={{ left: Math.min(survol.x + 12, 860), top: survol.y + 14 }}
         >
-          <div className="font-semibold text-ink">
-            {survol.e.id} · {survol.e.titre}
-          </div>
+          <div className="font-semibold text-ink">{survol.e.titre}</div>
           <div className="mt-0.5 text-muted">
             {dateFr(survol.e.debut)} → {survol.e.fin ? dateFr(survol.e.fin) : 'fin non vérifiée'}
             {survol.e.duree != null ? ` · ${survol.e.duree} j` : ''}
@@ -186,6 +198,8 @@ function Frise({ evs, profils, choisi, onChoisir }: { evs: Evenement[]; profils:
 // ---------------------------------------------------------------------------
 // Change BCE
 // ---------------------------------------------------------------------------
+
+const DEVISE: Record<Devise, string> = { inr: 'à la roupie', zar: 'au rand', cny: 'au yuan', usd: 'au dollar' }
 
 function Change() {
   const [d, setD] = useState<Devise>('inr')
@@ -235,9 +249,17 @@ function Change() {
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
-        <div>
-          <div className="eyebrow">Change de l’euro</div>
-          <p className="mt-1 text-[12px] text-muted">Moyennes mensuelles BCE, {CHANGE[0].mois} → {CHANGE[CHANGE.length - 1].mois}</p>
+        <div className="max-w-[760px]">
+          <div className="eyebrow">Le change de l’euro (risque R7)</div>
+          <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink-2">
+            Depuis {CHANGE[0].mois.slice(0, 4)}, l’euro n’a perdu plus de 5 % face {DEVISE[d]} en trois mois que{' '}
+            <span className="font-semibold text-ink">
+              {st.baissesFortes} fois sur {st.fenetres}
+            </span>{' '}
+            périodes ; la pire baisse a été de <span className="font-semibold text-alert">−{num(st.baisses3m.max, 1)} %</span> (fin {moisCourt(st.baisses3m.mois)}).{' '}
+            {st.baissesFortes / st.fenetres < 0.05 ? 'Une forte baisse reste rare : c’est le signal à surveiller pour les prix du 3PL en roupies.' : 'Les fortes baisses ne sont pas rares : à surveiller de près.'}
+          </p>
+          <p className="mt-1 text-[11.5px] text-faint">Moyennes mensuelles de la BCE, {CHANGE[0].mois} → {CHANGE[CHANGE.length - 1].mois}</p>
         </div>
         <Segmented
           layoutId="devise-pill"
@@ -314,60 +336,116 @@ function Cite({ t, douteux, onH }: { t: string; douteux: Set<string>; onH: (id: 
 }
 
 // ---------------------------------------------------------------------------
-// Carte de prévision d'un groupe
+// Verdict d'un risque : la conclusion en langage simple
 // ---------------------------------------------------------------------------
 
-function CartePrevision({ p, base, douteux, onH }: { p: PrevisionGroupe; base: number; douteux: Set<string>; onH: (id: string) => void }) {
-  const g = GROUPES.find((x) => x.id === p.groupe)!
-  const ecart = p.probabilite - base
-  const mois = douzeMois()
+/** Probabilité sur 12 mois → mot simple. */
+const verdict = (p: number, n: number) =>
+  n === 0 && p <= 0
+    ? { mot: 'Pas de précédent', ton: 'text-faint', fond: 'bg-line-soft' }
+    : p >= 0.5
+      ? { mot: 'Probable', ton: 'text-alert', fond: 'bg-alert' }
+      : p >= 0.2
+        ? { mot: 'Possible', ton: 'text-[#9A5B00]', fond: 'bg-[#D98E04]' }
+        : { mot: 'Peu probable', ton: 'text-accent-ink', fond: 'bg-accent' }
+
+/** « environ 5 chances sur 10 », « environ 1 chance sur 8 ». */
+const chances = (p: number) => (p <= 0 ? 'aucune chance estimable' : p >= 0.45 ? `environ ${Math.round(p * 10)} chances sur 10` : `environ 1 chance sur ${Math.round(1 / p)}`)
+const fois = (n: number) => (n === 0 ? 'jamais' : n === 1 ? 'une fois' : `${n} fois`)
+const moisAn = (d: string) => `${MOIS_FR[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`
+
+function CarteVerdict({
+  g,
+  ia,
+  douteux,
+  onEv,
+  i,
+}: {
+  g: StatGroupe
+  ia: PrevisionGroupe | null
+  douteux: Set<string>
+  onEv: (id: string) => void
+  i: number
+}) {
+  const def = GROUPES.find((x) => x.id === g.id)!
+  const p = ia ? ia.probabilite : g.p12
+  const v = verdict(p, g.n)
+  const reg = B.risques.find((x) => x.id === g.id)
+  const ecart = ia ? ia.probabilite - g.p12 : 0
   return (
-    <div className="card flex flex-col p-5">
+    <motion.article {...enter(i)} className="card flex flex-col p-5">
       <div className="flex items-center gap-2">
-        <span className="rounded-[6px] bg-ink px-1.5 py-[2px] text-[10.5px] font-semibold text-white">{g.registre ? g.id : 'Hors registre'}</span>
-        <span className="truncate text-[12.5px] font-semibold text-ink">{g.titre}</span>
+        <span className="rounded-[6px] bg-ink px-1.5 py-[2px] text-[10.5px] font-semibold text-white">{def.registre ? g.id : 'Hors registre'}</span>
+        <span className="truncate text-[12.5px] font-semibold text-ink">{def.titre}</span>
       </div>
-      <div className="mt-3 flex items-end gap-2">
-        <span className={`font-display text-[34px] font-semibold leading-none tracking-[-0.03em] tnum ${p.probabilite >= 0.5 ? 'text-alert' : 'text-ink'}`}>{pct(p.probabilite)}</span>
-        <span className="mb-1 inline-flex items-center gap-0.5 text-[11.5px] text-muted tnum">
-          {Math.abs(ecart) < 0.02 ? <Minus size={12} /> : ecart > 0 ? <ArrowUpRight size={12} className="text-alert" /> : <ArrowDownRight size={12} className="text-accent" />}
-          base {pct(base)}
-        </span>
+
+      <div className="mt-4 flex items-center gap-2.5">
+        <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${v.fond}`} />
+        <span className={`font-display text-[26px] font-semibold leading-none tracking-[-0.02em] ${v.ton}`}>{v.mot}</span>
+        {(g.n > 0 || ia) && <span className="ml-auto text-[13px] font-semibold text-ink-2 tnum">{pct(p)}</span>}
       </div>
-      <div className="mt-0.5 text-[11px] text-faint">probabilité d’au moins un épisode sur 12 mois</div>
-      <div className="mt-3 flex gap-[3px]" aria-label="Vigilance mois par mois">
-        {p.profil.map((v, k) => (
-          <div key={k} title={`${moisCourt(mois[k])} : ${['faible', 'modérée', 'élevée', 'critique'][v]}`} className="h-[18px] flex-1 rounded-[3px]" style={{ background: NIVEAU_FOND[v] }} />
-        ))}
-      </div>
-      <div className="mt-1 flex justify-between text-[10px] text-faint">
-        <span>{moisCourt(mois[0])}</span>
-        <span>{moisCourt(mois[11])}</span>
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11.5px]">
-        <span className="rounded-[6px] bg-line-soft px-1.5 py-[2px] text-ink-2">Intensité {INTENSITE[p.intensite].toLowerCase()}</span>
-        {p.mois_critiques.map((m) => (
-          <span key={m} className="rounded-[6px] bg-alert-soft px-1.5 py-[2px] font-medium text-alert">
-            {moisCourt(m)}
+      <p className="mt-2 text-[13px] leading-relaxed text-ink-2">
+        {g.n === 0 ? (
+          ia ? (
+            <>Aucune crise de ce type depuis 2020 : l’estimation vient de l’IA (saison, change, dossier), pas du passé.</>
+          ) : (
+            <>Aucune crise de ce type depuis 2020 : le passé ne permet pas de conclure. Ajoutez vos données si l’équipe en a.</>
+          )
+        ) : (
+          <>
+            Arrivé <span className="font-semibold text-ink">{fois(g.n)}</span> depuis 2020, soit <span className="font-semibold text-ink">{chances(p)}</span> que cela se reproduise
+            dans les 12 prochains mois.
+          </>
+        )}
+      </p>
+
+      {g.dernier && (
+        <button onClick={() => onEv(g.dernier!.id)} className="mt-3 flex items-baseline gap-1.5 text-left text-[12px] text-muted hover:text-ink">
+          <span className="shrink-0">Dernière fois :</span>
+          <span className="font-medium text-ink-2 underline decoration-line underline-offset-2">
+            {nomEv(g.dernier)}, {moisAn(g.dernier.debut)}
+            {g.dernier.duree != null ? `, ${g.dernier.duree} jours` : ''}
           </span>
-        ))}
-      </div>
-      {p.justification && (
-        <p className="mt-3 text-[12.5px] leading-relaxed text-ink-2">
-          <Cite t={p.justification} douteux={douteux} onH={onH} />
-        </p>
+        </button>
       )}
-      {p.signaux.length > 0 && (
-        <ul className="mt-auto space-y-0.5 pt-3 text-[11.5px] text-muted">
-          {p.signaux.map((s) => (
-            <li key={s} className="flex gap-1.5">
-              <span className="mt-[6px] h-1 w-1 shrink-0 rounded-full bg-faint" />
-              {s}
-            </li>
-          ))}
-        </ul>
+
+      {ia && (
+        <div className="mt-4 rounded-[10px] bg-[#FBFBFC] p-3 ring-1 ring-line">
+          <div className="flex items-center gap-1.5 text-[11.5px]">
+            <span className="whitespace-nowrap font-semibold text-ink">Avis de l’IA</span>
+            <OriginBadge o="LLM" />
+            <span
+              title={`Le passé seul donnait ${pct(g.p12)}`}
+              className={`ml-auto inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap font-medium tnum ${Math.abs(ecart) < 0.02 ? 'text-muted' : ecart > 0 ? 'text-alert' : 'text-accent-ink'}`}
+            >
+              {Math.abs(ecart) < 0.02 ? <Minus size={12} /> : ecart > 0 ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
+              {Math.abs(ecart) < 0.02 ? 'confirme' : ecart > 0 ? `relève (passé ${pct(g.p12)})` : `abaisse (passé ${pct(g.p12)})`}
+            </span>
+          </div>
+          {ia.justification && (
+            <p className="mt-1.5 line-clamp-4 text-[12px] leading-relaxed text-ink-2">
+              <Cite t={ia.justification} douteux={douteux} onH={onEv} />
+            </p>
+          )}
+          {ia.mois_critiques.length > 0 && (
+            <div className="mt-2 flex flex-wrap items-center gap-1 text-[11px]">
+              <span className="text-muted">Mois à surveiller :</span>
+              {ia.mois_critiques.map((m) => (
+                <span key={m} className="rounded-[5px] bg-alert-soft px-1.5 py-[1px] font-medium text-alert">
+                  {moisCourt(m)}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
       )}
-    </div>
+
+      {reg && (
+        <div className="mt-auto pt-3 text-[11px] text-faint">
+          Dans la matrice du dossier : probabilité {reg.probabilite.toLowerCase()}, impact {reg.impact.toLowerCase()}
+        </div>
+      )}
+    </motion.article>
   )
 }
 
@@ -424,89 +502,135 @@ export function Historique() {
     setApplique({ changes, total })
   }
 
+  const parGroupe = (id: string) => r?.previsions.find((x) => x.groupe === id) ?? null
+  const tries = [...st.groupes].sort((a, b) => (parGroupe(b.id)?.probabilite ?? b.p12) - (parGroupe(a.id)?.probabilite ?? a.p12))
+  const voirEv = (id: string) => {
+    setChoisi(id)
+    setTimeout(() => document.getElementById('frise')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60)
+  }
+  const exemple = st.groupes.find((g) => g.id === 'R1')!
+  const etapeGuide = applique ? 3 : r ? 2 : 1
+
   return (
     <div className="space-y-6">
-      {/* ---------- en-tête ---------- */}
-      <motion.section {...enter(0)} className="card p-7">
-        <div className="flex flex-wrap items-start justify-between gap-6">
-          <div className="max-w-[640px]">
-            <div className="eyebrow">Historique et prévisions</div>
-            <h2 className="mt-1 font-display text-[24px] font-semibold tracking-[-0.02em] text-ink">Ce que le passé dit des 12 prochains mois</h2>
-            <p className="mt-2 text-[13px] leading-relaxed text-muted">
-              Des perturbations réelles, sourcées, sur le réseau de Technopuce. Le simulateur en tire des fréquences ; le modèle les projette sur les 12 prochains mois, avec la
-              saisonnalité, le change BCE et le dossier.
-            </p>
-          </div>
-          <div className="flex flex-col items-end gap-2">
-            <button
-              onClick={() => (setApplique(null), pv.prevoir(leviers))}
-              disabled={enCours}
-              className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-accent px-5 text-[14px] font-semibold text-white transition-colors hover:bg-accent-ink disabled:bg-accent/70"
-            >
-              {enCours ? <Loader2 size={16} className="animate-spin" /> : null}
-              {enCours ? (pv.etape === 'calcul' ? 'Calcul des fréquences…' : pv.etape === 'modele' ? 'Le modèle prévoit…' : 'Contrôle des chiffres…') : r ? 'Relancer la prévision' : 'Prévoir les 12 prochains mois'}
-            </button>
-            {pv.etape === 'fini' && (
-              <span className="text-[11px] text-faint tnum">
-                {pv.locale ? 'Prévision de base, sans modèle' : `Modèle ${pv.modele?.split('/').pop()?.replace(':free', '')}`} · {num(pv.duree / 1000, 1)} s
-                {pv.chiffres.length ? ` · ${pv.chiffres.filter((c) => c.ok).length}/${pv.chiffres.length} chiffres retrouvés` : ''}
-              </span>
-            )}
-          </div>
+      {/* ---------- guide en trois étapes ---------- */}
+      <motion.section {...enter(0)} className="card overflow-hidden">
+        <div className="px-7 pb-5 pt-6">
+          <div className="eyebrow">Historique</div>
+          <h2 className="mt-1 font-display text-[24px] font-semibold tracking-[-0.02em] text-ink">Ces crises peuvent-elles nous arriver cette année ?</h2>
+          <p className="mt-2 max-w-[760px] text-[13.5px] leading-relaxed text-muted">
+            On part de crises réelles survenues depuis 2020 sur nos routes, chacune avec sa source. On en déduit, pour chaque risque, la chance qu’il se reproduise dans les 12
+            prochains mois. L’IA peut ensuite affiner ce verdict avec la saison, le change et le dossier.
+          </p>
         </div>
-        <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line-soft pt-4 text-[12.5px]">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="font-semibold text-ink tnum">{EVENEMENTS_SOURCES.length}</span> événements réels sourcés <OriginBadge o="HIST" />
-          </span>
-          <span>
-            <span className="font-semibold text-ink tnum">{CHANGE.length}</span> mois de change BCE
-          </span>
-          <span>
-            <span className="font-semibold text-ink tnum">{SAISONS.length}</span> repères saisonniers
-          </span>
-          {pv.imports.length > 0 && (
-            <span className="inline-flex items-center gap-1.5">
-              <span className="font-semibold text-ink tnum">{pv.imports.length}</span> lignes importées par l’équipe
-              <button onClick={() => (ecrireImport([]), pv.setImports([]), setMsg('Import retiré.'))} className="text-accent hover:underline">
-                retirer
-              </button>
-            </span>
-          )}
-          <span className="ml-auto flex items-center gap-3">
-            <a href={modeleCsv} download="modele_historique.csv" className="text-[12px] text-muted hover:text-ink">
-              Modèle CSV
-            </a>
-            <button
-              onClick={() => fichier.current?.click()}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => (e.preventDefault(), e.dataTransfer.files[0] && importer(e.dataTransfer.files[0]))}
-              className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-dashed border-faint px-3 text-[12px] font-medium text-ink-2 hover:border-accent hover:text-accent-ink"
-            >
-              <FileUp size={13} /> Importer vos données (CSV)
-            </button>
-            <input ref={fichier} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => e.target.files?.[0] && importer(e.target.files[0])} />
-          </span>
-        </div>
-        {msg && (
-          <div className="mt-3 flex items-center justify-between rounded-[9px] bg-accent-soft px-3 py-2 text-[12px] text-accent-ink">
-            {msg}
-            <button onClick={() => setMsg(null)} aria-label="Fermer">
-              <X size={13} />
-            </button>
-          </div>
-        )}
+        <ol className="grid border-t border-line md:grid-cols-3">
+          {[
+            {
+              n: 1,
+              t: 'Le passé',
+              d: `${EVENEMENTS_SOURCES.length} crises réelles sourcées${pv.imports.length ? ` et ${pv.imports.length} ajoutées par l’équipe` : ''}, comptées par le simulateur.`,
+              action: null,
+            },
+            {
+              n: 2,
+              t: 'L’avis de l’IA',
+              d: r ? `Fait en ${num(pv.duree / 1000, 1)} s${pv.chiffres.length ? `, ${pv.chiffres.filter((c) => c.ok).length}/${pv.chiffres.length} chiffres vérifiés` : ''}.` : 'Elle ajuste chaque verdict et dit quels mois surveiller.',
+              action: (
+                <button
+                  onClick={() => (setApplique(null), pv.prevoir(leviers))}
+                  disabled={enCours}
+                  className="mt-3 inline-flex h-9 items-center gap-2 rounded-[9px] bg-accent px-4 text-[13px] font-semibold text-white transition-colors hover:bg-accent-ink disabled:bg-accent/70"
+                >
+                  {enCours ? <Loader2 size={14} className="animate-spin" /> : null}
+                  {enCours ? (pv.etape === 'calcul' ? 'Comptage…' : pv.etape === 'modele' ? 'L’IA réfléchit…' : 'Vérification…') : r ? 'Redemander' : 'Demander l’avis de l’IA'}
+                </button>
+              ),
+            },
+            {
+              n: 3,
+              t: 'Reporter dans la matrice',
+              d: applique
+                ? applique.changes.length
+                  ? `${applique.changes.join(', ')} recoté${applique.changes.length > 1 ? 's' : ''} dans la matrice de la salle de crise.`
+                  : 'L’IA confirme les probabilités du dossier : rien à changer.'
+                : 'Met à jour la probabilité des risques dans la salle de crise. Le dossier n’est jamais modifié.',
+              action: applique ? (
+                <button onClick={() => setTab('disruption')} className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-[9px] border border-line px-3.5 text-[13px] font-semibold text-ink-2 hover:border-faint hover:text-ink">
+                  Ouvrir la salle de crise <ArrowRight size={13} />
+                </button>
+              ) : (
+                <button
+                  onClick={appliquer}
+                  disabled={!r}
+                  className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-[9px] bg-ink px-3.5 text-[13px] font-semibold text-white transition-colors hover:bg-ink-2 disabled:bg-track disabled:text-faint"
+                >
+                  <Check size={14} /> Reporter
+                </button>
+              ),
+            },
+          ].map((x) => {
+            const fait = etapeGuide > x.n || (x.n === 1 && true)
+            const actif = etapeGuide === x.n
+            return (
+              <li key={x.n} className={`border-line px-7 py-5 md:border-r md:last:border-r-0 ${actif ? 'bg-accent-soft/40' : ''}`}>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`grid h-6 w-6 place-items-center rounded-full text-[11.5px] font-semibold ${fait && !actif ? 'bg-accent text-white' : actif ? 'bg-ink text-white' : 'bg-line-soft text-faint'}`}
+                  >
+                    {fait && !actif ? <Check size={12} /> : x.n}
+                  </span>
+                  <span className="text-[14px] font-semibold text-ink">{x.t}</span>
+                </div>
+                <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">{x.d}</p>
+                {x.action}
+              </li>
+            )
+          })}
+        </ol>
+        {pv.erreur && <p className="border-t border-line px-7 py-2.5 text-[12px] text-[#8A5A00]">IA indisponible ({pv.erreur}) : les verdicts restent ceux du passé.</p>}
       </motion.section>
 
+      {/* ---------- verdicts ---------- */}
+      <section>
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3 px-1">
+          <h3 className="eyebrow">Le verdict, risque par risque</h3>
+          <span className="flex items-center gap-3 text-[11.5px] text-muted">
+            {[
+              ['bg-alert', 'Probable', 'plus d’une chance sur deux'],
+              ['bg-[#D98E04]', 'Possible', 'de 1 sur 5 à 1 sur 2'],
+              ['bg-accent', 'Peu probable', 'moins de 1 sur 5'],
+            ].map(([c, m, d]) => (
+              <span key={m} className="inline-flex items-center gap-1.5" title={d}>
+                <span className={`h-2 w-2 rounded-full ${c}`} /> {m}
+              </span>
+            ))}
+          </span>
+        </div>
+        {r && (pv.partiel || r.synthese) && (
+          <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="card mb-4 flex gap-3 p-5">
+            <span className="mt-0.5 shrink-0">
+              <OriginBadge o={pv.locale ? 'SIM' : 'LLM'} />
+            </span>
+            <p className="text-[13.5px] leading-[1.7] text-ink-2">
+              <span className="font-semibold text-ink">En résumé · </span>
+              <Cite t={pv.partiel || r.synthese} douteux={douteux} onH={voirEv} />
+            </p>
+          </motion.div>
+        )}
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          {tries.map((g, k) => (
+            <CarteVerdict key={g.id} g={g} ia={parGroupe(g.id)} douteux={douteux} onEv={voirEv} i={k} />
+          ))}
+        </div>
+      </section>
+
       {/* ---------- frise ---------- */}
-      <motion.section {...enter(1)} className="card p-7">
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
-          <h3 className="eyebrow">Perturbations depuis 2020{r ? ' et vigilance prévue' : ''}</h3>
+      <motion.section {...enter(2)} id="frise" className="card scroll-mt-24 p-7">
+        <div className="mb-1 flex flex-wrap items-baseline justify-between gap-3">
+          <h3 className="eyebrow">Les crises réelles depuis 2020{r ? ', et les mois à surveiller' : ''}</h3>
           <div className="flex flex-wrap items-center gap-4 text-[11px] text-muted">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-5 rounded-[3px] bg-ink/80" /> événement réel
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-5 rounded-[3px] border border-dashed border-ink/60 bg-ink/40" /> fin non vérifiée
+              <span className="h-2.5 w-5 rounded-[3px] bg-ink/80" /> crise réelle (durée)
             </span>
             <span className="inline-flex items-center gap-1.5">
               <svg width="8" height="12" aria-hidden>
@@ -516,7 +640,7 @@ export function Historique() {
             </span>
             {r && (
               <span className="inline-flex items-center gap-1">
-                vigilance
+                vigilance prévue
                 {NIVEAU_FOND.map((c, k) => (
                   <span key={k} className="h-2.5 w-3.5 rounded-[2px]" style={{ background: c }} />
                 ))}
@@ -524,157 +648,159 @@ export function Historique() {
             )}
           </div>
         </div>
+        <p className="mb-3 text-[12px] text-muted">Cliquez sur une crise pour voir ce qui s’est passé et ce qu’elle nous apprend.</p>
         <Frise evs={evs} profils={profils} choisi={choisi} onChoisir={setChoisi} />
         <AnimatePresence>
           {detail && (
-            <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className="mt-3 flex items-start justify-between gap-4 rounded-[10px] bg-[#FBFBFC] px-4 py-3 ring-1 ring-line">
+            <motion.div
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              className="mt-4 grid gap-4 rounded-[12px] bg-[#FBFBFC] p-5 ring-1 ring-line md:grid-cols-[1.2fr_1fr]"
+            >
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-[12px] font-semibold text-ink">
-                    {detail.id} · {detail.titre}
-                  </span>
+                  <span className="text-[15px] font-semibold text-ink">{detail.titre}</span>
                   <OriginBadge o={detail.importe ? 'C' : 'HIST'} />
                 </div>
-                <div className="mt-0.5 text-[12px] text-muted">
+                <div className="mt-1 text-[12.5px] text-muted">
                   {detail.lieu} · {dateFr(detail.debut)} → {detail.fin ? dateFr(detail.fin) : 'fin non vérifiée'}
-                  {detail.duree != null ? ` · ${detail.duree} jours` : ''}
-                  {detail.retard != null ? ` · attente jusqu'à ${detail.retard} j` : ''}
-                  {detail.hausseFret != null ? ` · fret +${detail.hausseFret} %` : ''}
                 </div>
-                <p className="mt-1 text-[12.5px] text-ink-2">{detail.mesure}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {[
+                    detail.duree != null ? ['Durée', `${detail.duree} jours`] : null,
+                    detail.retard != null ? ['Attente au port', `jusqu’à ${detail.retard} j`] : null,
+                    detail.hausseFret != null ? ['Fret', `+${detail.hausseFret} %`] : null,
+                  ]
+                    .filter((x): x is string[] => !!x)
+                    .map(([k, v]) => (
+                      <span key={k} className="rounded-[8px] border border-line bg-white px-2.5 py-1.5 text-[12px]">
+                        <span className="text-muted">{k} </span>
+                        <span className="font-semibold text-ink tnum">{v}</span>
+                      </span>
+                    ))}
+                </div>
+                <p className="mt-3 text-[12.5px] leading-relaxed text-ink-2">{detail.mesure}.</p>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
-                {detail.url && (
-                  <a href={detail.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[12px] font-medium text-accent hover:underline">
-                    {detail.source} <ExternalLink size={11} />
-                  </a>
-                )}
-                <button onClick={() => setChoisi(null)} aria-label="Fermer" className="rounded-md p-1 text-faint hover:bg-line-soft">
-                  <X size={13} />
-                </button>
+              <div className="min-w-0 border-t border-line pt-4 md:border-l md:border-t-0 md:pl-5 md:pt-0">
+                <div className="eyebrow !text-[10px]">Ce qu’elle nous apprend</div>
+                {(() => {
+                  const reg = B.risques.find((x) => x.id === detail.risque)
+                  const grp = GROUPES.find((x) => x.id === groupeDe(detail))
+                  return (
+                    <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink-2">
+                      {reg ? (
+                        <>
+                          C’est le risque <span className="font-semibold text-ink">{reg.id}</span> de notre registre ({reg.titre.toLowerCase()}). La parade prévue : {reg.parade_dossier.toLowerCase()}.
+                        </>
+                      ) : (
+                        <>Hors du registre du dossier ({grp?.titre.toLowerCase() ?? 'autre'}) : un risque à garder en tête pour la production ou les pays desservis.</>
+                      )}
+                    </p>
+                  )
+                })()}
+                <div className="mt-3 flex items-center gap-3">
+                  {detail.url && (
+                    <a href={detail.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[12px] font-medium text-accent hover:underline">
+                      Source : {detail.source} <ExternalLink size={11} />
+                    </a>
+                  )}
+                  <button onClick={() => setChoisi(null)} className="ml-auto text-[12px] text-muted hover:text-ink">
+                    Fermer
+                  </button>
+                </div>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
       </motion.section>
 
-      {/* ---------- prévision ---------- */}
-      <AnimatePresence>
-        {r && (
-          <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }} className="space-y-4">
-            <div className="card flex flex-wrap items-start justify-between gap-6 p-7">
-              <div className="max-w-[820px]">
-                <div className="flex items-center gap-2">
-                  <span className="eyebrow">Prévision des 12 prochains mois</span>
-                  <OriginBadge o={pv.locale ? 'SIM' : 'LLM'} />
-                </div>
-                <p className="mt-2 text-[14.5px] leading-[1.7] text-ink-2">
-                  <Cite t={pv.partiel || r.synthese} douteux={douteux} onH={setChoisi} />
-                </p>
-                {pv.erreur && <p className="mt-2 text-[12px] text-[#8A5A00]">Modèle indisponible ({pv.erreur}) : prévision de base affichée.</p>}
-                <ol className="mt-5 grid gap-3 border-t border-line-soft pt-4 sm:grid-cols-3">
-                  {[
-                    { n: '1', t: 'Le passé, compté par le code', d: 'Épisodes réels sourcés depuis 2020 → fréquence par an → probabilité de base sur 12 mois = 1 − e^(−fréquence).', o: 'HIST' as const },
-                    {
-                      n: '2',
-                      t: pv.locale ? 'Sans modèle : la base seule' : 'Le modèle ajuste et justifie',
-                      d: pv.locale
-                        ? 'Hors ligne, la prévision reprend la base historique et la saisonnalité, sans ajustement.'
-                        : 'Il part de la base, tient compte de la saisonnalité, du change et du dossier ; tout écart de plus de 15 points doit être justifié et cité [H#].',
-                      o: (pv.locale ? 'SIM' : 'LLM') as 'SIM' | 'LLM',
-                    },
-                    { n: '3', t: 'Contrôlé, puis proposé', d: 'Chaque chiffre est recherché dans les sources. La recotation de la matrice reste un choix : le dossier n’est jamais modifié.', o: 'C' as const },
-                  ].map((x) => (
-                    <li key={x.n}>
-                      <div className="flex items-center gap-2">
-                        <span className="grid h-5 w-5 place-items-center rounded-full bg-ink text-[10.5px] font-semibold text-white">{x.n}</span>
-                        <span className="text-[12.5px] font-semibold text-ink">{x.t}</span>
-                        <OriginBadge o={x.o} />
-                      </div>
-                      <p className="mt-1 text-[12px] leading-relaxed text-muted">{x.d}</p>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-              <div className="flex flex-col items-end gap-2">
-                <button
-                  onClick={appliquer}
-                  className={`inline-flex h-9 items-center gap-1.5 rounded-[9px] px-3.5 text-[12.5px] font-semibold transition-colors ${applique ? 'bg-accent-soft text-accent-ink' : 'bg-ink text-white hover:bg-ink-2'}`}
-                >
-                  {applique ? <Check size={14} /> : null}
-                  {applique ? (applique.changes.length ? `${applique.changes.length} risque${applique.changes.length > 1 ? 's' : ''} recoté${applique.changes.length > 1 ? 's' : ''}` : 'Cotations confirmées') : 'Recoter la matrice des risques'}
-                </button>
-                {applique ? (
-                  <div className="flex max-w-[260px] flex-col items-end gap-1 text-right">
-                    <span className="text-[11.5px] text-muted">
-                      {applique.changes.length
-                        ? `${applique.changes.join(', ')} : probabilité recotée d’après la prévision.`
-                        : `La prévision confirme les probabilités du dossier pour les ${applique.total} risques du registre.`}
-                    </span>
-                    <button onClick={() => setTab('disruption')} className="inline-flex items-center gap-1 text-[12px] font-medium text-accent hover:underline">
-                      Voir la matrice <ArrowRight size={12} />
-                    </button>
-                  </div>
-                ) : (
-                  <span className="max-w-[240px] text-right text-[11px] text-faint">Probabilité &lt; 20 % : faible · 20–50 % : moyenne · ≥ 50 % : élevée. Le dossier reste intact.</span>
-                )}
-              </div>
-            </div>
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-              {r.previsions
-                .slice()
-                .sort((a, b) => b.probabilite - a.probabilite)
-                .map((p) => (
-                  <CartePrevision key={p.groupe} p={p} base={st.groupes.find((g) => g.id === p.groupe)!.p12} douteux={douteux} onH={setChoisi} />
-                ))}
-            </div>
-          </motion.section>
-        )}
-      </AnimatePresence>
+      {/* ---------- change ---------- */}
+      <motion.section {...enter(3)} className="card p-7">
+        <Change />
+      </motion.section>
 
-      {/* ---------- statistiques et change ---------- */}
-      <motion.div {...enter(2)} className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
-        <section className="card p-7">
-          <div className="flex items-baseline justify-between">
-            <h3 className="eyebrow">Fréquences observées</h3>
-            <span className="inline-flex items-center gap-1.5 text-[11px] text-muted">
-              calcul sur {num(st.periode.annees, 1)} ans <OriginBadge o="SIM" />
-            </span>
-          </div>
-          <table className="mt-3 w-full text-[12.5px] tnum">
-            <thead>
-              <tr className="text-[10.5px] text-faint">
-                <th className="py-1 text-left font-normal">Groupe</th>
-                <th className="py-1 text-right font-normal">Épisodes</th>
-                <th className="py-1 text-right font-normal">Par an</th>
-                <th className="py-1 text-right font-normal">Base 12 mois</th>
-                <th className="py-1 text-right font-normal">Durée méd. · max</th>
-              </tr>
-            </thead>
-            <tbody>
-              {st.groupes.map((g) => (
-                <tr key={g.id} className="border-t border-line-soft">
-                  <td className="py-2 pr-2">
-                    <span className="font-semibold text-ink">{GROUPES.find((x) => x.id === g.id)!.registre ? g.id : '—'}</span>{' '}
-                    <span className="text-muted">{GROUPES.find((x) => x.id === g.id)!.titre}</span>
-                  </td>
-                  <td className="py-2 text-right text-ink-2">{g.n}</td>
-                  <td className="py-2 text-right text-ink-2">{num(g.frequence, 2)}</td>
-                  <td className={`py-2 text-right font-semibold ${g.p12 >= 0.5 ? 'text-alert' : 'text-ink'}`}>{pct(g.p12)}</td>
-                  <td className="py-2 text-right text-ink-2">{g.dureeMediane != null ? `${int(g.dureeMediane)} · ${int(g.dureeMax!)} j` : '—'}</td>
+      {/* ---------- méthode et données ---------- */}
+      <details className="card group p-0">
+        <summary className="flex cursor-pointer list-none items-center justify-between px-7 py-4 text-[13px] font-semibold text-ink-2 hover:text-ink">
+          <span>Méthode, chiffres détaillés et données de l’équipe</span>
+          <ArrowDownRight size={15} className="transition-transform duration-200 group-open:rotate-[-45deg]" />
+        </summary>
+        <div className="grid gap-8 border-t border-line px-7 py-6 lg:grid-cols-[1.1fr_1fr]">
+          <div>
+            <h4 className="eyebrow">Comment on passe du passé à une chance sur 12 mois</h4>
+            <p className="mt-2 text-[13px] leading-relaxed text-ink-2">
+              Exemple avec Durban : {fois(exemple.n)} en {num(exemple.annees, 1)} ans, soit {num(exemple.frequence, 2)} crise par an en moyenne. Si les crises arrivent au hasard à ce
+              rythme, la chance d’en connaître au moins une dans l’année vaut 1 − e<sup>−{num(exemple.frequence, 2)}</sup> ≈ {pct(exemple.p12)} (loi de Poisson). L’IA part de ce chiffre ;
+              tout écart de plus de 15 points doit être justifié et cité.
+            </p>
+            <table className="mt-4 w-full text-[12.5px] tnum">
+              <thead>
+                <tr className="text-[10.5px] text-faint">
+                  <th className="py-1 text-left font-normal">Risque</th>
+                  <th className="py-1 text-right font-normal">Crises</th>
+                  <th className="py-1 text-right font-normal">Par an</th>
+                  <th className="py-1 text-right font-normal">Chance sur 12 mois</th>
+                  <th className="py-1 text-right font-normal">Durée médiane · max</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="mt-3 text-[11.5px] leading-relaxed text-faint">
-            Base 12 mois = 1 − e<sup>−fréquence</sup> (loi de Poisson). Historique sourcé mais non exhaustif : les risques sans épisode recensé (R7, R12) restent à 0 % tant qu’aucune
-            donnée n’est ajoutée. Le change est traité à part, ci-contre.
-          </p>
-        </section>
-        <section className="card p-7">
-          <Change />
-        </section>
-      </motion.div>
+              </thead>
+              <tbody>
+                {st.groupes.map((g) => (
+                  <tr key={g.id} className="border-t border-line-soft">
+                    <td className="py-2 pr-2 text-ink-2">{GROUPES.find((x) => x.id === g.id)!.titre}</td>
+                    <td className="py-2 text-right text-ink-2">{g.n}</td>
+                    <td className="py-2 text-right text-ink-2">{num(g.frequence, 2)}</td>
+                    <td className="py-2 text-right font-semibold text-ink">{pct(g.p12)}</td>
+                    <td className="py-2 text-right text-ink-2">{g.dureeMediane != null ? `${int(g.dureeMediane)} · ${int(g.dureeMax!)} j` : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-3 text-[11.5px] leading-relaxed text-faint">
+              Historique sourcé mais non exhaustif : sans épisode recensé (R7, R12), on ne conclut pas. Seuils du verdict : moins de 20 % peu probable, 20 à 50 % possible, 50 % et plus
+              probable ; ce sont aussi les niveaux reportés dans la matrice.
+            </p>
+          </div>
+          <div>
+            <h4 className="eyebrow">Ajouter vos propres crises</h4>
+            <p className="mt-2 text-[13px] leading-relaxed text-ink-2">
+              L’équipe peut compléter l’historique avec un fichier CSV (une ligne par crise : dates, risque, lieu, durée, source). Les lignes ajoutées apparaissent en gris sur la frise
+              et comptent dans les verdicts.
+            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <button
+                onClick={() => fichier.current?.click()}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => (e.preventDefault(), e.dataTransfer.files[0] && importer(e.dataTransfer.files[0]))}
+                className="inline-flex h-9 items-center gap-1.5 rounded-[9px] border border-dashed border-faint px-3.5 text-[12.5px] font-medium text-ink-2 hover:border-accent hover:text-accent-ink"
+              >
+                <FileUp size={14} /> Importer un CSV
+              </button>
+              <a href={modeleCsv} download="modele_historique.csv" className="text-[12.5px] text-accent hover:underline">
+                Télécharger le modèle
+              </a>
+              {pv.imports.length > 0 && (
+                <button onClick={() => (ecrireImport([]), pv.setImports([]), setMsg('Import retiré.'))} className="text-[12.5px] text-muted hover:text-ink">
+                  Retirer les {pv.imports.length} lignes importées
+                </button>
+              )}
+              <input ref={fichier} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => e.target.files?.[0] && importer(e.target.files[0])} />
+            </div>
+            {msg && (
+              <div className="mt-3 flex items-center justify-between rounded-[9px] bg-accent-soft px-3 py-2 text-[12px] text-accent-ink">
+                {msg}
+                <button onClick={() => setMsg(null)} aria-label="Fermer">
+                  <X size={13} />
+                </button>
+              </div>
+            )}
+            <p className="mt-4 text-[11.5px] text-faint">
+              Sources : {EVENEMENTS_SOURCES.length} événements avec lien, {CHANGE.length} mois de change BCE, {SAISONS.length} repères saisonniers (nouvel an chinois, mousson, cyclones).
+            </p>
+          </div>
+        </div>
+      </details>
     </div>
   )
 }

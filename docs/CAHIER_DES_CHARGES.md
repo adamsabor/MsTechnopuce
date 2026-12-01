@@ -383,6 +383,7 @@ python3 scripts/build_routes.py <dossier_routes> # recalcul des tracés (préreq
   - **Carte** : la crise se propage sur le réseau ;
   - **Décision** : on valide les amplitudes, puis les plans de repli sont comparés sur le coût, le retard client et le carbone, avec le budget recalculé ;
   - **Sous les colonnes** : la frise des 52 semaines, les indicateurs, l'arbre de réflexion, la trace de l'analyse et les sources.
+- **Historique** : un guide en trois étapes (le passé, l'avis de l'IA, le report dans la matrice). Viennent ensuite un verdict simple par risque (Probable, Possible ou Peu probable, « environ N chances sur 10 », dernière crise réelle, avis de l'IA), puis une frise avec des noms lisibles et une fiche « ce qu'elle nous apprend ». Le change est résumé en une phrase ; la méthode et l'import sont repliés.
 - **IA expliquée** :
   - « Comment l’IA travaille » présente les quatre rôles : le dossier recherche, le modèle rédige et cite, le moteur chiffre, l’équipe valide. La liste des garde-fous suit.
   - « Comment cette note a été produite » retrace, pour chaque analyse, les six étapes réelles :

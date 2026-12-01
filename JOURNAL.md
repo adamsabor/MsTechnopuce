@@ -404,3 +404,21 @@ Suggestion du professeur : alimenter l'IA par des données historiques (CSV) pou
 - **Essais réels** :
   - R1 forte : 9 tronçons, 198 t/an, 15/15 chiffres ; l'avion coûte +24 k€, aucun retard, +176 t de CO2e ; attendre coûte +5 k€, +18 j, sans carbone supplémentaire ;
   - R2 modérée : aucun point touché, ce qui est cohérent avec un schéma sans Suez.
+
+## Itération 16 · Historique plus parlant
+
+- **Guide en trois étapes** en tête d'écran :
+  1. le passé (les crises réelles, comptées) ;
+  2. l'avis de l'IA, sur un bouton ;
+  3. le report dans la matrice, avec un lien vers la salle de crise.
+- **Le verdict, risque par risque** : une carte par famille, triée de la plus à la moins probable. Chaque carte donne :
+  - un mot simple : Probable (50 % et plus), Possible (20 à 50 %), Peu probable (moins de 20 %) ou Pas de précédent ;
+  - une phrase : « Arrivé 5 fois depuis 2020, soit environ 5 chances sur 10… » ;
+  - la dernière crise réelle, cliquable ;
+  - l'avis de l'IA dans la même carte (confirme, relève ou abaisse, avec le chiffre du passé), sa justification citée et les mois à surveiller ;
+  - le rappel de la cotation du dossier.
+- **Synthèse de l'IA** affichée en tête des verdicts. Le prompt impose désormais un français simple pour un décideur (« ni base, ni Poisson »).
+- **Frise** : des noms courts (« Congestion Durban », « Ever Given »…) remplacent les codes H##. Un clic ouvre une fiche « Ce qui s'est passé / Ce qu'elle nous apprend », qui relie la crise au risque du registre et à sa parade, avec la source.
+- **Change** : une phrase de verdict (« 1 fois sur 139 périodes… »), et le graphique en dessous.
+- **Méthode, chiffres détaillés, import CSV** : section repliée en bas d'écran, avec un exemple concret pour Durban.
+- **Essai réel** (Nemotron puis ERNIE) : 20/20 chiffres vérifiés ; R1 passe de 51 % à 62 %, mois à surveiller déc. 2026 à févr. 2027 ; R7 et R10 recotés.

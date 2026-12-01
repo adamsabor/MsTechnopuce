@@ -53,7 +53,7 @@ function useShortcuts() {
 const TITLES: Record<string, { h: string; p: string }> = {
   ensemble: { h: '', p: "Nouveau schéma de transport Afrique et Inde, chiffré sur le dossier du 30/11. Cliquez sur un chiffre pour voir son calcul." },
   carte: { h: 'Scénarios et carte', p: 'Choisissez un scénario, comparez-le à un autre sur la carte, puis personnalisez ses hypothèses.' },
-  historique: { h: 'Ce que le passé nous apprend', p: 'Perturbations réelles et sourcées depuis 2020, change BCE et saisonnalité : le simulateur en tire des fréquences, l’IA les projette sur 12 mois.' },
+  historique: { h: 'Ce que le passé nous apprend', p: 'Des crises réelles depuis 2020, un verdict simple par risque, et l’avis de l’IA pour l’année à venir.' },
   disruption: { h: 'Et si le réseau est perturbé ?', p: 'Choisissez un risque et une intensité : l’IA imagine la crise et l’analyse avec le dossier, le moteur la chiffre.' },
   comparer: { h: 'Comparer les scénarios', p: 'Stress, central et favorable du modèle V7, face à vos scénarios personnalisés : budget et hypothèses côte à côte.' },
 }

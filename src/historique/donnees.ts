@@ -172,14 +172,14 @@ export const AUJOURDHUI = new Date()
 const jour = (s: string) => new Date(`${s}T00:00:00Z`).getTime()
 
 /** Groupes suivis par la prévision : risques du registre et deux familles hors registre. */
-export const GROUPES: { id: string; titre: string; registre: boolean }[] = [
-  { id: 'R1', titre: 'Durban et corridor sud-africain', registre: true },
-  { id: 'R2', titre: 'Mer Rouge, Suez, Bab el-Mandeb', registre: true },
-  { id: 'R7', titre: 'Tarifs et change', registre: true },
-  { id: 'R10', titre: 'Import Chine → Inde', registre: true },
-  { id: 'R12', titre: 'Malacca et Ormuz', registre: true },
-  { id: 'PROD', titre: 'Production en Chine', registre: false },
-  { id: 'PAYS', titre: 'Risque pays Afrique', registre: false },
+export const GROUPES: { id: string; titre: string; court: string; registre: boolean }[] = [
+  { id: 'R1', titre: 'Durban et corridor sud-africain', court: 'Durban', registre: true },
+  { id: 'R2', titre: 'Mer Rouge, Suez, Bab el-Mandeb', court: 'Mer Rouge, Suez', registre: true },
+  { id: 'R7', titre: 'Tarifs et change', court: 'Tarifs et change', registre: true },
+  { id: 'R10', titre: 'Import Chine → Inde', court: 'Import Inde', registre: true },
+  { id: 'R12', titre: 'Malacca et Ormuz', court: 'Malacca, Ormuz', registre: true },
+  { id: 'PROD', titre: 'Production en Chine', court: 'Usines Chine', registre: false },
+  { id: 'PAYS', titre: 'Risque pays Afrique', court: 'Pays Afrique', registre: false },
 ]
 
 /** Groupe d'un événement : son risque, ou une famille hors registre selon la catégorie. */

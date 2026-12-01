@@ -2,8 +2,10 @@
  * Moteur du simulateur Technopuce : fonctions pures, sans état.
  *
  * Sources :
- *  - reference/baseline.json : dossier V9 verrouillé (jamais modifié).
- *  - reference/model7_export.json : points du modèle de coûts V7 de l'équipe (scripts/export_model7.py).
+ *  - reference/baseline.json : dossier technique du 30/11/2026 verrouillé (jamais modifié).
+ *  - reference/model7_export.json : points du modèle de coûts V7 de l'équipe, avec les décisions des 29 et
+ *    30/11 (Afrique 100 % mer, Égypte par avion depuis Johannesburg, Inde 100 % mer), exportés par
+ *    scripts/export_model7.py.
  *
  * Règle : entre deux points connus, interpolation linéaire ; hors des points, la valeur est bornée
  * au point extrême (aucune extrapolation).
@@ -23,7 +25,7 @@ export const ORIGIN_LABEL: Record<Origin, string> = {
   H: 'Hypothèse équipe',
   C: 'Choix équipe',
   N: 'n.c.',
-  D: 'Dossier V9 (calcul équipe)',
+  D: 'Dossier 30/11 (calcul équipe)',
   SIM: 'Simulateur',
   LLM: 'Rédigé par un modèle de langue, sources citées, chiffres contrôlés',
   HIST: 'Historique : événement réel, source publique citée',
@@ -70,7 +72,7 @@ export const COURBES = {
   afriqueJNB: M7.afrique.courbe_part_mer.map((p) => ({ x: p.part, y: p.JNB })),
   /** Inde, gain (M€) selon la part par mer, à 1 400 m² (dossier). */
   indeGainMer: B.inde.gain_selon_part_mer.map((p) => ({ x: p.part, y: p.gain })),
-  /** Inde, gain (M€) selon la surface louée, à 60 % de mer (dossier). */
+  /** Inde, gain (M€) selon la surface louée, à 100 % de mer (dossier). */
   indeGainSurface: B.inde.gain_selon_surface_m2.map((p) => ({ x: p.m2, y: p.gain })),
 } as const
 
@@ -83,14 +85,14 @@ const ends = (pts: readonly Pt[]) => ({ min: pts[0].x, max: pts[pts.length - 1].
 export type ScenarioId = 'favorable' | 'central' | 'stress'
 
 export const SCENARIOS: { id: ScenarioId; label: string; model7: 'ambitieux' | 'central' | 'prudent'; resume: string }[] = [
-  { id: 'stress', label: 'Stress', model7: 'prudent', resume: 'Fret cher, peu de mer' },
-  { id: 'central', label: 'Central', model7: 'central', resume: 'Hypothèses du dossier V9' },
-  { id: 'favorable', label: 'Favorable', model7: 'ambitieux', resume: 'Fret bon marché, plus de mer' },
+  { id: 'stress', label: 'Stress', model7: 'prudent', resume: 'Fret et tarifs régionaux chers' },
+  { id: 'central', label: 'Central', model7: 'central', resume: 'Hypothèses du dossier' },
+  { id: 'favorable', label: 'Favorable', model7: 'ambitieux', resume: 'Fret et tarifs régionaux bon marché' },
 ]
 const M7_ID = Object.fromEntries(SCENARIOS.map((x) => [x.id, x.model7])) as Record<ScenarioId, 'ambitieux' | 'central' | 'prudent'>
 
 /**
- * Leviers d'un scénario. Les trois premiers sont les choix du dossier (courbes du dossier V9), les
+ * Leviers d'un scénario. Les trois premiers sont les choix du dossier (100 % mer Afrique et Inde, 1 400 m²), les
  * suivants les hypothèses de marché du modèle V7, bornées à ses valeurs favorable → stress.
  */
 export interface Leviers {
@@ -136,7 +138,7 @@ const preset = (id: ScenarioId): Leviers => {
   }
 }
 
-/** Leviers de chaque scénario du modèle V7 (central = réglage du dossier V9). */
+/** Leviers de chaque scénario du modèle (central = réglage du dossier du 30/11). */
 export const PRESETS: Record<ScenarioId, Leviers> = { stress: preset('stress'), central: preset('central'), favorable: preset('favorable') }
 export const LEVIERS_V9: Leviers = PRESETS.central
 
@@ -237,7 +239,7 @@ export type StatutMer = 'cible' | 'ok' | 'alerte'
 const HYP_MARCHE = ['fretMer', 'valeurCarte', 'remiseAir', 'coutHub', 'tarifsRegion'] as const
 
 /**
- * Seuil de part de mer Afrique sous lequel les gateways coûtent plus que l'existant : 25 % du dossier
+ * Seuil de part de mer Afrique sous lequel les gateways coûtent plus que l'existant : 28 % du dossier
  * aux hypothèses centrales, sinon le point mort recalculé avec les hypothèses du scénario.
  */
 export function seuilMer(l?: Leviers): number {
@@ -265,7 +267,7 @@ export const indeAvant = () => (B.inde.cout.cout_actuel_eur_kg * indeTonnes()) /
 
 /**
  * Gain Inde (M€). Le dossier donne deux courbes : selon la part par mer (à 1 400 m²) et selon la
- * surface (à 60 % de mer). La surface ne touche que les charges fixes (loyer, exploitation) et la mer
+ * surface (à 100 % de mer). La surface ne touche que les charges fixes (loyer, exploitation) et la mer
  * que les charges variables : les deux écarts s'additionnent autour du point retenu.
  */
 export function indeGain(partMer: number, surfaceM2: number): number {
@@ -287,12 +289,22 @@ function ajustInde(l: Leviers): number {
 }
 
 /**
- * Écart Inde (M€). Central : courbes du dossier + écarts du modèle. Autre scénario : écart du modèle
+ * Écart Inde (M€) des scénarios stress et favorable, calé sur le dossier du 30/11 : budget publié
+ * − 70 − écart Afrique du modèle. (Le modèle seul donne 0,387 et 0,568 M€ de gain : le dossier a
+ * recalculé l'Inde à 100 % de mer à partir de la V9, d'où un écart d'environ 0,01 M€.)
+ */
+const DELTA_INDE: Record<Exclude<ScenarioId, 'central'>, number> = {
+  stress: B.budget_scenarios.stress - B.budget_sujet.total - M7.scenarios.stress.delta_afrique,
+  favorable: B.budget_scenarios.favorable - B.budget_sujet.total - M7.scenarios.favorable.delta_afrique,
+}
+
+/**
+ * Écart Inde (M€). Central : courbes du dossier + écarts du modèle. Autre scénario : écart du dossier
  * pour ce scénario, déplacé de la même façon quand on s'écarte de ses valeurs.
  */
 export function indeEcart(l: Leviers): number {
   if (l.base === 'central') return ajustInde(l)
-  return M7.scenarios[l.base].delta_inde + ajustInde(l) - ajustInde(PRESETS[l.base])
+  return DELTA_INDE[l.base] + ajustInde(l) - ajustInde(PRESETS[l.base])
 }
 
 // ---------------------------------------------------------------------------
@@ -338,7 +350,7 @@ export function budget(l: Leviers): Budget {
   }
 }
 
-/** Budget d'un scénario : 70 + ΔAfrique + ΔInde, à ses leviers (modèle V7 ; central = dossier V9). */
+/** Budget d'un scénario : 70 + ΔAfrique + ΔInde, à ses leviers (modèle et dossier du 30/11). */
 export function scenarioBudget(id: ScenarioId) {
   const b = budget(PRESETS[id])
   return { afrique: b.afrique.delta, inde: b.inde.delta, total: b.total }

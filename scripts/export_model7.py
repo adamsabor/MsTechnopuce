@@ -12,7 +12,22 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(ROOT, "reference"))
 import model7 as m  # noqa: E402
 
-STEPS = [round(i * 0.05, 2) for i in range(0, 17)]  # 0 % → 80 % de mer, pas de 5 %
+# ---------------------------------------------------------------------------
+# Décisions de l'équipe du 29 et 30/11/2026 (dossier technique du 30/11), appliquées au modèle V7
+# sans toucher à ses formules :
+#  - Afrique : tout le volume par mer jusqu'aux gateways, dans les trois scénarios (part mer = 100 %) ;
+#  - Égypte rattachée à Johannesburg, servie en avion Johannesburg → Le Caire (dernier tronçon aérien) ;
+#  - Inde : 100 % par mer jusqu'à Nhava Sheva, puis camion.
+# Contrôle : Afrique 1,78 / 2,23 / 1,47 M€ et seuils 28 % / 70 %, comme le dossier (section 5.3).
+# ---------------------------------------------------------------------------
+m.C = [(n, t, ap, xy, port, "sa" if n == "Égypte" else hub, mode) for (n, t, ap, xy, port, hub, mode) in m.C]
+for _sc in m.SC.values():
+    _sc["sea"] = 1.0
+m.SEA_IN = 1.0
+assert abs(m.africa("central")["total"] - 1.78) < 0.01 and abs(m.breakeven_sea("central") - 0.28) < 0.005
+assert abs(m.breakeven_sea("prudent") - 0.70) < 0.005
+
+STEPS = [round(i * 0.05, 2) for i in range(0, 21)]  # 0 % → 100 % de mer, pas de 5 %
 
 
 def by_hub(a):
@@ -114,11 +129,13 @@ out = {
         "source": "reference/model7.py (modèle de coûts V7 de l'équipe), exporté par scripts/export_model7.py",
         "origin": "D",
         "note": "Afrique scénario central ; la part de mer varie, toutes les autres hypothèses restent celles du modèle.",
+        "decisions": "Décisions du 29 et 30/11/2026 appliquées : Afrique 100 % mer dans les trois scénarios, Égypte à Johannesburg (avion vers Le Caire), Inde 100 % mer. Rattachement des autres pays : V9.",
     },
     "afrique": {
         "avant": m.AF_BASE,
         "courbe_part_mer": courbe,
         "seuil_rentabilite": m.breakeven_sea("central"),
+        "seuil_rentabilite_prudent": m.breakeven_sea("prudent"),
         "decomposition_central": {k: v for k, v in central["W"].items()},
         "pays_central": [
             {**{k: r[k] for k in ("pays", "t", "hub", "km", "mode", "aero", "port", "unit", "cost", "base")},

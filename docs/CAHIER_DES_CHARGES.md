@@ -17,7 +17,7 @@ Technopuce fabrique des cartes à puce à **Shanghai** et **Singapour**. Elle li
 
 Le budget transport et douane du sujet est de **70 M€ par an**. L'objectif du dossier est de le réduire sans dépasser le **plafond de 70 M€**, tout en sécurisant les délais, la conformité et la durabilité.
 
-Le simulateur rend le dossier V9 de l'équipe **visible, manipulable et défendable** :
+Le simulateur rend le dossier de l'équipe (version du 30/11/2026, résumé dans `docs/RESUME_DOSSIER_TECHNIQUE.md`) **visible, manipulable et défendable** :
 
 - chiffrer le nouveau schéma de transport (gateways Afrique, entrepôt de Bhiwandi) face à la situation actuelle ;
 - comparer des **scénarios** (stress, central, favorable) et en créer de personnalisés ;
@@ -33,7 +33,7 @@ Le simulateur rend le dossier V9 de l'équipe **visible, manipulable et défenda
 
 | Fichier | Contenu | Producteur | Modifiable par l'outil |
 |---|---|---|---|
-| `reference/baseline.json` | Dossier V9 verrouillé : budget, pays, villes, tarifs, gateways, risques R1–R12, KPI, déploiement | Équipe | **Non** (lecture seule) |
+| `reference/baseline.json` | Dossier du 30/11 verrouillé : budget, pays, villes, tarifs, gateways, Égypte, risques R1–R12, KPI, déploiement, carbone | Équipe | **Non** (lecture seule) |
 | `reference/check.json` | 10 chiffres clés de contrôle | Équipe | Non |
 | `reference/model7.py` | Modèle de coûts V7 (Python) : scénarios prudent / central / ambitieux | Équipe | Non |
 | `reference/model7_export.json` | Courbes et sensibilités exportées du modèle V7 | `npm run export:model7` | Régénéré |
@@ -52,7 +52,7 @@ Le simulateur rend le dossier V9 de l'équipe **visible, manipulable et défenda
 | **M** | Marché 2026 |
 | **H** | Hypothèse de l'équipe |
 | **C** | Choix de l'équipe |
-| **D** | Dossier V9 (calcul de l'équipe) |
+| **D** | Dossier du 30/11 (calcul de l'équipe) |
 | **n.c.** | Non communiqué |
 | **Simulateur** | Valeur produite par le moteur (réglage modifié, propagation, statistique) |
 | **Modèle** | Texte rédigé par le modèle de langue (sources citées, chiffres contrôlés) |
@@ -90,18 +90,20 @@ Le simulateur rend le dossier V9 de l'équipe **visible, manipulable et défenda
 
 ---
 
-## 4. Chiffres de référence (dossier V9)
+## 4. Chiffres de référence (dossier du 30/11/2026)
 
 | Indicateur | Valeur |
 |---|---|
 | Budget sujet | 70,00 M€ |
-| Budget scénario central | **69,57 M€** (−0,43 sous le plafond) |
-| Scénario favorable | 69,06 M€ |
-| Scénario stress | 70,13 M€ (69,76 hors coût financier du stock) |
-| Afrique | 2,45 → 2,36 M€, 900 envois directs → 104 envois groupés par an |
-| Inde | 1,386 → 1,051 M€ (gain 0,335 M€), 988 départs par an |
-| Part par mer Afrique | cible 35 %, alerte sous 25 % |
-| Part par mer Inde | cible 60 % |
+| Budget scénario central | **68,79 M€** (gain 1,21 M€, 1,7 % du budget) |
+| Scénario favorable | 68,46 M€ (gain 1,54) |
+| Scénario stress | 69,38 M€ (gain 0,63 ; 68,55 hors coût financier du stock) |
+| Afrique | 2,45 → 1,78 M€ (−27 %), 900 envois directs → 104 départs groupés par an |
+| Inde | 1,386 → 0,845 M€ (gain 0,541 M€, −39 %), 988 départs par an |
+| Part par mer Afrique | cible 100 % jusqu'aux gateways ; seuil critique 28 % (central), 70 % (prudent) |
+| Part par mer Inde | cible 100 % (avion seulement sur urgence validée) |
+| Égypte | mer jusqu'à Durban, puis avion Johannesburg → Le Caire (seule liaison aérienne depuis un gateway) |
+| Carbone | 14,9 → 4,9 kt CO2e par an (−67 %) |
 | Bhiwandi | 1 400 m² loués (besoin 662 m² à 5 ans), score 97/100, plan B Pune 86/100 |
 | Plafond par liaison | 3,58 €/kg |
 
@@ -160,7 +162,7 @@ Navigation : **1** Vue d'ensemble · **2** Scénarios et carte · **3** Disrupti
 ### 6.2 Scénarios et carte (onglet 2)
 
 **Scénarios**
-- Quatre scénarios : Aujourd'hui (envois directs, 70,00), Stress (70,13), Central / dossier V9 (69,57), Favorable (69,06).
+- Quatre scénarios : Aujourd'hui (envois directs, 70,00), Stress (69,38), Central / dossier (68,79), Favorable (68,46). Les trois scénarios du dossier sont à 100 % de mer ; ils diffèrent par les hypothèses de marché.
 - Choisir un scénario recharge tout l'outil.
 - **Comparer sur la carte** avec un autre scénario :
   - le scénario de référence apparaît en gris sous les flux ;
@@ -169,12 +171,12 @@ Navigation : **1** Vue d'ensemble · **2** Scénarios et carte · **3** Disrupti
 
 **Personnalisation**
 - 9 curseurs, en deux groupes repliables :
-  - **Choix logistiques** : part par mer Afrique (0–80 %), part par mer Inde, surface de Bhiwandi ;
+  - **Choix logistiques** : part par mer Afrique (0–100 %), part par mer Inde (0–100 %), surface de Bhiwandi ;
   - **Hypothèses de marché** (modèle V7) : prix du fret maritime (−20 % à +30 %), remise du contrat aérien (10–25 %), tarifs régionaux (±15 %), coût de passage au hub (0,20–0,30 €/kg), valeur d'une carte en stock (0,40–0,70 €), coûts fixes de Bhiwandi (0,21–0,32 M€).
 - Chaque curseur affiche :
   - des repères Favorable / Central / Stress cliquables ;
   - son effet sur le budget en M€ ;
-  - le seuil d'alerte (point mort recalculé selon les hypothèses : 25 % au central, 66 % en stress, rentable dès 0 % en favorable).
+  - le seuil d'alerte (point mort recalculé selon les hypothèses : 28 % au central, 70 % en stress, rentable dès 0 % en favorable).
 - Pont budgétaire, lecture rédigée par gabarit et courbe (coût Afrique selon la part par mer, gain Inde).
 - Enregistrer un scénario (touche S, 4 au plus) et « Rétablir » le scénario de départ.
 
@@ -252,7 +254,7 @@ Navigation : **1** Vue d'ensemble · **2** Scénarios et carte · **3** Disrupti
 
 ### 6.5 Comparer (touche C)
 
-- Colonnes : Stress, Central (dossier V9), Favorable et jusqu'à 4 scénarios personnalisés enregistrés.
+- Colonnes : Stress, Central (dossier), Favorable et jusqu'à 4 scénarios personnalisés enregistrés.
 - Lignes : budget, écart au plafond, écart au central, coûts Afrique et Inde, parts par mer, point mort, surface, tonnage par mer, et les 6 hypothèses de marché.
 - Repère « le plus bas » ; actions « Charger », « Renommer » et « Supprimer ».
 
@@ -270,7 +272,7 @@ Navigation : **1** Vue d'ensemble · **2** Scénarios et carte · **3** Disrupti
 |---|---|
 | 1 / 2 / 3 / 4 | Changer d'onglet |
 | S | Enregistrer le scénario |
-| R | Revenir au dossier V9 |
+| R | Revenir au dossier |
 | C | Comparer |
 | P | Présenter |
 | ⌘K ou / | Barre de commande |
@@ -363,10 +365,12 @@ python3 scripts/build_routes.py <dossier_routes> # recalcul des tracés (préreq
 ## 12. Limites connues et points ouverts
 
 - **Amplitudes des chocs** : R1, R2 et R7 restent des hypothèses de l'équipe, à fixer et à valider.
-- **Rattachement des gateways** : le schéma Afrique révisé déplace Kenya, Tanzanie et Ouganda vers le Congo, et l'Angola vers Johannesburg. Les coûts V9/V7 restent ceux de l'ancien rattachement tant que `model7.py` n'est pas relancé avec le nouveau schéma.
+- **Rattachement des gateways** : le schéma Afrique révisé déplace Kenya, Tanzanie et Ouganda vers le Congo, et l'Angola vers Johannesburg. Les coûts du dossier (30/11) restent calculés sur le rattachement V9 avec l'Égypte à Johannesburg (16 et 8 pays, 424 et 261 t) tant que `model7.py` n'est pas relancé avec le nouveau schéma.
+- **Inde, stress et favorable** : le dossier recalcule l'Inde à 100 % de mer à partir de la V9 ; le modèle V7 seul donne 0,387 et 0,568 M€ de gain. L'outil se cale sur les budgets publiés (69,38 et 68,46), soit environ 0,01 M€ d'écart avec le modèle.
+- **Égypte** : 63 % des émissions africaines cibles pour 7 % du tonnage ; un vol direct Shanghai → Le Caire (environ 0,14 M€) ou la mer par Suez sont des variantes à étudier.
 - **Afrique de l'Est** : la desservir par la mer depuis Pointe-Noire passe par Le Cap (8 691 km jusqu'à Nairobi), à arbitrer par l'équipe.
 - **Liaison Pointe-Noire ⇄ Brazzaville** : les arrivées par avion destinées aux feeders redescendent à Pointe-Noire, ce qui grossit ce trajet routier.
 - **Historique non exhaustif** : seuls les événements de 2020 à 2026 ont été recherchés ; R7 et R12 n'ont pas d'épisode recensé (le change BCE couvre R7). La date de fin de la crise de la mer Rouge n'est pas vérifiée.
 - **Modèles gratuits** : disponibilité et latence variables ; la qualité de rédaction dépend du modèle servi.
 - **Glisser-déposer** : prévu pour la souris et le trackpad ; une alternative tactile reste à faire.
-- **Durabilité** : le bilan carbone par flux n'est pas calculé (livrable 8, « n.c. »).
+- **Durabilité** : le bilan carbone du livrable 8 est repris tel quel (14,9 → 4,9 kt) ; il n'est pas recalculé quand on bouge les curseurs (module carbone à ajouter).

@@ -29,7 +29,7 @@ function Fait({ k, v, o }: { k: string; v: string; o: 'S' | 'D' | 'C' | 'M' | 'H
   )
 }
 
-function Barres({ items }: { items: { k: string; avant: number; apres: number; o: 'D' }[] }) {
+function Barres({ items }: { items: { k: string; avant: number; apres: number; pct?: number; o: 'D' }[] }) {
   const max = Math.max(...items.flatMap((i) => [i.avant, i.apres]))
   return (
     <div className="space-y-7">
@@ -38,7 +38,7 @@ function Barres({ items }: { items: { k: string; avant: number; apres: number; o
           <div className="flex items-baseline justify-between">
             <span className="text-[15px] font-medium text-ink">{it.k}</span>
             <span className={`text-[15px] font-semibold tnum ${it.apres > it.avant ? 'text-alert' : 'text-accent-ink'}`}>
-              {signed(((it.apres - it.avant) / it.avant) * 100, 0)} %
+              {signed(it.pct ?? ((it.apres - it.avant) / it.avant) * 100, 0)} %
             </span>
           </div>
           {[
@@ -91,12 +91,12 @@ const ETAPES: Etape[] = [
     eyebrow: 'Afrique',
     titre: 'Deux gateways au lieu de 900 envois directs',
     gros: { v: B.afrique.totaux.envois_an_cible, f: (v) => int(v), unite: 'envois groupés / an', from: B.afrique.totaux.envois_an_actuel },
-    texte: `Le Congo, hub principal, sert ${SP.BZV.length} pays, dont ${SP.BZV.filter((p) => p.mer).length} par feeders maritimes depuis Pointe-Noire ; Johannesburg sert ${SP.JNB.length} pays d’Afrique australe par la route. ${pct(B.afrique.part_mer.cible)} du tonnage arrive par la mer ; sous ${pct(B.afrique.part_mer.seuil_critique)}, le schéma coûte plus cher qu’aujourd’hui.`,
+    texte: `Tout le tonnage arrive par la mer aux deux gateways. Le Congo sert ${SP.BZV.length} pays, dont ${SP.BZV.filter((p) => p.mer).length} par feeders maritimes depuis Pointe-Noire ; Johannesburg sert ${SP.JNB.length} pays par la route, et l’Égypte par avion vers Le Caire. Sous ${pct(B.afrique.part_mer.seuil_critique)} de mer, le schéma coûterait plus cher qu’aujourd’hui.`,
     visuel: (
       <Barres
         items={[
-          { k: `Johannesburg · ${int(B.afrique.gateways.JNB.tonnes)} t (V9)`, avant: B.afrique.gateways.JNB.cout_avant, apres: B.afrique.gateways.JNB.cout_apres, o: 'D' },
-          { k: `Congo · ${int(B.afrique.gateways.BZV.tonnes)} t (V9)`, avant: B.afrique.gateways.BZV.cout_avant, apres: B.afrique.gateways.BZV.cout_apres, o: 'D' },
+          { k: `Johannesburg · ${int(B.afrique.gateways.JNB.chiffrage.tonnes)} t chiffrées`, avant: B.afrique.gateways.JNB.cout_avant, apres: B.afrique.gateways.JNB.cout_apres, pct: B.afrique.gateways.JNB.delta_pct, o: 'D' },
+          { k: `Congo · ${int(B.afrique.gateways.BZV.chiffrage.tonnes)} t chiffrées`, avant: B.afrique.gateways.BZV.cout_avant, apres: B.afrique.gateways.BZV.cout_apres, pct: B.afrique.gateways.BZV.delta_pct, o: 'D' },
           { k: 'Afrique', avant: v9.afrique.avant, apres: v9.afrique.apres, o: 'D' },
         ]}
       />
@@ -106,7 +106,7 @@ const ETAPES: Etape[] = [
     eyebrow: 'Inde',
     titre: 'Un entrepôt à Bhiwandi, exploité par un 3PL',
     gros: { v: -v9.inde.delta, f: (v) => num(v, 3), unite: 'M€ économisés par an', from: 0 },
-    texte: `${pct(B.inde.part_mer.cible)} par conteneurs vers Nhava Sheva, le reste en avion groupé, puis un départ par semaine vers chacune des ${B.inde.villes.length} villes. Ouverture en ${B.inde.options_5_ans.louer_3pl.ouverture_mois.join(' à ')} mois.`,
+    texte: `${pct(B.inde.part_mer.cible)} par conteneurs vers Nhava Sheva, camion jusqu’à Bhiwandi, puis un départ par semaine vers chacune des ${B.inde.villes.length} villes. L’avion ne sert plus qu’aux urgences validées. Ouverture en ${B.inde.options_5_ans.louer_3pl.ouverture_mois.join(' à ')} mois.`,
     faits: (
       <>
         <Fait k="Coût Inde" v={`${num(v9.inde.avant, 3)} → ${num(v9.inde.apres, 3)} M€`} o="D" />
@@ -130,9 +130,9 @@ const ETAPES: Etape[] = [
   },
   {
     eyebrow: 'Budget',
-    titre: 'Sous le plafond, sauf en stress',
+    titre: 'Sous le plafond dans les trois scénarios',
     gros: { v: v9.total, f: (v) => num(v), unite: `M€ pour un plafond de ${int(B.budget_scenarios.plafond)} M€`, from: B.budget_sujet.total },
-    texte: `Le stress dépasse de ${num(scenarioBudget('stress').total - B.budget_scenarios.plafond)} M€ ; sans le coût financier du stock, il revient à ${num(B.budget_scenarios.stress_hors_cout_financier_stock)} M€. Point mort Afrique du modèle : ${pct(M7.afrique.seuil_rentabilite, 1)} de mer.`,
+    texte: `Gain de ${num(B.budget_scenarios.gain.stress)} à ${num(B.budget_scenarios.gain.favorable)} M€ par an ; même en stress, il reste ${num(B.budget_scenarios.plafond - scenarioBudget('stress').total)} M€ sous le plafond. Point mort Afrique du modèle : ${pct(M7.afrique.seuil_rentabilite, 0)} de mer, pour une cible de ${pct(B.afrique.part_mer.cible)}.`,
     visuel: (
       <div className="space-y-10">
         <Bridge sujet={v9.sujet} plafond={v9.plafond} v={{ afrique: v9.afrique.delta, inde: v9.inde.delta, total: v9.total }} />
@@ -255,7 +255,7 @@ export function Presentation() {
           </div>
 
           <footer className="flex h-12 items-center justify-between px-10 text-[12px] text-faint">
-            <span>Chiffres de la baseline V9 verrouillée · 25/11/2026</span>
+            <span>Chiffres du dossier verrouillé · 30/11/2026</span>
             <span>← → pour naviguer · 1–6 pour sauter · Échap pour quitter</span>
           </footer>
         </motion.div>

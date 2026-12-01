@@ -1,6 +1,6 @@
 import { num, signed } from '../format'
 
-export const DOMAIN: [number, number] = [68.9, 70.4]
+export const DOMAIN: [number, number] = [68.1, 70.8]
 
 interface Vals {
   afrique: number

@@ -524,7 +524,7 @@ function Panneau({ schema, setSchema, cible, setCible }: { schema: Schema; setSc
                   <div className="flex items-center justify-between gap-1">
                     <span className={`text-[12.5px] font-semibold ${on ? 'text-accent-ink' : 'text-ink'}`}>{NOM_REF[c.id]}</span>
                     {on && modifie && !avant && <span className="rounded-full bg-white px-1.5 text-[10px] font-semibold text-accent-ink">modifié</span>}
-                    {c.id === 'central' && !(on && modifie) && <span className="text-[10px] font-medium text-faint">dossier V9</span>}
+                    {c.id === 'central' && !(on && modifie) && <span className="text-[10px] font-medium text-faint">dossier</span>}
                   </div>
                   <div className={`mt-0.5 font-display text-[19px] font-semibold leading-tight tracking-[-0.02em] tnum ${over ? 'text-alert' : 'text-ink'}`}>
                     {num(cb.total)} <span className="text-[11px] font-medium text-muted">M€</span>

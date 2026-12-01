@@ -1,6 +1,6 @@
 {
   "meta": {
-    "source": "Dossier technique MS TECHNOPUCE équipe 3, baseline V9 verrouillée 25/11/2026",
+    "source": "Dossier technique MS TECHNOPUCE équipe 3, version du 30/11/2026 (modèle V9 du 25/11 et décisions des 29 et 30/11), verrouillée",
     "devise": "EUR",
     "unite_cout": "M€ par an",
     "regle": "Aucune valeur du dossier n'est modifiée par le simulateur. Toute valeur absente du dossier porte l'origine 'Simulateur' et est éditable.",
@@ -10,8 +10,9 @@
       "H": "Hyp. équipe",
       "C": "Choix équipe",
       "N": "n.c.",
-      "D": "Dossier V9 (calcul équipe)"
-    }
+      "D": "Dossier 30/11 (calcul équipe)"
+    },
+    "historique": "Remplace la baseline V9 du 25/11 (central 69,57 M€, 35 % de mer Afrique, 60 % Inde). Décisions intégrées : Afrique 100 % par mer jusqu'aux gateways, Égypte servie en avion depuis Johannesburg, Inde 100 % par mer."
   },
   "budget_sujet": {
     "total": 70.0,
@@ -27,17 +28,24 @@
     "origin": "S"
   },
   "budget_scenarios": {
-    "central": 69.57,
-    "favorable": 69.06,
-    "stress": 70.13,
-    "stress_hors_cout_financier_stock": 69.76,
+    "central": 68.79,
+    "favorable": 68.46,
+    "stress": 69.38,
+    "stress_hors_cout_financier_stock": 68.55,
     "plafond": 70.0,
     "londres_compte": false,
     "origin": "D",
-    "ecart_central": -0.43,
-    "gain_pct_budget": 0.6,
-    "gain_pct_pfo": 0.14,
-    "pfo_meur": 300
+    "ecart_central": -1.21,
+    "gain_pct_budget": 1.7,
+    "gain_pct_pfo": 0.4,
+    "pfo_meur": 300,
+    "gain": {
+      "stress": 0.63,
+      "central": 1.21,
+      "favorable": 1.54
+    },
+    "gain_pct_transport": 3.0,
+    "marge_min_plafond": 0.62
   },
   "afrique": {
     "pays": [
@@ -77,7 +85,7 @@
         "nom": "Égypte",
         "kg_an": 45000,
         "envois_mois": 4,
-        "gateway": "BZV",
+        "gateway": "JNB",
         "origin": "S",
         "gateway_origin": "C"
       },
@@ -244,40 +252,64 @@
     "gateways": {
       "BZV": {
         "nom": "Brazzaville",
-        "pays": 17,
-        "tonnes": 469,
-        "t_par_depart": 9.0,
+        "pays": 18,
+        "tonnes": 487,
+        "t_par_depart": 9.4,
         "entree_mer": "Pointe-Noire (548 km ; 30–45 j)",
-        "cout_avant": 1.68,
-        "cout_apres": 1.74,
-        "delta_pct": 4
+        "desserte": "Feeders maritimes depuis Pointe-Noire vers 14 ports ; routes vers Douala et Kinshasa ; distribution locale",
+        "chiffrage": {
+          "pays": 16,
+          "tonnes": 424
+        },
+        "cout_avant": 1.52,
+        "cout_apres": 1.21,
+        "delta_pct": -20
       },
       "JNB": {
         "nom": "Johannesburg",
-        "pays": 7,
-        "tonnes": 216,
-        "t_par_depart": 4.2,
+        "pays": 6,
+        "tonnes": 198,
+        "t_par_depart": 3.8,
         "entree_mer": "Durban (~570 km ; 22–35 j)",
-        "cout_avant": 0.77,
-        "cout_apres": 0.61,
-        "delta_pct": -21
+        "desserte": "Route ; avion Johannesburg → Le Caire (Égypte) ; route consolidée Johannesburg → Windhoek → Luanda",
+        "chiffrage": {
+          "pays": 8,
+          "tonnes": 261
+        },
+        "cout_avant": 0.93,
+        "cout_apres": 0.57,
+        "delta_pct": -38
       }
     },
     "cout": {
       "avant": 2.45,
-      "apres": 2.36,
-      "delta": -0.09,
-      "stress_delta": 0.33,
-      "favorable_delta": -0.56,
+      "apres": 1.78,
+      "delta": -0.665,
+      "delta_pct": -27,
+      "stress": 2.23,
+      "stress_delta": -0.22,
+      "favorable": 1.47,
+      "favorable_delta": -0.98,
+      "eur_kg_apres": 2.61,
       "decomposition": {
-        "mer_et_groupage": -0.63,
-        "dernier_troncon": 0.53
-      }
+        "avion_retire": -2.08,
+        "fret_mer": 0.41,
+        "stock_transit": 0.43,
+        "manutention": 0.17,
+        "dernier_troncon": 0.4
+      },
+      "audit_plage_pct": [
+        -22,
+        -35
+      ],
+      "avion_seul_gateways": 2.67
     },
     "part_mer": {
-      "cible": 0.35,
-      "seuil_critique": 0.25,
-      "origin": "C"
+      "cible": 1.0,
+      "seuil_critique": 0.28,
+      "seuil_prudent": 0.7,
+      "origin": "C",
+      "note": "Tout le volume par mer jusqu'aux gateways (décision du 29/11). Seuil critique : 28 % en central, 70 % en prudent."
     },
     "envoi_actuel": {
       "cny": 20000,
@@ -296,7 +328,17 @@
       "detour_cout_meur": 0.11,
       "accra_t": 265
     },
-    "tonnes_reportees_vers_mer": 240
+    "tonnes_reportees_vers_mer": 685,
+    "rattachement": "Champ gateway = rattachement du chiffrage (V9 + Égypte à Johannesburg : 16 et 8 pays, 424 et 261 t). Le schéma révisé (18 et 6 pays, 487 et 198 t) est dans schema_flux_afrique.json.",
+    "egypte": {
+      "tonnes": 45,
+      "gateway": "JNB",
+      "mode": "Mer jusqu'à Durban, puis avion Johannesburg → Le Caire",
+      "cout_meur": 0.18,
+      "variante_direct_shanghai_caire_meur": 0.14,
+      "origin": "C",
+      "note": "Seule destination servie en avion depuis un gateway ; Le Caire pressenti comme porte d'entrée du Moyen-Orient (décision du 30/11)."
+    }
   },
   "inde": {
     "villes": [
@@ -463,22 +505,26 @@
     },
     "cout": {
       "avant": 1.386,
-      "apres": 1.051,
-      "gain": 0.335,
-      "gain_pct": -24,
+      "apres": 0.845,
+      "gain": 0.541,
+      "gain_pct": -39,
       "cout_actuel_eur_kg": 3.2,
       "decomposition": {
-        "avion_groupe": 0.391,
-        "mer_stock_inclus": 0.279,
+        "avion_groupe": 0.0,
+        "mer_stock_inclus": 0.465,
         "livraison": 0.13,
         "loyer": 0.05,
         "exploitation_3pl": 0.16,
         "wms": 0.04
-      }
+      },
+      "cout_apres_eur_kg": 1.95,
+      "gain_v9_60pct": 0.335,
+      "gain_stress": 0.41
     },
     "part_mer": {
-      "cible": 0.6,
-      "origin": "C"
+      "cible": 1.0,
+      "origin": "C",
+      "note": "100 % par mer jusqu'à Nhava Sheva, puis camion ; avion seulement sur urgence client validée, hors budget."
     },
     "gain_selon_part_mer": [
       {
@@ -497,33 +543,38 @@
       {
         "part": 0.8,
         "gain": 0.44
+      },
+      {
+        "part": 1.0,
+        "gain": 0.541,
+        "note": "dossier 30/11, cible retenue"
       }
     ],
     "gain_selon_surface_m2": [
       {
         "m2": 700,
-        "gain": 0.37
+        "gain": 0.576
       },
       {
         "m2": 1000,
-        "gain": 0.359
+        "gain": 0.565
       },
       {
         "m2": 1400,
-        "gain": 0.335
+        "gain": 0.541
       },
       {
         "m2": 1800,
-        "gain": 0.32
+        "gain": 0.526
       },
       {
         "m2": 2000,
-        "gain": 0.303
+        "gain": 0.509
       }
     ],
     "pire_cas_tous_chiffres": {
       "surcout": 0.6,
-      "note": "cas improbable"
+      "note": "calculé à 60 % de mer, à refaire avec le modèle complet"
     },
     "surface": {
       "besoin_m2_an1": 634,
@@ -662,7 +713,8 @@
         },
         "marche_100_pune": 93
       }
-    }
+    },
+    "gain_selon_surface_note": "Gain selon la surface louée, à 100 % de mer (dossier 30/11)."
   },
   "londres": {
     "tonnes": 360,
@@ -758,9 +810,9 @@
       "titre": "Congestion du terminal de Durban",
       "flux": "Afrique austral (mer)",
       "probabilite": "Élevée",
-      "impact": "Moyen",
-      "parade_dossier": "Part par mer plafonnée (alerte à 25 %), air consolidé par Johannesburg en secours, second port d'entrée à qualifier",
-      "statut": "actualité vérifiée 26/11/2026",
+      "impact": "Élevé",
+      "parade_dossier": "Suivi mensuel des délais d'escale, air consolidé par Johannesburg en secours (hors budget), second port d'entrée à qualifier",
+      "statut": "actualité vérifiée 26/11/2026 (navires détournés vers Ngqura, annonce du 18/11)",
       "sources": "Daily Maverick 11/11/2026 ; EWN 18/11/2026",
       "origin": "D",
       "rejouable_v1": true
@@ -783,7 +835,7 @@
       "flux": "Afrique, Inde",
       "probabilite": "Élevée",
       "impact": "Élevé",
-      "parade_dossier": "Basculer en mer seulement les commandes dont le délai client le permet ; air consolidé pour le reste",
+      "parade_dossier": "Stock de sécurité de 7 jours inclus dans le chiffrage ; commandes africaines planifiées à l'avance ; avion maintenu de Johannesburg vers Le Caire et en secours pour les urgences",
       "statut": "général",
       "sources": "",
       "origin": "D",
@@ -819,7 +871,7 @@
       "flux": "Londres",
       "probabilite": "Moyenne",
       "impact": "Moyen",
-      "parade_dossier": "Convoi BRINKS conservé jusqu'à l'accord ; gain non compté",
+      "parade_dossier": "Convoi BRINKS conservé jusqu'à l'accord ; aucun gain de Londres n'est compté dans le budget, donc le gain calculé reste intact",
       "statut": "général",
       "sources": "",
       "origin": "D",
@@ -831,7 +883,7 @@
       "flux": "Inde, Afrique",
       "probabilite": "Moyenne",
       "impact": "Moyen",
-      "parade_dossier": "Plafond 3,58 €/kg par liaison ; contrôle du €/kg au 3e mois ; prix annuels révisables",
+      "parade_dossier": "Plafond de 3,58 €/kg par liaison ; contrôle du €/kg au 3e mois ; prix annuels révisables",
       "statut": "général",
       "sources": "",
       "origin": "D",
@@ -851,11 +903,11 @@
     },
     {
       "id": "R9",
-      "titre": "Volumes du Moyen-Orient inconnus ; hub aérien de Brazzaville non choisi",
+      "titre": "Volumes du Moyen-Orient inconnus ; Le Caire pressenti comme point d'entrée, non confirmé",
       "flux": "Afrique",
       "probabilite": "Élevée",
       "impact": "Faible",
-      "parade_dossier": "Relais ajouté dès que les volumes sont connus ; hub choisi en appel d'offres",
+      "parade_dossier": "Relais ajouté dès que les volumes sont connus ; la liaison aérienne Johannesburg → Le Caire dessert l'Égypte dès le départ",
       "statut": "général",
       "sources": "",
       "origin": "D",
@@ -901,16 +953,17 @@
   "kpis": [
     {
       "id": "part_mer_afrique",
-      "cible": "35 %",
-      "alerte": "25 %",
+      "cible": "100 %",
+      "alerte": "70 %",
       "freq": "Mensuelle",
       "source": "TMS (Consolidation Engine)"
     },
     {
       "id": "part_mer_inde",
-      "cible": "60 %",
+      "cible": "100 %",
       "freq": "Mensuelle",
-      "source": "TMS, WMS"
+      "source": "TMS, WMS",
+      "note": "avion seulement sur urgence client validée"
     },
     {
       "id": "cout_kg_liaison",
@@ -959,6 +1012,12 @@
       "cible": "≤ 4 jours",
       "freq": "Chaque envoi",
       "source": "TMS (Event Manager)"
+    },
+    {
+      "id": "co2e",
+      "cible": "≤ 4,9 kt par an à volumes 2026",
+      "freq": "Trimestrielle",
+      "source": "TMS (Transport Analytics)"
     }
   ],
   "deploiement": [
@@ -970,20 +1029,20 @@
     {
       "vague": 1,
       "nom": "Afrique du Sud",
-      "perimetre": "Gateway Johannesburg : 7 pays, 216 t",
-      "condition": "Gain confirmé (cible −21 %) ; part mer ≥ 25 % ; alerte Durban suivie"
+      "perimetre": "Gateway Johannesburg : 6 pays, 198 t, dont l'Égypte par avion (chiffrage sur 8 pays, 261 t)",
+      "condition": "Gain confirmé (−38 % en modèle, Égypte comprise) ; délais Durban → Johannesburg tenus ; congestion de Durban suivie"
     },
     {
       "vague": 2,
       "nom": "Inde",
       "perimetre": "Bhiwandi, 3PL, 19 villes",
-      "condition": "Contrôle du €/kg au 3e mois ; part mer vers 60 %"
+      "condition": "Contrôle du €/kg au 3e mois ; arrivée d'un conteneur par semaine"
     },
     {
       "vague": 3,
       "nom": "Congo",
-      "perimetre": "Gateway Brazzaville : 17 pays, 469 t",
-      "condition": "Coût par liaison sous le plafond"
+      "perimetre": "Gateway Brazzaville : 18 pays, 487 t (chiffrage sur 16 pays, 424 t)",
+      "condition": "Sortie sous douane à Pointe-Noire ; coût par liaison sous le plafond ; délais par pays tenus"
     },
     {
       "vague": 4,
@@ -994,15 +1053,43 @@
     {
       "vague": 5,
       "nom": "Relais",
-      "perimetre": "Accra (265 t), Afrique du Nord (121 t), Moyen-Orient",
-      "condition": "Volumes connus"
+      "perimetre": "Accra (265 t), Afrique du Nord (121 t), Moyen-Orient via Le Caire (déjà relié par avion à Johannesburg)",
+      "condition": "Volumes de la zone connus"
     }
   ],
   "durable": {
-    "tonnes_reportees_mer_total": 500,
-    "sur_tonnes_flux": 1118,
-    "part": 0.45,
-    "co2e": "n.c. (livrable 8)"
+    "tonnes_reportees_mer_total": 1118,
+    "sur_tonnes_flux": 1478,
+    "part": 0.76,
+    "co2e_t": {
+      "afrique": [
+        8497,
+        498
+      ],
+      "inde": [
+        2150,
+        132
+      ],
+      "londres": [
+        4238,
+        4238
+      ],
+      "total": [
+        14885,
+        4867
+      ]
+    },
+    "co2e_variation_pct": -67,
+    "part_avion_tonnage": 0.27,
+    "part_avion_emissions": 0.93,
+    "egypte_part_emissions_afrique": 0.63,
+    "objectif_2030_t": 7443,
+    "marge_2030_t": {
+      "sans_londres": 133,
+      "avec_londres": 777
+    },
+    "origin": "D",
+    "source": "Livrable 8, bilan carbone (ISO 14083, facteurs ADEME)"
   },
   "plafond_eur_kg": 3.58
 }

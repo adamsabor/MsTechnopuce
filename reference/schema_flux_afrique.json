@@ -1,6 +1,6 @@
 {
-  "source": "Équipe 3 · schéma des flux Afrique révisé (27/11/2026)",
-  "note": "Décrit uniquement les liaisons (modes, ports de transbordement, destinations finales). Aucun chiffre : tonnages, coûts et délais restent ceux de baseline.json et model7_export.json. Les coûts V9 / V7 des gateways ont été calculés sur l'ancien rattachement (Kenya, Tanzanie, Ouganda via Johannesburg ; Angola via Brazzaville).",
+  "source": "Équipe 3 · schéma des flux Afrique révisé (27/11/2026), Égypte rattachée à Johannesburg (30/11/2026)",
+  "note": "Décrit uniquement les liaisons (modes, ports de transbordement, destinations finales). Aucun chiffre : tonnages, coûts et délais restent ceux de baseline.json et model7_export.json. Les coûts du dossier (30/11) sont calculés sur le rattachement V9 avec l'Égypte à Johannesburg (Kenya, Tanzanie, Ouganda via Johannesburg ; Angola via Brazzaville). L'Égypte arrive par mer à Durban puis part en avion de Johannesburg vers Le Caire : seule liaison aérienne depuis un gateway.",
   "noeuds": {
     "pointe-noire": { "nom": "Pointe-Noire", "type": "port", "at": [11.86, -4.78] },
     "bzv": { "nom": "Brazzaville", "type": "gateway", "at": [15.253, -4.252] },
@@ -17,7 +17,6 @@
     "alger": { "nom": "Alger", "type": "port", "at": [3.07, 36.775] },
     "rades": { "nom": "Radès", "type": "port", "at": [10.27, 36.8] },
     "tripoli": { "nom": "Tripoli", "type": "port", "at": [13.19, 32.9] },
-    "alexandrie": { "nom": "Alexandrie", "type": "port", "at": [29.87, 31.19] },
     "dar-es-salaam": { "nom": "Dar es Salaam", "type": "port", "at": [39.29, -6.835] },
     "mombasa": { "nom": "Mombasa", "type": "port", "transbordement": "Ouganda", "at": [39.645, -4.06] },
     "windhoek": { "nom": "Windhoek", "type": "relais", "transbordement": "Angola", "at": [17.08, -22.56] },
@@ -46,7 +45,7 @@
     "luanda": { "nom": "Luanda", "type": "ville", "at": [13.23, -8.84] }
   },
   "couloirs_mer": {
-    "ouest": ["pointe-noire", "lagos", "cotonou", "tema", "abidjan", "monrovia", "conakry", "dakar", "tanger-med", "alger", "rades", "tripoli", "alexandrie"],
+    "ouest": ["pointe-noire", "lagos", "cotonou", "tema", "abidjan", "monrovia", "conakry", "dakar", "tanger-med", "alger", "rades", "tripoli"],
     "est": ["pointe-noire", "dar-es-salaam", "mombasa"]
   },
   "pays": {
@@ -64,7 +63,7 @@
     "Kenya": { "gateway": "BZV", "mer": "mombasa", "route": ["mombasa", "nairobi"] },
     "Ouganda": { "gateway": "BZV", "mer": "mombasa", "route": ["mombasa", "nairobi", "kampala"] },
     "Tanzanie": { "gateway": "BZV", "mer": "dar-es-salaam", "route": ["dar-es-salaam", "dar-es-salaam-ville"] },
-    "Égypte": { "gateway": "BZV", "mer": "alexandrie", "route": ["alexandrie", "le-caire"] },
+    "Égypte": { "gateway": "JNB", "air": ["jnb", "le-caire"] },
     "Maroc": { "gateway": "BZV", "mer": "tanger-med", "route": ["tanger-med", "casablanca"] },
     "Algérie": { "gateway": "BZV", "mer": "alger", "route": ["alger", "alger-ville"] },
     "Tunisie": { "gateway": "BZV", "mer": "rades", "route": ["rades", "tunis"] },

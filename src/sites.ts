@@ -38,7 +38,7 @@ const kmDe = (ids: string[]) => ids.reduce((s, id) => s + (KM[id] ?? 0), 0)
 const kgDe = (noms: string[]) => noms.reduce((s, n) => s + (B.afrique.pays.find((p) => p.nom === n)?.kg_an ?? 0), 0) / 1000
 const nomCourt = (n: string) => n.replace(/\s*\(.*\)$/, '')
 
-/** Origine d'une valeur dépendant des leviers : celle du dossier au réglage V9, Simulateur sinon. */
+/** Origine d'une valeur dépendant des leviers : celle du dossier au réglage du dossier, Simulateur sinon. */
 const live = (l: Leviers, dossier: Origin = 'D'): Origin => (estPreset(l) ? dossier : 'SIM')
 
 function gateway(code: 'JNB' | 'BZV', l: Leviers): Details {
@@ -52,9 +52,9 @@ function gateway(code: 'JNB' | 'BZV', l: Leviers): Details {
   const ex = (n: string) => CHANGEMENTS.find((c) => c.nom === n)
   const change = CHANGEMENTS.some((c) => c.avant === code || c.apres === code)
   return {
-    eyebrow: code === 'JNB' ? 'Gateway · Afrique australe, tout par la route' : 'Gateway Congo · hub principal, feeders maritimes',
+    eyebrow: code === 'JNB' ? 'Gateway · Afrique australe par la route, Égypte par avion' : 'Gateway Congo · hub principal, feeders maritimes',
     title: g.nom,
-    sub: `Entrée par la mer : ${g.entree_mer}.${change ? ` Coûts du dossier calculés sur l’ancien rattachement (${g.pays} pays, ${int(g.tonnes)} t).` : ''}`,
+    sub: `Entrée par la mer : ${g.entree_mer}.${change ? ` Coûts du dossier calculés sur le rattachement V9, Égypte à Johannesburg (${g.chiffrage.pays} pays, ${int(g.chiffrage.tonnes)} t).` : ''}`,
     rows: [
       { k: 'Pays servis', v: String(pays.length), o: 'C' },
       { k: 'Tonnage', v: t(tot), o: 'S' },
@@ -66,7 +66,7 @@ function gateway(code: 'JNB' | 'BZV', l: Leviers): Details {
     chips: pays.map((n) => (ex(n) ? `${n} (ex-${ex(n)!.avant})` : n)),
     note:
       code === 'BZV'
-        ? { title: 'Point ouvert', text: B.risques.find((r) => r.id === 'R9')!.titre, o: 'D' }
+        ? { title: 'Point ouvert', text: 'Afrique de l’Est desservie par la mer depuis Pointe-Noire, par Le Cap (8 691 km jusqu’à Nairobi) : délai et coût à confirmer par l’équipe.', o: 'D' }
         : { title: 'Risque R1 · probabilité élevée', text: `${B.risques[0].titre}. ${B.risques[0].parade_dossier}.`, o: 'D', tone: 'alert' },
   }
 }

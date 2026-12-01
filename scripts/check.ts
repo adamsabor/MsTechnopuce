@@ -5,6 +5,7 @@ import check from '../reference/check.json'
 import {
   B,
   LEVIERS_V9,
+  PRESETS,
   afriqueApres,
   afriqueAvant,
   afriqueEnvoisAn,
@@ -15,6 +16,7 @@ import {
   indeDepartsAn,
   indeGain,
   indeTonnes,
+  pointMortMer,
   scenarioBudget,
   scoreSite,
 } from '../src/engine'
@@ -26,12 +28,12 @@ const calc: Record<string, number[]> = {
   C2: [afriqueAvant(), afriqueApres(L.merAfrique)],
   C3: [indeTonnes(), indeDepartsAn()],
   C4: [indeAvant(), indeApres(L.merInde, L.surfaceM2)],
-  C5: [0, 0.4, 0.6, 0.8].map((p) => indeGain(p, L.surfaceM2)),
+  C5: [0, 0.4, 0.6, 0.8, 1].map((p) => indeGain(p, L.surfaceM2)),
   C6: [700, 1000, 1400, 1800, 2000].map((m2) => indeGain(L.merInde, m2)),
   C7: [budget(L).total],
   C8: [scenarioBudget('favorable').total, scenarioBudget('stress').total],
   C9: [scoreSite('Bhiwandi'), scoreSite('Pune')],
-  C10: [B.afrique.part_mer.seuil_critique, B.afrique.part_mer.cible],
+  C10: [pointMortMer(L)!, pointMortMer(PRESETS.stress)!, B.afrique.part_mer.cible, B.inde.part_mer.cible],
 }
 
 const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(4))
@@ -48,5 +50,5 @@ for (const c of check.checks) {
   console.log(`        attendu ${attendu.map(fmt).join(' / ')}   obtenu ${(obtenu ?? []).map(fmt).join(' / ')}   tol ${tol === 1e-9 ? 'exact' : tol}`)
 }
 console.log('')
-console.log(ko === 0 ? `\x1b[32m10/10 chiffres clés conformes au dossier V9.\x1b[0m` : `\x1b[31m${ko} écart(s).\x1b[0m`)
+console.log(ko === 0 ? `\x1b[32m10/10 chiffres clés conformes au dossier du 30/11.\x1b[0m` : `\x1b[31m${ko} écart(s).\x1b[0m`)
 process.exit(ko === 0 ? 0 : 1)

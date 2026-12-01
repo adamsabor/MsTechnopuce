@@ -3,7 +3,7 @@
  *
  * Les amplitudes sont des hypothèses de l'équipe, absentes du dossier : elles arrivent vides
  * (`[à fixer]`) et aucun résultat n'est calculé tant qu'elles ne sont pas toutes saisies et validées.
- * Les coûts des plans de repli n'utilisent que le dossier V9, le modèle V7 et ces paramètres.
+ * Les coûts des plans de repli n'utilisent que le dossier du 30/11, le modèle V7 et ces paramètres.
  */
 import { B, M7, afriqueApres, afriqueGateways, indeGain, type Leviers, type Origin } from './engine'
 import { T_BZV, T_INDE, T_JNB } from './flows'
@@ -207,7 +207,7 @@ export function impact(r: RiskId, p: Params, l: Leviers): Impact | null {
       {
         id: 'controle',
         titre: 'Contrôle du €/kg au 3e mois',
-        detail: `Écart détecté au contrôle mensuel, prix renégociés après ${Math.min(semaines, CONTROLE_SEMAINES)} semaines (hypothèse : retour au niveau V9).`,
+        detail: `Écart détecté au contrôle mensuel, prix renégociés après ${Math.min(semaines, CONTROLE_SEMAINES)} semaines (hypothèse : retour au niveau du dossier).`,
         cout: ctrl,
         origin: 'SIM',
         dossier: true,

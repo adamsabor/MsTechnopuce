@@ -361,7 +361,7 @@ const COURT: Record<string, string> = {
   R6: 'Accord VISA/MasterCard',
   R7: 'Tarifs et change',
   R8: 'Douane à équiper',
-  R9: 'Moyen-Orient, hub BZV',
+  R9: 'Moyen-Orient via Le Caire',
   R10: 'Import Chine → Inde',
   R11: 'Droits et sanctions',
   R12: 'Malacca et Ormuz',

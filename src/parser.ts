@@ -27,7 +27,7 @@ const NAV: { mots: string[]; cmd: Commande }[] = [
   { mots: ['disruption', 'risque', 'choc', 'crise'], cmd: { type: 'aller', tab: 'disruption', label: 'Aller à Disruption' } },
   { mots: ['compar'], cmd: { type: 'aller', tab: 'comparer', label: 'Comparer les réglages' } },
   { mots: ['present', 'soutenance', 'diapo'], cmd: { type: 'action', action: 'presenter', label: 'Lancer la présentation' } },
-  { mots: ['baseline', 'reinitialiser', 'remettre', 'v9'], cmd: { type: 'action', action: 'baseline', label: 'Revenir à la baseline V9' } },
+  { mots: ['baseline', 'reinitialiser', 'remettre', 'v9', 'dossier'], cmd: { type: 'action', action: 'baseline', label: 'Revenir au dossier' } },
   { mots: ['enregistr', 'sauvegard'], cmd: { type: 'action', action: 'enregistrer', label: 'Enregistrer le réglage actuel' } },
 ]
 

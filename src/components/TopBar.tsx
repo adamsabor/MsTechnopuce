@@ -66,12 +66,12 @@ export function TopBar() {
           </Btn>
           <div
             className="ml-2 hidden items-center gap-2 rounded-full border border-line bg-white py-1 pl-1.5 pr-3 text-[12px] font-medium text-ink-2 lg:inline-flex"
-            title="Les chiffres du dossier V9 (25/11/2026) ne sont jamais modifiés par le simulateur."
+            title="Les chiffres du dossier du 30/11/2026 ne sont jamais modifiés par le simulateur."
           >
             <span className="grid h-5 w-5 place-items-center rounded-full bg-ink text-white">
               <Lock size={11} strokeWidth={2.5} />
             </span>
-            Baseline V9 verrouillée
+            Dossier 30/11 verrouillé
           </div>
         </div>
       </div>

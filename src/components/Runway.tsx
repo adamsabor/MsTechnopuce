@@ -61,11 +61,17 @@ export function Runway({ points, active, plafond, onPick }: { points: RunwayPoin
           style={{ boxShadow: '0 1px 4px rgba(15,27,45,.28)' }}
         />
       </div>
-      {points.map((p) => (
+      {points.map((p) => {
+        // Étiquettes proches (moins de 18 % de la règle) : on les écarte, la gauche alignée à droite, la droite à gauche.
+        const proche = (q: RunwayPoint) => q.id !== p.id && Math.abs(X(q.value) - X(p.value)) < 18
+        const voisinDroite = points.some((q) => proche(q) && q.value > p.value)
+        const voisinGauche = points.some((q) => proche(q) && q.value < p.value)
+        const ancre = voisinDroite && !voisinGauche ? '-translate-x-full pr-1 text-right' : voisinGauche && !voisinDroite ? 'pl-1 text-left' : '-translate-x-1/2 text-center'
+        return (
         <button
           key={p.id}
           onClick={() => onPick(p.id)}
-          className="absolute top-[46px] -translate-x-1/2 text-center"
+          className={`absolute top-[46px] ${ancre}`}
           style={{ left: `${X(p.value)}%` }}
         >
           <div className={`text-[11px] font-semibold uppercase tracking-[0.06em] transition-colors duration-200 ${p.id === act.id ? 'text-ink' : 'text-faint'}`}>
@@ -73,7 +79,8 @@ export function Runway({ points, active, plafond, onPick }: { points: RunwayPoin
           </div>
           <div className={`text-[13px] tnum transition-colors duration-200 ${p.id === act.id ? 'text-ink' : 'text-muted'}`}>{num(p.value)}</div>
         </button>
-      ))}
+        )
+      })}
     </div>
   )
 }

@@ -2,8 +2,9 @@
  * Schéma des flux Afrique révisé par l'équipe (reference/schema_flux_afrique.json).
  *
  * Décrit les liaisons seulement : modes, ports de transbordement, destinations finales.
- * Tonnages par pays : dossier V9. Les coûts V9 / V7 des gateways restent ceux du dossier,
- * calculés sur l'ancien rattachement (voir `CHANGEMENTS`).
+ * Tonnages par pays : sujet. Les coûts des gateways sont ceux du dossier du 30/11, calculés sur le
+ * rattachement V9 avec l'Égypte à Johannesburg (voir `CHANGEMENTS`). L'Égypte est la seule liaison
+ * aérienne depuis un gateway (Johannesburg → Le Caire).
  */
 import { B } from './engine'
 import data from '../reference/schema_flux_afrique.json'
@@ -28,6 +29,8 @@ export interface PaysSchema {
   mer?: string
   /** Chaîne routière (identifiants de nœuds). */
   route: string[]
+  /** Liaison aérienne depuis la gateway (identifiants de nœuds), ex. Johannesburg → Le Caire. */
+  air: string[]
   /** Livraison sur place (pays de la gateway). */
   local?: string
   /** Nœud de livraison finale. */
@@ -40,7 +43,7 @@ const D = data as unknown as {
   source: string
   noeuds: Record<string, { nom: string; type: TypeNoeud; at: [number, number]; transbordement?: string }>
   couloirs_mer: Record<string, string[]>
-  pays: Record<string, { gateway: Gw; mer?: string; route?: string[]; local?: string }>
+  pays: Record<string, { gateway: Gw; mer?: string; route?: string[]; air?: string[]; local?: string }>
 }
 
 export const SOURCE_SCHEMA = D.source
@@ -62,15 +65,16 @@ function escalesVers(port: string): string[] {
 export const SCHEMA_PAYS: Record<string, PaysSchema> = Object.fromEntries(
   Object.entries(D.pays).map(([nom, p]) => {
     const route = p.route ?? []
-    const fin = p.local ?? route[route.length - 1] ?? p.mer!
-    return [nom, { nom, gateway: p.gateway, mer: p.mer, route, local: p.local, fin, escales: p.mer ? escalesVers(p.mer) : [] }]
+    const air = p.air ?? []
+    const fin = p.local ?? air[air.length - 1] ?? route[route.length - 1] ?? p.mer!
+    return [nom, { nom, gateway: p.gateway, mer: p.mer, route, air, local: p.local, fin, escales: p.mer ? escalesVers(p.mer) : [] }]
   }),
 )
 
 /** Gateway d'un pays dans le schéma révisé (repli : rattachement du dossier). */
 export const gatewayDe = (nom: string): Gw => SCHEMA_PAYS[nom]?.gateway ?? (B.afrique.pays.find((p) => p.nom === nom)?.gateway as Gw)
 
-/** Pays dont le rattachement diffère du dossier V9. */
+/** Pays dont le rattachement du schéma révisé diffère de celui du chiffrage (V9 + Égypte à Johannesburg). */
 export const CHANGEMENTS = B.afrique.pays
   .filter((p) => SCHEMA_PAYS[p.nom] && SCHEMA_PAYS[p.nom].gateway !== p.gateway)
   .map((p) => ({ nom: p.nom, avant: p.gateway as Gw, apres: SCHEMA_PAYS[p.nom].gateway }))
@@ -86,6 +90,7 @@ export function itineraire(nom: string): string {
   const s = SCHEMA_PAYS[nom]
   if (!s) return ''
   if (s.local) return `Distribution locale depuis ${NOEUDS[s.local].nom}`
+  if (s.air.length) return `${s.gateway === 'JNB' ? 'Durban → route → ' : ''}${s.air.map((x) => NOEUDS[x].nom).join(' → avion → ')}`
   const parts: string[] = []
   if (s.mer) parts.push(`Pointe-Noire → mer → ${NOEUDS[s.mer].nom}`)
   const r = s.mer ? s.route.slice(1) : s.route

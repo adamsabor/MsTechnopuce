@@ -147,7 +147,7 @@ export function Overview() {
             </div>
             {scenario === 'stress' && (
               <p className="mt-3 max-w-[52ch] text-[13px] leading-relaxed text-muted">
-                Hors coût financier du stock, le stress revient à {num(B.budget_scenarios.stress_hors_cout_financier_stock)} M€, sous le plafond.
+                Même en stress, le budget reste sous le plafond ; hors coût financier du stock, il descend à {num(B.budget_scenarios.stress_hors_cout_financier_stock)} M€.
               </p>
             )}
             {scenario !== 'stress' && (
@@ -175,7 +175,11 @@ export function Overview() {
                 v={pct(Math.abs(shown.total - B.budget_sujet.total) / B.budget_scenarios.pfo_meur, 2)}
                 o="D"
               />
-              <Fact k="Tonnage basculé vers la mer" v={`${int(B.durable.tonnes_reportees_mer_total)} t sur ${int(B.durable.sur_tonnes_flux)} t`} o="D" />
+              <Fact
+                k={`CO2e, ${int(B.durable.tonnes_reportees_mer_total)} t reportées vers la mer`}
+                v={`${num(B.durable.co2e_t.total[0] / 1000, 1)} → ${num(B.durable.co2e_t.total[1] / 1000, 1)} kt (${B.durable.co2e_variation_pct} %)`}
+                o="D"
+              />
             </div>
             {modified && (
               <button

@@ -67,7 +67,7 @@ const sea = (port: string) => [at('shanghai'), ...R.mer[port]] as LonLat[]
 const kgPays = Object.fromEntries(B.afrique.pays.map((p) => [p.nom, p.kg_an])) as Record<string, number>
 const tonnesDe = (pays: string[]) => pays.reduce((s, n) => s + (kgPays[n] ?? 0), 0) / 1000
 const tonnesGateway = (gw: string) => B.afrique.pays.filter((p) => p.gateway === gw).reduce((s, p) => s + p.kg_an, 0) / 1000
-/** Tonnage par gateway selon le rattachement du dossier V9 (base des coûts V9 / V7). */
+/** Tonnage par gateway selon le rattachement du chiffrage (V9 + Égypte à Johannesburg), base des coûts. */
 export const T_JNB = tonnesGateway('JNB')
 export const T_BZV = tonnesGateway('BZV')
 const paysSchema = (gw: string, f: (p: (typeof SCHEMA_PAYS)[string]) => boolean = () => true) =>
@@ -105,13 +105,14 @@ function aretes(): FlowGeom[] {
     const gw = p.gateway === 'JNB' ? 'jnb' : 'bzv'
     p.escales.forEach((x, i) => i > 0 && add('mer', p.escales[i - 1], x, p.nom, gw))
     p.route.forEach((x, i) => i > 0 && add('route', p.route[i - 1], x, p.nom, gw))
+    p.air.forEach((x, i) => i > 0 && add('air', p.air[i - 1], x, p.nom, gw))
   }
   const premiers = Object.fromEntries(Object.entries(COULOIRS).map(([nom, c]) => [`${c[0]}>${c[1]}`, { nom, c }]))
   return [...m.values()].map((e) => {
     const k = `${e.a}>${e.b}`
     const A = NOEUDS[e.a].at
     const Bp = NOEUDS[e.b].at
-    const path = e.mode === 'mer' ? (R.mer[k] as LonLat[]) : (R.route[k] ?? arc(A, Bp, 0.06, 8))
+    const path = e.mode === 'mer' ? (R.mer[k] as LonLat[]) : e.mode === 'air' ? geodesic(A, Bp, 48) : (R.route[k] ?? arc(A, Bp, 0.06, 8))
     const tr = NOEUDS[e.b].transbordement && e.mode === 'mer' ? NOEUDS[e.b].transbordement : undefined
     let bulle: Bulle | undefined
     const pr = premiers[k]
@@ -119,6 +120,7 @@ function aretes(): FlowGeom[] {
       const ports = pr.c.length - 1
       bulle = { f: pr.nom === 'est' ? 0.35 : 0.5, prio: 50, texte: (t) => `Feeder mer · ${tAn(t)} · ${ports} port${ports > 1 ? 's' : ''}`, o: 'C' }
     }
+    if (e.mode === 'air') bulle = { f: 0.5, prio: 60, texte: (t) => `Avion · ${tAn(t)} · ${e.pays.join(', ')}`, o: 'C' }
     return g({
       id: `afr-${e.mode}-${k}`,
       mode: e.mode,
@@ -128,7 +130,7 @@ function aretes(): FlowGeom[] {
       from: nid(e.a),
       to: nid(e.b),
       path,
-      km: e.mode === 'mer' ? R.km[`mer:${k}`] : R.km[k],
+      km: e.mode === 'mer' ? R.km[`mer:${k}`] : e.mode === 'air' ? undefined : R.km[k],
       pays: e.pays,
       transbordement: tr,
       bulle,
@@ -143,6 +145,7 @@ export function tronconsDe(nom: string): string[] {
   const ids: string[] = []
   p.escales.forEach((x, i) => i > 0 && ids.push(`afr-mer-${p.escales[i - 1]}>${x}`))
   p.route.forEach((x, i) => i > 0 && ids.push(`afr-route-${p.route[i - 1]}>${x}`))
+  p.air.forEach((x, i) => i > 0 && ids.push(`afr-air-${p.air[i - 1]}>${x}`))
   return ids
 }
 

@@ -24,7 +24,7 @@ export function Compare() {
   const [edit, setEdit] = useState<string | null>(null)
 
   const cols: Col[] = [
-    ...SCENARIOS.map((s) => ({ id: s.id, nom: s.id === 'central' ? 'Central · dossier V9' : s.label, leviers: PRESETS[s.id], kind: 'preset' as const })),
+    ...SCENARIOS.map((s) => ({ id: s.id, nom: s.id === 'central' ? 'Central · dossier' : s.label, leviers: PRESETS[s.id], kind: 'preset' as const })),
     ...saved.map((s) => ({ id: s.id, nom: s.nom, leviers: s.leviers, kind: 'saved' as const })),
   ]
   if (!estPreset(leviers) && !saved.some((s) => same(s.leviers, leviers)))
@@ -36,7 +36,7 @@ export function Compare() {
 
   const rows: { k: string; v: (r: (typeof res)[number]) => React.ReactNode; strong?: boolean }[] = [
     { k: 'Écart au plafond', v: (r) => <span className={r.b.marge > 0 ? 'text-alert' : 'text-accent-ink'}>{r.b.marge > 0 ? `+${num(r.b.marge)}` : signed(r.b.marge)} M€</span> },
-    { k: 'vs central (V9)', v: (r) => (r.c.id === 'central' ? <span className="text-faint">référence</span> : <span className={r.b.total > v9.total ? 'text-alert' : 'text-accent-ink'}>{signed(r.b.total - v9.total)} M€</span>) },
+    { k: 'vs central (dossier)', v: (r) => (r.c.id === 'central' ? <span className="text-faint">référence</span> : <span className={r.b.total > v9.total ? 'text-alert' : 'text-accent-ink'}>{signed(r.b.total - v9.total)} M€</span>) },
     { k: 'Coût Afrique', v: (r) => `${num(r.b.afrique.apres)} M€` },
     { k: 'Coût Inde', v: (r) => `${num(r.b.inde.apres, 3)} M€` },
     {

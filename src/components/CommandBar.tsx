@@ -14,7 +14,7 @@ const NAV: Commande[] = [
   { type: 'aller', tab: 'comparer', label: 'Comparer les réglages' },
   { type: 'action', action: 'presenter', label: 'Lancer la présentation' },
   { type: 'action', action: 'enregistrer', label: 'Enregistrer le réglage actuel' },
-  { type: 'action', action: 'baseline', label: 'Revenir à la baseline V9' },
+  { type: 'action', action: 'baseline', label: 'Revenir au dossier' },
 ]
 
 interface Item {

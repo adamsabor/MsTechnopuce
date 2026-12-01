@@ -307,3 +307,36 @@ Suggestion du professeur : alimenter l'IA par des données historiques (CSV) pou
   - R1 Durban à 70 % (base 52 %), critique en novembre-décembre 2026 ;
   - production Chine en pic autour du nouvel an chinois 2027 ;
   - la prévision confirme les probabilités du dossier pour les 5 risques du registre.
+
+## Itération 10 · Réalignement sur le dossier technique du 30/11/2026
+
+- **Résumé du dossier** : `docs/RESUME_DOSSIER_TECHNIQUE.md` (problème, solution, Afrique, Inde, Londres, budget, garde-fous, risques, carbone, et ce que cela change dans l'outil).
+- **Décisions appliquées** :
+  - Afrique 100 % par mer jusqu'aux gateways, dans les trois scénarios ;
+  - Égypte rattachée à Johannesburg : mer jusqu'à Durban, puis avion Johannesburg → Le Caire. C'est la seule liaison aérienne depuis un gateway ;
+  - Inde 100 % par mer (Nhava Sheva puis camion).
+- **Modèle** : `export_model7.py` applique ces décisions au modèle V7 sans toucher à ses formules. Il retrouve le dossier :
+  - Afrique 1,78 / 2,23 / 1,47 M€ ;
+  - seuils 28 % et 70 % ;
+  - budget central 68,79 M€.
+  - La courbe est exportée de 0 à 100 % de mer.
+- **Baseline** (`reference/baseline.json`) :
+  - budgets 68,79 / 69,38 / 68,46 ;
+  - Afrique 2,45 → 1,78 ; Inde 1,386 → 0,845 ;
+  - courbes Inde à 100 % ;
+  - gateways 18 / 6 pays (chiffrage 16 / 8) ;
+  - Égypte, risques R1 / R3 / R9, indicateurs (mer 100 %, alerte 70 %, CO2e), vagues, bilan carbone.
+- **Contrôle** : `npm run check` vérifie les 10 chiffres clés du 30/11 (10/10).
+- **Inde, stress et favorable** : le dossier recalcule l'Inde à partir de la V9 (+0,21). Le modèle seul donne 69,39 / 68,45 ; l'outil se cale sur les budgets publiés, soit environ 0,01 M€ d'écart, signalé comme point ouvert.
+- **Carte** :
+  - arc avion Johannesburg → Le Caire (45 t) ;
+  - Alexandrie retirée du couloir maritime ouest ;
+  - la congestion de Durban se propage désormais jusqu'au Caire.
+- **Écrans** :
+  - textes « V9 » remplacés par « dossier du 30/11 » ;
+  - présentation : « Sous le plafond dans les trois scénarios » ;
+  - fait carbone sur la vue d'ensemble ;
+  - axe budgétaire élargi (68,1 → 70,8) ;
+  - étiquettes de la fourchette écartées quand elles sont proches ;
+  - R9 « Moyen-Orient via Le Caire » ;
+  - corpus de la cellule de crise mis à jour, avec un passage carbone.

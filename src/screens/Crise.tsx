@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, Check, ChevronDown, CircleAlert, Loader2, Map as MapIcon, RotateCcw, X } from 'lucide-react'
 import { B } from '../engine'
@@ -9,6 +9,8 @@ import { OriginBadge } from '../components/OriginBadge'
 import { useCrise, type Etape } from '../ia/store'
 import { chiffrage, citationsInvalides, INTENSITES, NIVEAUX_I, NIVEAUX_P, nombresDe, paramsChoc, requete, statut, type Cotation, type Intensite, type Mission, type Resultat, type Source, type Statut } from '../ia/analyse'
 import { ARBRE, POINTS, corpus } from '../ia/corpus'
+
+const CriseCarte = lazy(() => import('../components/CriseCarte'))
 
 // ---------------------------------------------------------------------------
 // Alertes d'exemple (fictives, rédigées pour la démonstration)
@@ -298,7 +300,7 @@ function Domino() {
             className="inline-flex items-center gap-1 text-[11.5px] font-medium text-accent hover:underline"
             title={surCarte ? 'Affiché sur la carte' : undefined}
           >
-            <MapIcon size={12} /> Voir sur la carte
+            <MapIcon size={12} /> Grande carte
           </button>
         )
       }
@@ -307,7 +309,10 @@ function Domino() {
         <p className="text-[12.5px] text-muted">Le modèle n’a désigné aucun point précis du réseau.</p>
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
+          <Suspense fallback={<div className="h-[340px] rounded-[12px] border border-line bg-[#E4EAF2]" />}>
+            <CriseCarte />
+          </Suspense>
+          <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[12px]">
             {r.points_touches.map((id) => (
               <span key={id} className="rounded-[6px] bg-alert-soft px-1.5 py-[2px] font-semibold text-alert">
                 {nomPoint(id)}

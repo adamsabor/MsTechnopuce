@@ -356,3 +356,15 @@ Suggestion du professeur : alimenter l'IA par des données historiques (CSV) pou
   - `lire()` compte les identifiants écartés par les listes fermées ;
   - méthode de la prévision en 3 étapes dans l'historique.
 - **Essai réel** (R1 forte, ERNIE 5.5 Flash) : 9 passages sur 77, 9 sources citées, 5/5 chiffres retrouvés, aucun identifiant inventé ; plan « attendre » confirmé par le moteur.
+
+## Itération 12 · Disruption : mini-carte de la crise
+
+- `src/components/CriseCarte.tsx`, chargé à la demande, s'affiche dans le bloc « Effet domino », à côté de la note de l'IA :
+  - points touchés en rouge ;
+  - propagation animée tronçon par tronçon (420 ms par tronçon, ordre du parcours en largeur de `propager`) ;
+  - compteur de tronçons et de t/an exposées ;
+  - bouton « Rejouer ».
+- `MapCanvas` accepte un `cadre` facultatif : la mini-carte se cale sur les points touchés et les pays en aval.
+- `positionPoint` est déplacé dans `schemaAfrique.ts`, partagé avec la grande carte.
+- Choix de l'équipe : les amplitudes restent proposées par l'IA puis validées (pas de calage automatique).
+- Essai réel (R1 forte) : Durban touché, 8 tronçons, 6 pays, 198 t/an exposées.

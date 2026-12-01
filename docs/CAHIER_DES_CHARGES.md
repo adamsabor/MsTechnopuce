@@ -372,6 +372,12 @@ python3 scripts/build_routes.py <dossier_routes> # recalcul des tracés (préreq
   - Le délai est le transit principal moyen, pondéré par le tonnage, avec les jours du modèle V7.
   - Le carbone est interpolé entre les points du livrable 8 : 498 t à 100 % de mer, 8 497 t tout en avion ; Inde 132 t à 100 % de mer, 1 053 t à 60 %. Il n’y a jamais d’extrapolation.
 - **Présentation, étape 2 « La transformation »** : la carte montre les envois directs d’aujourd’hui, puis se replie sur le nouveau schéma. L’ancien réseau reste en filigrane gris. Trois compteurs suivent la bascule : 900 → 104 envois, 70,00 → 68,79 M€, 14,9 → 4,9 kt. Un bouton permet de rejouer l’animation.
+- **Mini-carte de la crise** (cellule de crise, bloc « Effet domino ») :
+  - les points touchés apparaissent en rouge ;
+  - la crise se propage tronçon par tronçon, dans l'ordre du parcours du réseau calculé par le code ;
+  - la carte se cadre sur la zone touchée ;
+  - un compteur de tronçons et de tonnes exposées suit la propagation ;
+  - un bouton rejoue l'animation, et un lien ouvre la grande carte.
 - **IA expliquée** :
   - « Comment l’IA travaille » présente les quatre rôles : le dossier recherche, le modèle rédige et cite, le moteur chiffre, l’équipe valide. La liste des garde-fous suit.
   - « Comment cette note a été produite » retrace, pour chaque analyse, les six étapes réelles :

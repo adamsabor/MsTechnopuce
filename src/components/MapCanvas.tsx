@@ -219,6 +219,8 @@ interface Props {
   reference: Reference | null
   /** Alerte analysée par la cellule de crise : points touchés et flux en aval. */
   crise: CriseCarte | null
+  /** Cadre imposé (remplace celui de la vue), ex. la zone touchée par une crise. */
+  cadre?: [[number, number], [number, number]]
 }
 
 export interface CriseCarte {
@@ -235,7 +237,7 @@ export interface Reference {
 
 const NOM_MODE = { mer: 'Mer', air: 'Avion', route: 'Route' }
 
-export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, padRight, padLeft, padBottom, avoid, choc, reference, crise }: Props) {
+export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, padRight, padLeft, padBottom, avoid, choc, reference, crise, cadre }: Props) {
   const el = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
   const overlay = useRef<MapboxOverlay | null>(null)
@@ -254,11 +256,12 @@ export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, p
     vue,
     reference,
     crise,
+    cadre: cadre as Props['cadre'],
     userMoved: false,
     padding: () => ({ top: 64, bottom: 56, left: 40, right: 40 }),
   })
-  Object.assign(st.current, { visible, selected, onSelect, choc, schema, vue, reference, crise, surface: leviers.surfaceM2 })
-  st.current.padding = () => ({ top: 64, bottom: padBottom + 16, left: 40 + padLeft, right: 40 + padRight })
+  Object.assign(st.current, { visible, selected, onSelect, choc, schema, vue, reference, crise, cadre, surface: leviers.surfaceM2 })
+  st.current.padding = () => ({ top: cadre ? 36 : 64, bottom: padBottom + 16, left: (cadre ? 28 : 40) + padLeft, right: (cadre ? 28 : 40) + padRight })
   if (st.current.avoid !== avoid) st.current.moved = true
   st.current.avoid = avoid
 
@@ -276,13 +279,13 @@ export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, p
       const m = new maplibregl.Map({
         container: el.current,
         style: style(world),
-        bounds: BOUNDS.monde,
+        bounds: cadre ?? BOUNDS[vue],
         fitBoundsOptions: { padding: { top: 60, bottom: 40, left: 40, right: 40 } },
         attributionControl: false,
         dragRotate: false,
         pitchWithRotate: false,
         touchPitch: false,
-        minZoom: 1.6,
+        minZoom: cadre ? 0.5 : 1.6,
         maxZoom: 8,
       })
       m.touchZoomRotate.disableRotation()
@@ -354,7 +357,7 @@ export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, p
       })
       m.on('resize', () => {
         st.current.moved = true
-        if (!st.current.userMoved) m.fitBounds(BOUNDS[st.current.vue], { padding: st.current.padding(), duration: 0 })
+        if (!st.current.userMoved) m.fitBounds(st.current.cadre ?? BOUNDS[st.current.vue], { padding: st.current.padding(), duration: 0 })
       })
       const loop = (now: number) => {
         ov.setProps({ layers: layers(now, reduce) })
@@ -380,8 +383,9 @@ export function MapCanvas({ leviers, schema, visible, vue, selected, onSelect, p
   useEffect(() => {
     if (!ready || !map.current) return
     st.current.userMoved = false
-    map.current.fitBounds(BOUNDS[vue], { padding: st.current.padding(), duration: 900, essential: true })
-  }, [ready, vue])
+    map.current.fitBounds(cadre ?? BOUNDS[vue], { padding: st.current.padding(), duration: 900, essential: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, vue, JSON.stringify(cadre)])
 
   useEffect(() => {
     const m = map.current

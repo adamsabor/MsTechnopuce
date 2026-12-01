@@ -8,7 +8,7 @@
  */
 import { B } from './engine'
 import data from '../reference/schema_flux_afrique.json'
-import type { LonLat } from './geo'
+import { SITE, VILLES_IN, type LonLat } from './geo'
 
 export type Gw = 'JNB' | 'BZV'
 export type TypeNoeud = 'port' | 'gateway' | 'relais' | 'ville'
@@ -99,4 +99,13 @@ export function itineraire(nom: string): string {
     parts.push(`route → ${r.map((x) => NOEUDS[x].nom).join(' → ')}`)
   }
   return parts.join(' → ')
+}
+
+/** Coordonnées d'un point du réseau (site, nœud du schéma, pays ou ville), désigné par la cellule de crise. */
+export function positionPoint(id: string): LonLat | undefined {
+  if (SITE[id]) return SITE[id].at
+  if (id.startsWith('n:')) return NOEUDS[id.slice(2)]?.at
+  if (id.startsWith('pays:')) return finDe(id.slice(5))
+  if (id.startsWith('ville:')) return VILLES_IN[id.slice(6)]
+  return undefined
 }

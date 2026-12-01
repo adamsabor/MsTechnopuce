@@ -39,8 +39,8 @@ import { lectureBudget } from '../copy'
 import { flows, type Schema } from '../flows'
 import { useCrise } from '../ia/store'
 import { POINTS } from '../ia/corpus'
-import { SITE, VILLES_IN, type LonLat } from '../geo'
-import { NOEUDS, finDe } from '../schemaAfrique'
+import type { LonLat } from '../geo'
+import { positionPoint } from '../schemaAfrique'
 
 const DRAWER_W = 372
 const PAD_LEGENDE = 92
@@ -751,15 +751,6 @@ const COUCHES: [keyof Visible, string][] = [
   ['pays', 'Clients'],
   ['vehicules', 'Véhicules'],
 ]
-
-/** Coordonnées d'un point désigné par la cellule de crise. */
-function positionPoint(id: string): LonLat | undefined {
-  if (SITE[id]) return SITE[id].at
-  if (id.startsWith('n:')) return NOEUDS[id.slice(2)]?.at
-  if (id.startsWith('pays:')) return finDe(id.slice(5))
-  if (id.startsWith('ville:')) return VILLES_IN[id.slice(6)]
-  return undefined
-}
 
 export default function MapScreen() {
   const { leviers: l, choc, setTab } = useSim()

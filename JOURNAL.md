@@ -444,3 +444,14 @@ Suggestion du professeur : alimenter l'IA par des données historiques (CSV) pou
 - Frise : une étiquette ne s'affiche que si elle ne chevauche pas la crise suivante ; les autres se lisent au survol.
 - Le texte sur les biais se calcule désormais à partir des données (risques sans épisode, risques à un seul épisode).
 - Non retenus faute de source sûre : grève Transnet de 2025 (issue non confirmée), incidents de Pointe-Noire (aucun trouvé), vents à Durban en 2024 (port non identifié).
+
+## Itération 19 · La soutenance dans « Présenter »
+
+- Le mode Présentation devient la soutenance de l'équipe : les 20 diapositives du support (`docs/MS TECHNOPUCE · Soutenance Équipe 3.pptx`), rubriques, titres, problématiques, textes et notes repris **mot pour mot**, dans le design du simulateur. Seule adaptation : « barre orange » → « barre bleue ».
+- **Scène 16:9** (1600 × 900 à l'échelle) ; rythme du support gardé (sombre pour 1, 4, 19, 20 ; bleu pour l'Inde, diapo 9).
+- **Graphiques tirés de `baseline.json`** : budget par poste, scores des sites, coût Inde par poste, cascade Afrique, émissions, matrice des 12 risques.
+- **Diapos vivantes** : réseau tracé en ouverture ; carte qui se replie sur les gateways (diapo 6) ; preuve des quatre pondérations (diapo 7) ; curseur « part par mer » du moteur (diapo 10, 50 % → central −8 %, prudent +6 %) ; échanges TMS ⇄ WMS animés (diapo 15).
+- **Démonstrations** : carte, leviers, salle de crise (R1 ou risque cliqué), vue d'ensemble ; bandeau « Retour à la soutenance · diapo n ».
+- **Plan « Le fil des titres »** avec recherche pour les questions du jury ; **notes** (N) ; **mode orateur** (O) dans une seconde fenêtre synchronisée (BroadcastChannel) : diapo courante et suivante, relais entre orateurs, chronomètres, notes. Écran noir (B), saut par numéro.
+- Vérifié dans le navigateur : 20 diapos capturées, aucune erreur console ; flèche dans la fenêtre orateur → la diapo projetée passe de 9 à 10 ; démonstration diapo 18 → salle de crise sur R1 → retour à la diapo 18. `npm run check` 10/10, build OK.
+- À relire par l'équipe (textes laissés tels quels) : « Dossier du 2/12 » (diapo 17) face au dossier du 30/11 de l'outil ; « 11 perturbations » dans les notes de la diapo 16 contre 24 crises ; phrase répétée dans les prochaines étapes (diapo 20).

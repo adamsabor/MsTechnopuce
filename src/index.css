@@ -102,3 +102,10 @@
     transition-duration: 1ms !important;
   }
 }
+
+/* Soutenance : tracé progressif d'une route (chemin de longueur normalisée à 1). */
+@keyframes tracer {
+  to {
+    stroke-dashoffset: 0;
+  }
+}

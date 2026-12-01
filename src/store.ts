@@ -63,6 +63,13 @@ interface State {
   renommer: (id: string, nom: string) => void
   setPalette: (v: boolean) => void
   setPresentation: (v: boolean) => void
+  /** Diapo courante de la soutenance (gardée quand on sort pour une démonstration). */
+  diapo: number
+  setDiapo: (i: number) => void
+  /** Sortie de la soutenance vers un écran du simulateur : affiche « Retour à la soutenance ». */
+  retour: boolean
+  /** Quitte la soutenance pour montrer un écran du simulateur, en gardant la diapo. */
+  demontrer: (t: Tab) => void
 }
 
 const tabFromHash = (): Tab => {
@@ -151,7 +158,14 @@ export const useSim = create<State>((set, get) => ({
     set({ saved })
   },
   setPalette: (palette) => set({ palette }),
-  setPresentation: (presentation) => set({ presentation }),
+  setPresentation: (presentation) => set(presentation ? { presentation, retour: false } : { presentation }),
+  diapo: 0,
+  setDiapo: (diapo) => set({ diapo }),
+  retour: false,
+  demontrer: (tab) => {
+    window.history.replaceState(null, '', `#/${tab}`)
+    set({ tab, presentation: false, retour: true, pourquoi: null })
+  },
 }))
 
 export const isBaseline = (l: Leviers) => memesLeviers(l, LEVIERS_V9)

@@ -137,6 +137,7 @@ src/
   provenance.ts        « D'où vient ce chiffre ? » : calcul, règle, source et leviers de chaque chiffre clé
   historique/          lecture CSV, statistiques, prévision sur 12 mois
   screens/             Vue d'ensemble, Carte, Disruption (SalleCrise + briques de Crise), Historique, Comparer, Présentation
+  soutenance/          les 20 diapos du support (contenu.ts : textes et notes ; Diapos.tsx : rendu), scène 16:9, mode orateur
   components/          carte, carte de crise, transformation, curseur, pont budgétaire, panneau « D'où vient ce chiffre ? », barre de commande…
 scripts/
   check.ts             contrôle des 10 chiffres clés
@@ -266,9 +267,26 @@ Question posée à l'écran : **« Ces crises peuvent-elles nous arriver cette a
 - Lignes : budget, écart au plafond, écart au central, coûts Afrique et Inde, parts par mer, point mort, surface, tonnage par mer, et les 6 hypothèses de marché.
 - Repère « le plus bas » ; actions « Charger », « Renommer » et « Supprimer ».
 
-### 6.6 Présentation (touche P)
+### 6.6 Présentation (touche P) : la soutenance de l'équipe
 
-- 7 étapes plein écran pour la soutenance, navigation au clavier (← →, 1 à 7) : constat, **la transformation** (la carte passe d'aujourd'hui au nouveau schéma, compteurs 900 → 104 envois, 70,00 → 68,79 M€, 14,9 → 4,9 kt, bouton « Rejouer »), Afrique, Inde, Londres, budget, déploiement.
+Le bouton « Présenter » déroule la soutenance de l'équipe 3 (`docs/MS TECHNOPUCE · Soutenance Équipe 3.pptx`), reconstruite dans le design du simulateur.
+
+- **Fidélité au support** : 20 diapositives, mêmes rubriques, titres d'action, problématiques, textes et notes de l'orateur, mot pour mot. Seule adaptation : « barre orange » devient « barre bleue » (un seul accent dans l'outil).
+- **Scène 16:9** dessinée en 1600 × 900 puis mise à l'échelle : même composition sur un vidéoprojecteur, une fenêtre ou un aperçu. Rythme du support conservé : ouverture, diagnostic, budget et conclusion sur fond sombre, chiffrage Inde sur fond bleu.
+- **Graphiques tirés du dossier** (`baseline.json`) : répartition du budget, scores des six sites, coût Inde par poste, cascade Afrique (2,45 → 1,78), émissions avant/après, risques placés selon leur cotation. Les barres se posent pendant que l'orateur parle ; la cascade se construit poste par poste.
+- **Diapos vivantes**, au clic, sans rien ajouter à l'écran projeté par défaut :
+  - diapo 1 : le réseau de l'étude se trace (mer en trait plein, avion en pointillé) ;
+  - diapo 6 : la carte passe des envois directs aux deux gateways ;
+  - diapo 7 : « Reste premier avec quatre pondérations testées » ouvre la preuve (Bhiwandi face à Pune pour chaque pondération du dossier) ;
+  - diapo 10 : curseur « part par mer », écart au coût actuel en central et en prudent, calculé par le moteur (badge Simulateur) ;
+  - diapo 15 : un message circule entre TMS, WMS et Invoice Control, la ligne du tableau correspondante s'allume ;
+  - chiffres clés (Inde, seuil, carbone, budget) : « D'où vient ce chiffre ? ».
+- **Démonstrations** : certaines diapos ouvrent l'écran du simulateur (carte, leviers, salle de crise sur R1 ou sur le risque cliqué, vue d'ensemble, les quatre écrans de la diapo 16). Un bandeau « Retour à la soutenance · diapo n » ramène à la diapo quittée.
+- **Commandes** qui s'effacent pendant l'oral (elles reviennent au mouvement de la souris) : ← →, rail de progression par orateur, « Présente : … ».
+- **Plan « Le fil des titres »** (G) : les 20 titres par orateur, et une recherche plein texte (titres, problématiques, notes) pour retrouver une diapo pendant les questions. Après la dernière diapo, le plan s'ouvre en mode « Place aux questions ».
+- **Notes** (N) dans la même fenêtre pour répéter, avec le chronomètre de la diapo (durée prévue lue dans les notes, « (1 minute) »).
+- **Mode orateur** (O) : seconde fenêtre (`?orateur`) synchronisée par BroadcastChannel, hors ligne : diapo courante et suivante, orateur, passage de relais, chronomètres de la diapo et de la soutenance (20 min), notes en grand. Les flèches de cette fenêtre pilotent l'écran projeté.
+- **Écran noir** (B) et saut direct (numéro puis Entrée).
 
 ### 6.7 Barre de commande (⌘K) et raccourcis
 
@@ -278,11 +296,12 @@ Question posée à l'écran : **« Ces crises peuvent-elles nous arriver cette a
 
 | Touche | Action |
 |---|---|
-| 1 / 2 / 3 / 4 | Changer d'onglet (1 à 7 en présentation) |
+| 1 / 2 / 3 / 4 | Changer d'onglet (en soutenance : numéro de diapo puis Entrée) |
 | S | Enregistrer le scénario |
 | R | Revenir au dossier |
 | C | Comparer |
-| P | Présenter |
+| P | Présenter (reprend à la dernière diapo) |
+| G · N · O · B | En soutenance : plan et recherche, notes, mode orateur, écran noir |
 | ⌘K ou / | Barre de commande |
 | ⌘↵ | Analyser l'alerte saisie |
 | Échap | Fermer le tiroir, le panneau « D'où vient ce chiffre ? » ou la barre de commande |
@@ -390,4 +409,5 @@ python3 scripts/build_routes.py <dossier_routes> # recalcul des tracés (préreq
 - **Modèles gratuits** : disponibilité et latence variables ; la qualité de rédaction dépend du modèle servi.
 - **Glisser-déposer** de la matrice : prévu pour la souris et le trackpad ; une alternative tactile reste à faire.
 - **GitHub Pages** : sans serveur, l'IA n'est pas disponible en ligne ; le site bascule sur l'analyse par mots-clés. Pour la soutenance avec l'IA : `npm run dev` en local.
+- **Soutenance, points à relire par l'équipe** (textes repris tels quels) : la diapo 17 cite le « Dossier du 2/12 » alors que l'outil est calé sur le dossier du 30/11 ; les notes de la diapo 16 parlent de « 11 perturbations réelles » contre 24 crises sur la diapo ; la diapo 20 répète « relancer le modèle sur le schéma révisé ». Les noms de l'équipe figurent sur la diapo 1 et sont publiés avec le site.
 - **Durabilité** : le carbone suit les parts par mer (interpolation entre les points du livrable 8) mais pas les autres curseurs ; sous 60 % de mer en Inde, la valeur reste bornée au dernier point du dossier.

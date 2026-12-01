@@ -5,7 +5,7 @@ import { B, LEVIERS_V9, budget, carbone } from '../engine'
 import { flows } from '../flows'
 import { int, num } from '../format'
 import { AnimatedNumber } from './AnimatedNumber'
-import { MapCanvas, type Visible } from './MapCanvas'
+import { MapCanvas, type Visible, type Vue } from './MapCanvas'
 
 const VISIBLE: Visible = { mer: true, air: true, route: true, sites: true, pays: true, vehicules: true }
 const ATTENTE = 2400
@@ -14,7 +14,16 @@ const ATTENTE = 2400
  * Présentation : le réseau d'aujourd'hui (envois directs en avion) se replie sur le nouveau schéma.
  * Les envois d'aujourd'hui restent en filigrane gris ; trois compteurs suivent la bascule.
  */
-export default function Transformation() {
+export default function Transformation({
+  vue = 'monde',
+  compteurs: avecCompteurs = true,
+  className = 'h-[min(560px,62vh)]',
+}: {
+  vue?: Vue
+  /** Compteurs envois, budget, CO2e en bas de carte. */
+  compteurs?: boolean
+  className?: string
+} = {}) {
   const [apres, setApres] = useState(false)
   const [tour, setTour] = useState(0)
   useEffect(() => {
@@ -33,18 +42,18 @@ export default function Transformation() {
   ]
 
   return (
-    <div className="relative h-[min(560px,62vh)] overflow-hidden rounded-[12px] bg-[#E4EAF2]">
+    <div className={`relative overflow-hidden rounded-[12px] bg-[#E4EAF2] ${className}`}>
       <MapCanvas
         leviers={LEVIERS_V9}
         schema={apres ? 'apres' : 'avant'}
         visible={VISIBLE}
-        vue="monde"
+        vue={vue}
         selected={null}
         onSelect={() => {}}
         padRight={0}
         padLeft={0}
-        padBottom={92}
-        avoid={(w, h) => [{ x: 0, y: h - 92, w, h: 92 }, { x: 0, y: 0, w: 280, h: 48 }]}
+        padBottom={avecCompteurs ? 92 : 0}
+        avoid={(w, h) => [...(avecCompteurs ? [{ x: 0, y: h - 92, w, h: 92 }] : []), { x: 0, y: 0, w: 280, h: 48 }]}
         choc={null}
         reference={apres ? ref : null}
         crise={null}
@@ -72,6 +81,7 @@ export default function Transformation() {
         <RotateCcw size={13} /> Rejouer
       </button>
 
+      {avecCompteurs && (
       <div className="absolute inset-x-3 bottom-3 z-10 grid grid-cols-3 gap-2">
         {compteurs.map((x) => (
           <div key={x.k} className="rounded-[10px] bg-white px-4 py-3 shadow-[0_0_0_1px_rgba(15,27,45,.06),0_6px_20px_-14px_rgba(15,27,45,.35)]">
@@ -80,6 +90,7 @@ export default function Transformation() {
           </div>
         ))}
       </div>
+      )}
     </div>
   )
 }

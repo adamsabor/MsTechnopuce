@@ -24,7 +24,7 @@ Référence visuelle : `reference/maquette/`. Faire mieux : plus d'air, plus de 
 2. Carte : arcs animés mer/air proportionnels au tonnage, couches activables, curseur « part par mer » sur la carte, tiroir par site.
 3. Leviers : part de mer Afrique, part de mer Inde, surface Bhiwandi. Baseline en filigrane, résultats en direct.
 4. Disruption : salle de crise sur un seul écran. On choisit un risque et une intensité, ou une alerte réelle. La colonne Briefing donne l'analyse IA citée et contrôlée, avec les paramètres proposés. La carte montre la propagation. La colonne Décision demande la validation, puis compare les plans sur le coût, le retard client et le carbone. Sous les colonnes : la frise des 52 semaines. La matrice est repliable, avec recotation par glisser-déposer.
-Plus : mode Présentation (6 étapes plein écran) et vue Comparer. Modularité simple : widgets déplaçables et vues enregistrées.
+Plus : mode Présentation = la soutenance de l'équipe (20 diapos du support, textes mot pour mot, `src/soutenance/`), avec démonstrations en direct et mode orateur synchronisé ; vue Comparer. Modularité simple : widgets déplaçables et vues enregistrées.
 
 ## Points ouverts (ne pas trancher seul)
 - Chocs R1/R2/R7 : amplitudes = hypothèses de l'équipe, champs `[à fixer]` tant que non fournis.

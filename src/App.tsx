@@ -7,7 +7,7 @@ import { Disruption } from './screens/Disruption'
 import { Historique } from './screens/Historique'
 import { Compare } from './screens/Compare'
 import { PourquoiPanel } from './components/Pourquoi'
-import { Presentation } from './screens/Presentation'
+import { Presentation, RetourSoutenance } from './screens/Presentation'
 import { CommandBar } from './components/CommandBar'
 
 const MapScreen = lazy(() => import('./screens/MapScreen'))
@@ -98,6 +98,7 @@ export default function App() {
       </main>
       <CommandBar />
       <Presentation />
+      <RetourSoutenance />
       <PourquoiPanel />
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 px-6 py-5 lg:px-10">

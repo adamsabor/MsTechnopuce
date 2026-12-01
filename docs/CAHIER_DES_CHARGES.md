@@ -1,6 +1,6 @@
 # Simulateur TECHNOPUCE — Cahier des charges
 
-> MS ISTELI × AFTRAL · équipe 3 · version du 30/11/2026
+> MS ISTELI × AFTRAL · équipe 3 · chiffres du dossier du 30/11/2026 · cahier mis à jour le 01/12/2026
 > Démonstrateur web d'aide à la décision transport : budget, réseau, scénarios, crises et prévisions.
 
 ---
@@ -22,8 +22,8 @@ Le simulateur rend le dossier de l'équipe (version du 30/11/2026, résumé dans
 - chiffrer le nouveau schéma de transport (gateways Afrique, entrepôt de Bhiwandi) face à la situation actuelle ;
 - comparer des **scénarios** (stress, central, favorable) et en créer de personnalisés ;
 - visualiser le réseau sur une **carte animée** (mer, avion, route, transbordements) ;
-- simuler des **crises** avec une IA ancrée dans le dossier, chiffrées par un moteur déterministe ;
-- s'appuyer sur un **historique réel sourcé** pour prévoir les 12 prochains mois.
+- simuler des **crises** dans une salle de crise : l'IA les imagine et les analyse avec le dossier, le moteur les chiffre (coût, retard client, carbone) ;
+- s'appuyer sur un **historique réel sourcé** (24 crises depuis 2020) pour dire quels risques peuvent arriver dans les 12 prochains mois.
 
 **Principe directeur** : aucun chiffre n'est inventé. Chaque valeur affichée porte son origine. Les montants sont toujours calculés par le moteur, jamais par l'IA.
 
@@ -39,7 +39,7 @@ Le simulateur rend le dossier de l'équipe (version du 30/11/2026, résumé dans
 | `reference/model7_export.json` | Courbes et sensibilités exportées du modèle V7 | `npm run export:model7` | Régénéré |
 | `reference/schema_flux_afrique.json` | Schéma Afrique révisé : nœuds, couloirs maritimes, itinéraire par pays | Équipe (27/11/2026) | Non |
 | `reference/arbre_reflexion.json` | Arbre de réflexion de l'équipe : 6 branches, 32 nœuds | Équipe | Non |
-| `reference/historique/evenements.csv` | 11 perturbations réelles 2020–2026, sourcées avec lien | Sources publiques vérifiées | Non (import séparé) |
+| `reference/historique/evenements.csv` | 24 crises réelles 2020–2026 (Chine, Durban, mer Rouge, Ormuz, Singapour, Inde, fret), sourcées avec lien | Sources publiques vérifiées | Non (import séparé) |
 | `reference/historique/change_mensuel.csv` | EUR/INR, ZAR, CNY, USD, moyennes mensuelles BCE 2015–2026 | BCE (`scripts/maj_change_bce.py`) | Régénéré |
 | `reference/historique/saisonnalite.csv` | Nouvel an chinois 2015–2027, mousson indienne, saison cyclonique | Sources publiques | Non |
 | `src/data/routes.json` | Tracés réels précalculés (mer, route) | `scripts/build_routes.py` | Régénéré |
@@ -70,11 +70,11 @@ Le simulateur rend le dossier de l'équipe (version du 30/11/2026, résumé dans
    - Les curseurs d'hypothèses sont bornés aux valeurs favorable → stress du modèle V7.
 3. **Formule du budget** : budget = 70 M€ + écart Afrique + écart Inde.
    - Londres n'est pas compté : le gain dépend de l'accord VISA/MasterCard.
-   - La ligne logistique 1 → 1,42 M€ est un reclassement : elle ne s'ajoute pas.
+   - La ligne logistique 1 → 1,41 M€ est un reclassement : elle ne s'ajoute pas.
 4. **Contrôle automatique** : `npm run check` vérifie les 10 chiffres clés de `check.json`. Il doit afficher 10/10.
 5. **Amplitudes des chocs**
    - Les amplitudes R1, R2 et R7 sont des hypothèses de l'équipe : elles s'affichent `[à fixer]` tant qu'elles ne sont pas validées.
-   - Une proposition de l'IA n'est appliquée qu'après validation explicite (« Valider et chiffrer le choc »).
+   - Les amplitudes proposées par l'IA ne sont chiffrées qu'après validation explicite (« Valider et chiffrer » dans la salle de crise).
 6. **Encadrement de l'IA**
    - L'IA rédige des analyses, mais :
      - chaque affirmation cite sa source ([S#] dossier, [H#] historique) ;
@@ -133,10 +133,11 @@ src/
   disruption.ts        chocs R1, R2, R7 et plans de repli chiffrés
   parser.ts            analyse par mots-clés (barre de commande, repli de l'IA)
   store.ts             état global (onglet, leviers, scénario, choc, réglages enregistrés)
-  ia/                  corpus RAG, recherche BM25, analyse par modèle de langue, état de la cellule de crise
+  ia/                  corpus RAG, recherche BM25, analyse par modèle de langue, état de la salle de crise
+  provenance.ts        « D'où vient ce chiffre ? » : calcul, règle, source et leviers de chaque chiffre clé
   historique/          lecture CSV, statistiques, prévision sur 12 mois
-  screens/             Vue d'ensemble, Carte, Disruption (+ Crise), Historique, Comparer, Présentation
-  components/          carte, curseur, pont budgétaire, courbe, barre de commande…
+  screens/             Vue d'ensemble, Carte, Disruption (SalleCrise + briques de Crise), Historique, Comparer, Présentation
+  components/          carte, carte de crise, transformation, curseur, pont budgétaire, panneau « D'où vient ce chiffre ? », barre de commande…
 scripts/
   check.ts             contrôle des 10 chiffres clés
   export_model7.py     export du modèle V7
@@ -157,6 +158,8 @@ Navigation : **1** Vue d'ensemble · **2** Scénarios et carte · **3** Disrupti
 - Sélecteur Stress / Central / Favorable, et fourchette du dossier positionnée sous le plafond.
 - Pont budgétaire : 70 M€ → écart Afrique → écart Inde → budget simulé.
 - Cartes Afrique, Inde et Londres, avec renvoi vers la carte (« Ajuster »).
+- Émissions de CO2e : 14,9 → 4,9 kt (−67 %), livrable 8.
+- Chiffres cliquables (budget, Afrique, Inde, Londres, seuil, carbone) : panneau « D'où vient ce chiffre ? » (voir 6.8).
 - Rappel du scénario personnalisé en cours s'il existe.
 
 ### 6.2 Scénarios et carte (onglet 2)
@@ -178,6 +181,9 @@ Navigation : **1** Vue d'ensemble · **2** Scénarios et carte · **3** Disrupti
   - son effet sur le budget en M€ ;
   - le seuil d'alerte (point mort recalculé selon les hypothèses : 28 % au central, 70 % en stress, rentable dès 0 % en favorable).
 - Pont budgétaire, lecture rédigée par gabarit et courbe (coût Afrique selon la part par mer, gain Inde).
+- **Coût · délai · carbone** : trois cases recalculées à chaque curseur, avec l'écart au scénario de départ (cliquables) :
+  - délai = transit principal moyen pondéré par le tonnage (jours du modèle V7 : Pointe-Noire 38 j mer / 8 j avion, Durban 28 / 5, Inde 20 / 4) ;
+  - carbone = interpolation entre les points du livrable 8 (Afrique 498 t à 100 % de mer, 8 497 t tout en avion ; Inde 132 t à 100 %, 1 053 t à 60 %), sans extrapolation.
 - Enregistrer un scénario (touche S, 4 au plus) et « Rétablir » le scénario de départ.
 
 **Carte**
@@ -186,8 +192,8 @@ Navigation : **1** Vue d'ensemble · **2** Scénarios et carte · **3** Disrupti
   - routes Natural Earth ;
   - avion en arc de grand cercle.
 - **Schéma Afrique révisé** :
-  - **Gateway Congo** (19 pays) : feeders maritimes depuis Pointe-Noire vers 14 ports (côte ouest, Méditerranée, et côte est par Le Cap), routes vers Douala et Kinshasa, distribution locale au Congo ;
-  - **Gateway Johannesburg** (5 pays) : tout par la route, avec un trajet consolidé Johannesburg → Windhoek → Luanda vers l'Angola ;
+  - **Gateway Congo** (18 pays, 487 t) : feeders maritimes depuis Pointe-Noire vers 14 ports (côte ouest, Méditerranée, et côte est par Le Cap), routes vers Douala et Kinshasa, distribution locale au Congo ;
+  - **Gateway Johannesburg** (6 pays, 198 t) : route vers l'Afrique australe, trajet consolidé Johannesburg → Windhoek → Luanda vers l'Angola, et **avion Johannesburg → Le Caire** pour l'Égypte (seule liaison aérienne depuis un gateway) ;
   - **Transbordements** signalés par un losange : Abidjan (vers le Mali), Mombasa (vers l'Ouganda), Windhoek (vers l'Angola).
 - **Lecture de la carte** :
   - épaisseur des traits proportionnelle au tonnage ;
@@ -200,57 +206,59 @@ Navigation : **1** Vue d'ensemble · **2** Scénarios et carte · **3** Disrupti
 - **Bascule Aujourd'hui / nouveau schéma** : vols directs vers 24 pays et 19 villes, et convoi BRINKS vers Londres.
 - **Superpositions** :
   - choc rejoué (halo pulsé, tronçons en rouge) ;
-  - alerte analysée par la cellule de crise (points touchés, chaîne d'impact en rouge, reste du réseau estompé).
+  - crise analysée dans la salle de crise (points touchés, chaîne d'impact en rouge, reste du réseau estompé), via « Grande carte ».
 
-### 6.3 Disruption (onglet 3)
+### 6.3 Disruption (onglet 3) : salle de crise
 
-**Cellule de crise : matrice des risques**
-- Les 12 risques du registre sont placés en matrice probabilité × impact. Des repères indiquent les risques chiffrables par le moteur (R1, R2, R7) et ceux déjà analysés.
-- **Glisser-déposer pour recoter** un risque :
-  - la case du dossier reste en pointillés ;
-  - la fiche affiche « Simulateur », la cotation du dossier et un lien « rétablir » ;
-  - le bouton « Cotations du dossier » rétablit tout.
-- **Fiche du risque** : parade du dossier, statut et sources, puis **Générer une crise** en intensité Modérée, Forte ou Extrême.
-- **Ce que fait l'IA** :
-  - elle rédige une dépêche fictive plausible (« crise simulée ») ;
-  - elle l'analyse avec le dossier, l'historique et l'arbre de réflexion ;
-  - elle calibre les amplitudes sur les précédents réels : modérée ≈ médiane, extrême ≈ maximum observé.
-- **Alerte réelle**, en option repliée ou via ⌘K : coller une dépêche ou un message de transporteur.
-- **Pipeline visible** : recherche dans le dossier, lecture par le modèle (texte en direct), chiffrage par le moteur, contrôle des chiffres.
+Un seul écran, organisé en trois temps : **lancer**, **comprendre**, **décider**.
 
-**Note de crise**
-- Risque rattaché, statut rejouable ou non, gravité (1–5), confiance, titre et analyse citée ([S#] cliquables vers les passages).
-- **Plan recommandé** : coût chiffré par le moteur, avec la mention « le moteur confirme » ou « à arbitrer » si un plan moins cher existe.
-- **Paramètres lus** :
-  - chaque paramètre est accompagné de la citation exacte qui le justifie ;
-  - le bouton « Valider et chiffrer le choc » transmet les paramètres au module de choc.
-- **Effet domino** : propagation calculée dans le réseau (pays et villes touchés, tonnage exposé), avec « Voir sur la carte ».
-- **Arbre de réflexion** : nœuds concernés mis en évidence.
-- **Indicateurs à suivre** : KPI du dossier avec cible, seuil d'alerte, fréquence et source ; l'IA donne la raison.
-- Questions à poser au transporteur, signaux à surveiller, et liste des sources consultées avec leur pertinence.
+**Lancer** (barre du haut)
+- « Crise simulée » ou « Alerte réelle » (dépêche ou message de transporteur collé ; exemples fournis).
+- Les 12 risques du registre, triés du plus au moins critique ; un point bleu signale les risques chiffrables par le moteur (R1, R2, R7), une coche ceux déjà analysés.
+- **Matrice** repliable probabilité × impact, avec recotation par glisser-déposer (la case du dossier reste en pointillés ; « Cotations du dossier » rétablit tout).
+- Intensité : Modérée, Forte ou Extrême ; bouton **Lancer la crise** (ou **Arrêter** pendant l'analyse).
+- « Comment l'IA travaille » : les quatre rôles (le dossier recherche, le modèle rédige et cite, le moteur chiffre, l'équipe valide) et les garde-fous.
 
-**Choc rejouable (R1, R2, R7)**
-- **Paramètres en puces éditables** : début, durée, retard, hausse du fret, baisse de l'euro.
-- **Résultats** : budget avec le choc, frise sur 52 semaines (coût cumulé par plan) et plans de repli chiffrés :
-  - R1 : air consolidé par Johannesburg, maintenir et absorber, second port (n.c.) ;
+**Comprendre** (colonnes Briefing et Carte)
+- Au repos : fiche du risque (cotation, parade du dossier, statut, sources) et les trois étapes à venir.
+- Pendant l'analyse : étapes visibles (recherche dans le dossier, lecture par le modèle, chiffrage par le moteur, contrôle des chiffres), texte écrit en direct.
+- Note de crise : dépêche (fictive si simulée), risque, gravité (1–5), confiance, chiffres vérifiés, analyse citée ([S#] cliquables).
+- **Paramètres proposés** (R1, R2, R7) : modifiables, chacun avec la citation qui le justifie.
+- **Carte de crise** : le réseau au repos, puis les points touchés en rouge et la propagation tronçon par tronçon, cadrée sur la zone touchée, avec le compteur de tronçons et les t/an exposées. « Aucun point du réseau touché directement » si l'IA n'en désigne pas (cas de la mer Rouge : le schéma ne passe pas par Suez).
+
+**Décider** (colonne Décision)
+- Budget en direct (actuel, puis avec le plan choisi) et marge sous le plafond.
+- « Valider et chiffrer » : les amplitudes sont des hypothèses, l'équipe les valide avant tout chiffrage.
+- **Plans de repli** comparés sur trois critères (coût, retard client, carbone), avec les badges « IA » (plan recommandé par le modèle) et « Moins coûteux » (moteur) ; message d'accord ou « à arbitrer » :
+  - R1 : air consolidé par Johannesburg, maintenir la mer et absorber le retard, second port (n.c.) ;
   - R2 : garder le Cap, basculer en avion ;
   - R7 : contrôle du €/kg au 3e mois, attendre la révision annuelle.
+- Risque non chiffrable : parade recommandée, citée.
 
-### 6.4 Historique et prévisions (onglet 4)
+**Sous les colonnes**
+- Frise sur 52 semaines (coût cumulé de chaque plan, semaines du choc).
+- Indicateurs à suivre (KPI du dossier, cible, raison donnée par l'IA), arbre de réflexion (nœuds concernés), questions et signaux.
+- « Comment cette note a été produite » (voir 6.8) et sources consultées avec leur pertinence.
 
-- **Frise depuis 2020** par famille de risques : R1, R2, R7, R10, R12, production en Chine, risque pays Afrique.
-  - Événements réels en noir, lignes importées en gris, fin non vérifiée en pointillés, nouvel an chinois en losange.
-  - Survol et clic : détail et lien vers la source.
-- **Fréquences observées** (calcul) : épisodes, fréquence annuelle, probabilité de base sur 12 mois (Poisson : 1 − e^−λ), durées médiane et maximale.
-- **Change BCE** : courbe EUR/INR, ZAR, CNY ou USD ; pire baisse de l'euro sur 3 mois (zone rouge) ; nombre de baisses de plus de 5 % ; volatilité.
-- **Prévision IA sur 12 mois**, pour chaque famille :
-  - probabilité, comparée à la base historique (tout écart de plus de 15 points doit être justifié) ;
-  - profil de vigilance mois par mois, projeté sur la frise ;
-  - mois critiques, intensité attendue, justification citée [H#]/[S#] et signaux précurseurs.
-- **Recoter la matrice des risques** :
-  - les probabilités prévues sont converties en niveaux (moins de 20 % : faible ; 20 à 50 % : moyenne ; 50 % et plus : élevée) et envoyées dans la matrice de Disruption ;
-  - si elles retombent sur les cotations du dossier, l'écran affiche que la prévision les confirme.
-- **Import CSV** de l'équipe (bouton ou glisser-déposer) et modèle CSV téléchargeable. Les lignes invalides sont rejetées et comptées, les doublons ignorés, et un lien « retirer » annule l'import.
+### 6.4 Historique (onglet 4)
+
+Question posée à l'écran : **« Ces crises peuvent-elles nous arriver cette année ? »**
+
+- **Guide en trois étapes** :
+  1. le passé : 24 crises réelles déjà intégrées, rien à saisir ;
+  2. « Demander l'avis de l'IA » ;
+  3. « Reporter » dans la matrice de la salle de crise (le dossier n'est jamais modifié), puis « Ouvrir la salle de crise ».
+- **D'où viennent ces données ?** : les sources (crises publiques avec lien, change BCE, repères saisonniers), les règles de construction (faits publics datés, limités à nos routes et sites, calcul fait par le code) et les biais connus (période courte, crises médiatisées seulement, Durban mieux documenté, risques à un seul épisode fragiles).
+- **Le verdict, risque par risque** : 8 familles (R1, R2, R7, R10, R12, départ de Chine, risque pays Afrique, ports et routes en Inde), triées de la plus à la moins probable. Chaque carte donne :
+  - un mot simple : Probable (≥ 50 %), Possible (20 à 50 %), Peu probable (< 20 %), Pas de précédent ;
+  - une phrase : « Arrivé N fois depuis 2020, soit environ N chances sur 10… » ;
+  - la dernière crise réelle (cliquable vers la frise) ;
+  - l'avis de l'IA : confirme, relève ou abaisse (avec le chiffre du passé), justification citée en français simple, mois à surveiller ;
+  - le rappel de la cotation du dossier.
+- **Synthèse de l'IA** en tête des verdicts (2 ou 3 phrases, sans jargon).
+- **Frise depuis 2020** : noms courts lisibles, nouvel an chinois en losange, vigilance prévue mois par mois après l'avis de l'IA. Un clic ouvre une fiche « Ce qui s'est passé / Ce qu'elle nous apprend » (risque du registre, parade, source).
+- **Change de l'euro** : une phrase de verdict (fortes baisses sur 3 mois, pire épisode), puis la courbe BCE (INR, ZAR, CNY, USD).
+- **Méthode, chiffres détaillés et données de l'équipe** (replié) : exemple de calcul avec Durban, tableau des fréquences, import CSV et modèle téléchargeable.
 
 ### 6.5 Comparer (touche C)
 
@@ -260,24 +268,29 @@ Navigation : **1** Vue d'ensemble · **2** Scénarios et carte · **3** Disrupti
 
 ### 6.6 Présentation (touche P)
 
-- 6 étapes plein écran pour la soutenance, navigation au clavier : constat, Afrique, Inde, Londres, budget et scénarios, conclusion.
+- 7 étapes plein écran pour la soutenance, navigation au clavier (← →, 1 à 7) : constat, **la transformation** (la carte passe d'aujourd'hui au nouveau schéma, compteurs 900 → 104 envois, 70,00 → 68,79 M€, 14,9 → 4,9 kt, bouton « Rejouer »), Afrique, Inde, Londres, budget, déploiement.
 
 ### 6.7 Barre de commande (⌘K) et raccourcis
 
 - **Phrase courte** : analyse par mots-clés hors ligne, qui reconnaît le risque, la semaine, la durée, le retard et les pourcentages (exemple : « Durban congestionné 6 semaines S10, retard 12 jours »).
-- **Texte long** : envoyé à la cellule de crise.
+- **Texte long** : envoyé à la salle de crise pour analyse.
 - Navigation et actions : présentation, retour à la baseline, enregistrement.
 
 | Touche | Action |
 |---|---|
-| 1 / 2 / 3 / 4 | Changer d'onglet |
+| 1 / 2 / 3 / 4 | Changer d'onglet (1 à 7 en présentation) |
 | S | Enregistrer le scénario |
 | R | Revenir au dossier |
 | C | Comparer |
 | P | Présenter |
 | ⌘K ou / | Barre de commande |
 | ⌘↵ | Analyser l'alerte saisie |
-| Échap | Fermer le tiroir ou la barre de commande |
+| Échap | Fermer le tiroir, le panneau « D'où vient ce chiffre ? » ou la barre de commande |
+
+### 6.8 Lisibilité et transparence (tous écrans)
+
+- **« D'où vient ce chiffre ? »** : un clic sur un chiffre clé ouvre un panneau latéral avec le calcul pas à pas (chaque ligne avec son origine), la règle appliquée, la source dans le dossier, les curseurs qui le font bouger (ceux déplacés en bleu) et l'écart au dossier, avec un retour en un clic.
+- **« Comment cette note a été produite »** (salle de crise), pour chaque analyse : la question posée, les passages retenus sur le corpus avec leur pertinence, les réglages du modèle, les contrôles (chiffres retrouvés, identifiants inventés écartés, citations valides), le chiffrage par le moteur avec sa formule, la décision humaine.
 
 ---
 
@@ -287,11 +300,13 @@ Navigation : **1** Vue d'ensemble · **2** Scénarios et carte · **3** Disrupti
 |---|---|
 | Coût Afrique | Courbe V7 selon la part par mer, plus la somme des écarts dus à chaque hypothèse. Le modèle étant additif par hypothèse, les 3 scénarios sont reproduits exactement. |
 | Coût par gateway | Même principe, pour Brazzaville et Johannesburg |
-| Écart Inde | Courbes du dossier (gain selon la part par mer et selon la surface), plus les écarts V7 (fret mer rendu et valeur de la carte, proportionnels à la part par mer ; coûts fixes). Pour Stress et Favorable : écart du modèle, déplacé de la même façon. |
+| Écart Inde | Courbes du dossier (gain selon la part par mer et selon la surface, à 100 % de mer), plus les écarts V7 (fret mer rendu et valeur de la carte, proportionnels à la part par mer ; coûts fixes). Pour Stress et Favorable : écart calé sur les budgets du dossier (69,38 et 68,46), déplacé de la même façon. |
 | Point mort de la part de mer | Recherche par dichotomie de la part pour laquelle le coût Afrique égale le coût actuel (2,45 M€) |
 | Chocs | Portage du stock (valeur de la carte × cartes par kg × 8 % / 365 × jours de retard), bascule en avion (courbe à 0 % de mer), hausse du fret appliquée au fret mer annuel, dérive tarifaire et de change |
-| Propagation | Parcours du réseau en aval des points touchés. Un port d'escale fermé ne bloque pas les navires qui poursuivent leur route. |
-| Statistiques historiques | Fréquence = épisodes / années couvertes ; P(12 mois) = 1 − e^−fréquence ; variations de change sur 3 mois glissants |
+| Plans de repli : retard et carbone | Retard client = jours de retard au port (plan « attendre »), 0 sinon. Carbone = tonnes basculées en avion × facteur du livrable 8 (Afrique (8 497 − 498) / 685 t, Inde (2 150 − 132) / 433 t de CO2e par tonne). |
+| Délai et carbone du scénario | Délai = part mer × jours mer + part avion × jours avion, pondéré par le tonnage des gateways. Carbone = interpolation bornée entre les points du livrable 8. |
+| Propagation | Parcours du réseau en aval des points touchés. Un port d'escale fermé ne bloque pas les navires qui poursuivent leur route ; un vol qui décolle d'un point touché n'est pas bloqué. |
+| Statistiques historiques | Fréquence = épisodes / années couvertes ; P(12 mois) = 1 − e^−fréquence ; variations de change sur 3 mois glissants. Une crise sans date de fin est ponctuelle, sauf si sa source la marque « fin non vérifiée » (en cours). |
 
 ---
 
@@ -303,7 +318,7 @@ Navigation : **1** Vue d'ensemble · **2** Scénarios et carte · **3** Disrupti
 | Modèles | Par défaut, gratuits : ERNIE 5.5 Flash, puis Nemotron 3.5 Super et Gemma 4 en secours. Configurable (exemple : Ling 3.2 Flash, payant). |
 | Réglages | Température 0,2 ; raisonnement désactivé (sinon le modèle épuise ses tokens) ; sortie JSON structurée (schéma strict) ; réponse en flux |
 | RAG | Corpus de passages citables : registre des risques, chocs, budget, scénarios V7, gateways, 24 pays, transbordements, Inde, Londres, paramètres, KPI, déploiement, arbre de réflexion, historique, état du simulateur. Recherche BM25 hors ligne, avec synonymes métier et bonus pour les noms propres du réseau. |
-| Missions | Analyser une alerte ; générer puis analyser une crise (risque × intensité × cotation) ; prévoir les 12 prochains mois |
+| Missions | Analyser une alerte ; générer puis analyser une crise (risque × intensité × cotation) ; prévoir les 12 prochains mois (en français simple, sans jargon, pour un décideur) |
 | Garde-fous | Citations obligatoires ; montants par le moteur ; contrôle des chiffres (unité comprise : un pourcentage doit être retrouvé comme pourcentage) ; validation humaine des amplitudes ; identifiants de points, nœuds et KPI filtrés contre des listes fermées |
 | Repli | Pas de clé, réseau coupé ou modèle saturé : analyse par mots-clés et correspondances fixes, ou prévision de base calculée sur l'historique |
 | Performance mesurée | 6 à 21 s par analyse, 10 à 12 s par prévision selon la disponibilité des modèles gratuits |
@@ -319,7 +334,8 @@ id,date_debut,date_fin,risque,categorie,lieu,points,titre,duree_jours,retard_jou
 ```
 
 - **Obligatoires** : `id` (unique, hors H01–H24), `date_debut` (AAAA-MM-JJ) et `titre`.
-- **`risque`** : R1 à R12, ou HD (hors registre). Avec HD, `categorie` = `production` va dans « Production en Chine » et `risque pays` dans « Risque pays Afrique ».
+- **`risque`** : R1 à R12, ou HD (hors registre). Avec HD : `categorie` = `risque pays` va dans « Risque pays Afrique » ; `production` ou un point `shanghai` dans « Départ de Chine » ; un point `nhava-sheva`, `bhiwandi` ou `bom` dans « Ports et routes en Inde ».
+- **`date_fin`** : vide = crise ponctuelle ; pour une crise toujours en cours, laisser vide et écrire « fin non vérifiée » dans `mesure`.
 - **`points`** : identifiants du réseau séparés par `;` (`durban`, `jnb`, `n:abidjan`, `pays:Kenya`, `ville:Chennai`…).
 - **Format** : séparateur `,` ou `;` (détecté), UTF-8, décimales avec `,` ou `.`.
 
@@ -362,39 +378,6 @@ python3 scripts/build_routes.py <dossier_routes> # recalcul des tracés (préreq
 
 ---
 
-## 11 bis. Lisibilité et transparence
-
-- **« D’où vient ce chiffre ? »** : les chiffres clés sont cliquables. Ils se trouvent dans la vue d’ensemble (budget, Afrique, Inde, Londres, seuil, carbone) et dans le panneau des scénarios (budget, coût, délai, carbone).
-  - Un panneau latéral détaille le calcul pas à pas, chaque ligne avec son origine.
-  - Il donne aussi la règle appliquée, la source dans le dossier et les curseurs qui font bouger le chiffre (ceux que vous avez déplacés sont en bleu).
-  - Il indique l’écart au dossier, avec un retour en un clic.
-- **Coût · délai · carbone** : sous le budget du scénario, trois cases recalculées à chaque curseur, avec l’écart au scénario de départ.
-  - Le délai est le transit principal moyen, pondéré par le tonnage, avec les jours du modèle V7.
-  - Le carbone est interpolé entre les points du livrable 8 : 498 t à 100 % de mer, 8 497 t tout en avion ; Inde 132 t à 100 % de mer, 1 053 t à 60 %. Il n’y a jamais d’extrapolation.
-- **Présentation, étape 2 « La transformation »** : la carte montre les envois directs d’aujourd’hui, puis se replie sur le nouveau schéma. L’ancien réseau reste en filigrane gris. Trois compteurs suivent la bascule : 900 → 104 envois, 70,00 → 68,79 M€, 14,9 → 4,9 kt. Un bouton permet de rejouer l’animation.
-- **Mini-carte de la crise** (cellule de crise, bloc « Effet domino ») :
-  - les points touchés apparaissent en rouge ;
-  - la crise se propage tronçon par tronçon, dans l'ordre du parcours du réseau calculé par le code ;
-  - la carte se cadre sur la zone touchée ;
-  - un compteur de tronçons et de tonnes exposées suit la propagation ;
-  - un bouton rejoue l'animation, et un lien ouvre la grande carte.
-- **Salle de crise** (onglet Disruption) : on choisit un risque et une intensité, ou on colle une alerte réelle, puis « Lancer ». L'écran se découpe ainsi :
-  - **Briefing** : la dépêche et l'analyse de l'IA, avec citations et chiffres contrôlés, et les paramètres proposés, modifiables ;
-  - **Carte** : la crise se propage sur le réseau ;
-  - **Décision** : on valide les amplitudes, puis les plans de repli sont comparés sur le coût, le retard client et le carbone, avec le budget recalculé ;
-  - **Sous les colonnes** : la frise des 52 semaines, les indicateurs, l'arbre de réflexion, la trace de l'analyse et les sources.
-- **Historique** : un guide en trois étapes (le passé, l'avis de l'IA, le report dans la matrice). Viennent ensuite un verdict simple par risque (Probable, Possible ou Peu probable, « environ N chances sur 10 », dernière crise réelle, avis de l'IA), puis une frise avec des noms lisibles et une fiche « ce qu'elle nous apprend ». Le change est résumé en une phrase ; la méthode et l'import sont repliés.
-- **IA expliquée** :
-  - « Comment l’IA travaille » présente les quatre rôles : le dossier recherche, le modèle rédige et cite, le moteur chiffre, l’équipe valide. La liste des garde-fous suit.
-  - « Comment cette note a été produite » retrace, pour chaque analyse, les six étapes réelles :
-    - la question posée ;
-    - les passages retenus sur le corpus, avec leur pertinence ;
-    - les réglages du modèle ;
-    - les contrôles : chiffres retrouvés, identifiants inventés écartés, citations valides ;
-    - le chiffrage par le moteur, avec sa formule ;
-    - la décision humaine.
-  - La prévision de l’historique explique en trois étapes comment la probabilité est construite.
-
 ## 12. Limites connues et points ouverts
 
 - **Amplitudes des chocs** : R1, R2 et R7 restent des hypothèses de l'équipe, à fixer et à valider.
@@ -403,7 +386,8 @@ python3 scripts/build_routes.py <dossier_routes> # recalcul des tracés (préreq
 - **Égypte** : 63 % des émissions africaines cibles pour 7 % du tonnage ; un vol direct Shanghai → Le Caire (environ 0,14 M€) ou la mer par Suez sont des variantes à étudier.
 - **Afrique de l'Est** : la desservir par la mer depuis Pointe-Noire passe par Le Cap (8 691 km jusqu'à Nairobi), à arbitrer par l'équipe.
 - **Liaison Pointe-Noire ⇄ Brazzaville** : les arrivées par avion destinées aux feeders redescendent à Pointe-Noire, ce qui grossit ce trajet routier.
-- **Historique non exhaustif** : seuls les événements de 2020 à 2026 ont été recherchés ; R7 et R12 n'ont pas d'épisode recensé (le change BCE couvre R7). La date de fin de la crise de la mer Rouge n'est pas vérifiée.
+- **Historique non exhaustif** : 24 crises publiques de 2020 à 2026 ; les petits incidents n'y figurent pas, Durban est mieux documenté que les autres sites, et R7 et R10 reposent sur un seul épisode. La date de fin de la crise de la mer Rouge (2023) n'est pas vérifiée. Non retenus faute de source sûre : grève Transnet de 2025, incidents de Pointe-Noire.
 - **Modèles gratuits** : disponibilité et latence variables ; la qualité de rédaction dépend du modèle servi.
-- **Glisser-déposer** : prévu pour la souris et le trackpad ; une alternative tactile reste à faire.
-- **Durabilité** : le bilan carbone du livrable 8 est repris tel quel (14,9 → 4,9 kt) ; il n'est pas recalculé quand on bouge les curseurs (module carbone à ajouter).
+- **Glisser-déposer** de la matrice : prévu pour la souris et le trackpad ; une alternative tactile reste à faire.
+- **GitHub Pages** : sans serveur, l'IA n'est pas disponible en ligne ; le site bascule sur l'analyse par mots-clés. Pour la soutenance avec l'IA : `npm run dev` en local.
+- **Durabilité** : le carbone suit les parts par mer (interpolation entre les points du livrable 8) mais pas les autres curseurs ; sous 60 % de mer en Inde, la valeur reste bornée au dernier point du dossier.

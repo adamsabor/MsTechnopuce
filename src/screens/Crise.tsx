@@ -787,7 +787,17 @@ export function Crise() {
     setTimeout(() => sourcesRef.current?.querySelector(`[data-s="${n}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60)
   }
   const idx = ORDRE.indexOf(c.etape)
-  const [choisi, setChoisi] = useState('R1')
+  const choisi = c.choisi
+  const setChoisi = c.setChoisi
+  const matriceRef = useRef<HTMLDivElement>(null)
+  const [eclat, setEclat] = useState(false)
+  useEffect(() => {
+    if (!c.appel) return
+    matriceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    setEclat(true)
+    const t = setTimeout(() => setEclat(false), 1400)
+    return () => clearTimeout(t)
+  }, [c.appel])
   const [saisie, setSaisie] = useState(false)
   const [aide, setAide] = useState(false)
   // Risques déjà analysés pendant la session (repère discret dans la matrice).
@@ -828,7 +838,7 @@ export function Crise() {
           )}
         </AnimatePresence>
 
-        <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_340px]">
+        <div ref={matriceRef} className={`mt-5 grid scroll-mt-24 gap-6 rounded-[14px] transition-shadow duration-300 lg:grid-cols-[1fr_340px] ${eclat ? 'shadow-[0_0_0_3px_rgba(27,95,193,.25)]' : ''}`}>
           <Matrice choisi={choisi} onChoisir={setChoisi} faits={faits} />
           <Fiche
             id={choisi}

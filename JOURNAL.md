@@ -368,3 +368,9 @@ Suggestion du professeur : alimenter l'IA par des données historiques (CSV) pou
 - `positionPoint` est déplacé dans `schemaAfrique.ts`, partagé avec la grande carte.
 - Choix de l'équipe : les amplitudes restent proposées par l'IA puis validées (pas de calage automatique).
 - Essai réel (R1 forte) : Durban touché, 8 tronçons, 6 pays, 198 t/an exposées.
+
+## Itération 13 · Simulateur de choc expliqué, bouton « Lancer la matrice »
+
+- Le bloc du bas porte désormais un titre et une phrase : « Simulateur de choc · moteur de calcul, sans IA ». Elle explique que l'on fixe début, durée et amplitude, que l'on valide, et que le moteur calcule le budget, la frise sur 52 semaines et les plans de repli. Les paramètres viennent de la cellule de crise ou d'une saisie.
+- Bouton « Lancer la matrice · R# », ajouté aussi dans « Résultats masqués » : il remonte à la matrice, sélectionne le même risque et l'entoure brièvement.
+- Le risque choisi dans la matrice est partagé dans `useCrise` (`choisi`, `appelerMatrice`).

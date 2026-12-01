@@ -34,6 +34,7 @@ export function useExec() {
       if (c.action === 'enregistrer') s.enregistrer()
     } else {
       s.remplirChoc(c.risk, c.params)
+      useCrise.getState().setChoisi(c.risk)
       s.setTab('disruption')
     }
   }

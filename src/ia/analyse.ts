@@ -475,6 +475,8 @@ export function propager(points: string[]): Propagation {
       // Point touché : la liaison qui y arrive est touchée elle aussi.
       if (f.to === n && departs.has(n)) flux.add(f.id)
       if (f.from !== n) continue
+      // Point touché (port, détroit, terminal) : les vols qui en décollent directement ne sont pas concernés.
+      if (f.mode === 'air' && departs.has(n)) continue
       // Port d'escale d'un feeder : les navires qui continuent vers les ports suivants ne sont pas bloqués.
       if (f.mode === 'mer' && n.startsWith('n:')) continue
       flux.add(f.id)

@@ -384,3 +384,23 @@ Suggestion du professeur : alimenter l'IA par des données historiques (CSV) pou
   - fait défiler jusqu'à la note.
 - Le modèle reçoit la consigne de reprendre les valeurs telles quelles ; le code les réimpose de toute façon, y compris en mode hors ligne. La note s'affiche « Crise simulée · paramètres de l'équipe ».
 - Essai réel (R1, S50, 4 semaines, 18 jours) : valeurs reprises à l'identique, 14/14 chiffres retrouvés, 6,9 s.
+
+## Itération 15 · Disruption refondue en « salle de crise »
+
+- **Nouvel écran unique** (`src/screens/SalleCrise.tsx`), qui remplace la cellule de crise et l'ancien simulateur de choc :
+  - **barre de lancement** :
+    - « Crise simulée » ou « Alerte réelle » ;
+    - les 12 risques triés par criticité (point bleu = chiffrable par le moteur) ;
+    - la matrice repliable, avec recotation par glisser-déposer ;
+    - l'intensité et le bouton « Lancer la crise ».
+  - **trois colonnes** :
+    - **Briefing** : étapes, dépêche, note de l'IA citée et contrôlée, paramètres proposés modifiables ;
+    - **Carte** : la crise se propage tronçon par tronçon, cadrée sur la zone touchée ;
+    - **Décision** : budget en direct, validation des amplitudes, plans de repli comparés sur le coût, le retard client et le carbone, avec les badges « IA » et « moins coûteux » et un message d'accord ou « à arbitrer ».
+  - **sous les colonnes** : la frise des 52 semaines, les indicateurs à suivre, l'arbre de réflexion, les questions et signaux, la trace « Comment cette note a été produite » et les sources.
+- **Moteur** : chaque plan a désormais un `retard` (jours) et un `co2` (t), calculés avec les facteurs du livrable 8 : Afrique (8 497 − 498) / 685 t et Inde (2 150 − 132) / 433 t de CO2e par tonne passée en avion.
+- **Propagation** : un vol qui décolle d'un point touché n'est plus bloqué. Le vol Singapour → Londres n'est plus atteint par une crise maritime.
+- **Supprimé** : l'ancien bloc « choc » (onglets R1, R2, R7, « Envoyer », « Résultats masqués ») et les doublons de fiche.
+- **Essais réels** :
+  - R1 forte : 9 tronçons, 198 t/an, 15/15 chiffres ; l'avion coûte +24 k€, aucun retard, +176 t de CO2e ; attendre coûte +5 k€, +18 j, sans carbone supplémentaire ;
+  - R2 modérée : aucun point touché, ce qui est cohérent avec un schéma sans Suez.

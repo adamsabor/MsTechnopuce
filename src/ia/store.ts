@@ -50,9 +50,6 @@ interface Crise {
   /** Risque sélectionné dans la matrice. */
   choisi: string
   setChoisi: (id: string) => void
-  /** Incrémenté pour demander à la matrice de se mettre en avant (défilement + surbrillance). */
-  appel: number
-  appelerMatrice: (id: string) => void
   setAlerte: (t: string) => void
   /** Analyse l'alerte saisie. */
   lancer: (l: Leviers) => Promise<void>
@@ -183,8 +180,6 @@ export const useCrise = create<Crise>((set, get) => {
     surCarte: false,
     choisi: 'R1',
     setChoisi: (choisi) => set({ choisi }),
-    appel: 0,
-    appelerMatrice: (choisi) => set((s) => ({ choisi, appel: s.appel + 1 })),
     setAlerte: (alerte) => set({ alerte }),
     setSurCarte: (surCarte) => set({ surCarte }),
     effacer: () => (abort?.abort(), set({ ...vide, alerte: '', surCarte: false })),

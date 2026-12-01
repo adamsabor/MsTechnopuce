@@ -25,6 +25,10 @@ export interface Plan {
   detail: string
   /** Surcoût sur l'année (M€) ; null = non chiffrable avec le dossier. */
   cout: number | null
+  /** Retard supplémentaire pour le client (jours) ; null = non communiqué. */
+  retard: number | null
+  /** Émissions supplémentaires (t CO2e) ; null = non communiqué. */
+  co2: number | null
   origin: Origin
   dossier: boolean
 }
@@ -97,6 +101,13 @@ const INDE_INR = (() => {
 /** Fret Inde (avion groupé + mer, stock inclus), M€/an. */
 const INDE_FRET = B.inde.cout.decomposition.avion_groupe + B.inde.cout.decomposition.mer_stock_inclus
 
+/**
+ * Carbone d'une tonne qui passe de la mer à l'avion (t CO2e par t), d'après le livrable 8 :
+ * Afrique (8 497 − 498) / 685 t, Inde (2 150 − 132) / 433 t.
+ */
+const CO2_T_AFRIQUE = (B.durable.co2e_t.afrique[0] - B.durable.co2e_t.afrique[1]) / B.afrique.totaux.tonnes
+const CO2_T_INDE = (B.durable.co2e_t.inde[0] - B.durable.co2e_t.inde[1]) / B.inde.totaux.tonnes
+
 const CONTROLE_SEMAINES = 13 // contrôle du €/kg au 3e mois (dossier, déploiement vague 2 et parade R7)
 
 // ---------------------------------------------------------------------------
@@ -128,6 +139,8 @@ export function impact(r: RiskId, p: Params, l: Leviers): Impact | null {
           titre: 'Air consolidé par Johannesburg',
           detail: `La mer vers Durban bascule en avion pendant ${semaines} semaines (coût de la gateway à 0 % de mer, modèle V7).`,
           cout: air,
+          retard: 0,
+          co2: (kgMer / 1000) * CO2_T_AFRIQUE,
           origin: 'SIM',
           dossier: true,
         },
@@ -136,6 +149,8 @@ export function impact(r: RiskId, p: Params, l: Leviers): Impact | null {
           titre: 'Maintenir la mer et absorber le retard',
           detail: `${Math.round(kgMer / 1000)} t retenues ${p.retard} jours au port : coût de portage du stock (carte 0,50 €, capital 8 %). Allonge d’autant le délai client (R3).`,
           cout: attendre,
+          retard: p.retard!,
+          co2: 0,
           origin: 'SIM',
           dossier: false,
         },
@@ -144,6 +159,8 @@ export function impact(r: RiskId, p: Params, l: Leviers): Impact | null {
           titre: 'Second port d’entrée',
           detail: 'Prévu par le dossier mais non qualifié : coût non communiqué.',
           cout: null,
+          retard: null,
+          co2: null,
           origin: 'N',
           dossier: true,
         },
@@ -172,6 +189,8 @@ export function impact(r: RiskId, p: Params, l: Leviers): Impact | null {
           titre: 'Garder le Cap et l’océan Indien',
           detail: `Le schéma ne passe pas par Suez : seule la hausse de ${p.hausse_mer} % du fret maritime s’applique (${num2(coutMer)} M€/an de fret mer).`,
           cout: absorber,
+          retard: 0,
+          co2: 0,
           origin: 'SIM',
           dossier: true,
         },
@@ -180,6 +199,8 @@ export function impact(r: RiskId, p: Params, l: Leviers): Impact | null {
           titre: 'Basculer la mer en avion',
           detail: 'Afrique et Inde repassent à 0 % de mer pendant le choc (courbes du modèle V7 et du dossier).',
           cout: air,
+          retard: 0,
+          co2: (l.merAfrique * (T_JNB + T_BZV) * CO2_T_AFRIQUE + l.merInde * T_INDE * CO2_T_INDE) * f,
           origin: 'SIM',
           dossier: false,
         },
@@ -209,6 +230,8 @@ export function impact(r: RiskId, p: Params, l: Leviers): Impact | null {
         titre: 'Contrôle du €/kg au 3e mois',
         detail: `Écart détecté au contrôle mensuel, prix renégociés après ${Math.min(semaines, CONTROLE_SEMAINES)} semaines (hypothèse : retour au niveau du dossier).`,
         cout: ctrl,
+        retard: 0,
+        co2: 0,
         origin: 'SIM',
         dossier: true,
       },
@@ -217,6 +240,8 @@ export function impact(r: RiskId, p: Params, l: Leviers): Impact | null {
         titre: 'Attendre la révision annuelle',
         detail: `La dérive s’applique sur toute la durée du choc (${semaines} semaines).`,
         cout: subir,
+        retard: 0,
+        co2: 0,
         origin: 'SIM',
         dossier: false,
       },

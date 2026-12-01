@@ -23,7 +23,7 @@ Référence visuelle : `reference/maquette/`. Faire mieux : plus d'air, plus de 
 1. Vue d'ensemble : un grand chiffre (budget 68,79 M€ vs plafond 70), 3 cartes Afrique / Inde / Londres.
 2. Carte : arcs animés mer/air proportionnels au tonnage, couches activables, curseur « part par mer » sur la carte, tiroir par site.
 3. Leviers : part de mer Afrique, part de mer Inde, surface Bhiwandi. Baseline en filigrane, résultats en direct.
-4. Disruption : matrice des risques (risque × intensité → crise imaginée et analysée par le modèle, chiffrée par le moteur), paramètres en puces éditables, frise 52 semaines, plans de repli. Alerte réelle en option repliée et via Ctrl/⌘ K.
+4. Disruption : salle de crise sur un seul écran. On choisit un risque et une intensité, ou une alerte réelle. La colonne Briefing donne l'analyse IA citée et contrôlée, avec les paramètres proposés. La carte montre la propagation. La colonne Décision demande la validation, puis compare les plans sur le coût, le retard client et le carbone. Sous les colonnes : la frise des 52 semaines. La matrice est repliable, avec recotation par glisser-déposer.
 Plus : mode Présentation (6 étapes plein écran) et vue Comparer. Modularité simple : widgets déplaçables et vues enregistrées.
 
 ## Points ouverts (ne pas trancher seul)

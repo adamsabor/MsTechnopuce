@@ -357,6 +357,77 @@ export function scenarioBudget(id: ScenarioId) {
 }
 
 // ---------------------------------------------------------------------------
+// Délais et carbone : les deux autres faces de l'arbitrage (coût, délai, carbone)
+// ---------------------------------------------------------------------------
+
+/** Tonnage chiffré par gateway (rattachement du chiffrage, V9 + Égypte à Johannesburg). */
+const T_CHIFFRAGE = { BZV: B.afrique.gateways.BZV.chiffrage.tonnes, JNB: B.afrique.gateways.JNB.chiffrage.tonnes }
+
+export interface Delais {
+  /** Transit principal moyen Shanghai → gateways, pondéré par le tonnage (jours). */
+  afrique: number
+  /** Même trajet tout en avion (référence « aujourd'hui »). */
+  afriqueAvion: number
+  /** Transit principal Shanghai → Bhiwandi, pondéré par la part par mer (jours). */
+  inde: number
+  indeAvion: number
+  /** Londres : vol direct, délai maximal du sujet. */
+  londres: number
+}
+
+/**
+ * Délai de transit principal (jours), moyenne pondérée mer / avion. Jours du modèle V7 :
+ * Durban 28 j mer / 5 j avion, Pointe-Noire 38 / 8, Inde 20 / 4 (mer 14–18 j + dédouanement).
+ */
+export function delais(l: Leviers): Delais {
+  const hp = M7.afrique.hub_params
+  const tot = T_CHIFFRAGE.BZV + T_CHIFFRAGE.JNB
+  const moy = (p: number) =>
+    (T_CHIFFRAGE.BZV * (p * hp.BZV.d_sea + (1 - p) * hp.BZV.d_air) + T_CHIFFRAGE.JNB * (p * hp.JNB.d_sea + (1 - p) * hp.JNB.d_air)) / tot
+  const it = M7.hypotheses.inde_transit
+  return {
+    afrique: moy(l.merAfrique),
+    afriqueAvion: moy(0),
+    inde: l.merInde * it.d_sea + (1 - l.merInde) * it.d_air,
+    indeAvion: it.d_air,
+    londres: B.londres.delai_max_jours,
+  }
+}
+
+/**
+ * Points carbone du dossier (livrable 8, t CO2e par an). Afrique : 498 t à 100 % de mer, 8 497 t tout
+ * en avion (« chaque tranche de 10 % qui repart en avion ajoute 800 t »). Inde : 132 t à 100 %, 1 053 t à
+ * 60 % (« passer de 60 % à 100 % retire 921 t ») ; sous 60 %, la valeur reste bornée au point connu.
+ */
+const CO2 = {
+  afrique: [
+    { x: 0, y: B.durable.co2e_t.afrique[0] },
+    { x: 1, y: B.durable.co2e_t.afrique[1] },
+  ],
+  inde: [
+    { x: 0.6, y: B.durable.co2e_t.inde[1] + B.durable.inde_60_100_t },
+    { x: 1, y: B.durable.co2e_t.inde[1] },
+  ],
+}
+
+export interface Carbone {
+  afrique: number
+  inde: number
+  londres: number
+  total: number
+  avant: number
+  /** La part par mer Inde est sous le dernier point du dossier (60 %) : valeur bornée. */
+  borneInde: boolean
+}
+
+export function carbone(l: Leviers): Carbone {
+  const afrique = interp(CO2.afrique, l.merAfrique)
+  const inde = interp(CO2.inde, l.merInde)
+  const londres = B.durable.co2e_t.londres[1]
+  return { afrique, inde, londres, total: afrique + inde + londres, avant: B.durable.co2e_t.total[0], borneInde: l.merInde < CO2.inde[0].x }
+}
+
+// ---------------------------------------------------------------------------
 // Londres (hors budget)
 // ---------------------------------------------------------------------------
 

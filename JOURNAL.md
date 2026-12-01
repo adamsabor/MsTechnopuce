@@ -340,3 +340,19 @@ Suggestion du professeur : alimenter l'IA par des données historiques (CSV) pou
   - étiquettes de la fourchette écartées quand elles sont proches ;
   - R9 « Moyen-Orient via Le Caire » ;
   - corpus de la cellule de crise mis à jour, avec un passage carbone.
+
+## Itération 11 · lisibilité premium : chiffres expliqués, arbitrage, transformation, IA transparente
+
+- **« D'où vient ce chiffre ? »** (`src/provenance.ts`, `src/components/Pourquoi.tsx`) :
+  - 7 chiffres clés sont cliquables ; un panneau latéral donne le calcul, la règle, la source, les leviers et l'écart au dossier ;
+  - toutes les valeurs sont relues dans le moteur et la baseline.
+- **Coût · délai · carbone** (panneau des scénarios) :
+  - `delais()` : jours de transit du modèle V7, exportés pour l'Inde (20 / 4 j) ;
+  - `carbone()` : points du livrable 8 (800 t par tranche de 10 % en Afrique, 921 t de 60 à 100 % en Inde), interpolation bornée.
+- **Présentation** : nouvelle étape 2 « La transformation ». La carte passe d'aujourd'hui au nouveau schéma, l'ancien réseau reste en filigrane, et trois compteurs suivent la bascule. Le composant est chargé à la demande (2,5 kB).
+- **IA** :
+  - bouton « Comment l'IA travaille » (4 rôles et garde-fous) ;
+  - trace « Comment cette note a été produite » en 6 étapes, avec les vraies données de l'analyse ;
+  - `lire()` compte les identifiants écartés par les listes fermées ;
+  - méthode de la prévision en 3 étapes dans l'historique.
+- **Essai réel** (R1 forte, ERNIE 5.5 Flash) : 9 passages sur 77, 9 sources citées, 5/5 chiffres retrouvés, aucun identifiant inventé ; plan « attendre » confirmé par le moteur.

@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { LEVIERS_V9, LEVIER_IDS, PRESETS, memesLeviers, type LevierId, type Leviers, type ScenarioId } from './engine'
 import { emptyParams, type Params, type RiskId } from './disruption'
+import type { PourquoiId } from './provenance'
 
 export type Tab = 'ensemble' | 'carte' | 'disruption' | 'historique' | 'comparer'
 export const TABS: { id: Tab; label: string }[] = [
@@ -38,6 +39,11 @@ interface State {
   saved: Saved[]
   palette: boolean
   presentation: boolean
+  /** Chiffre dont on affiche le calcul (panneau « D'où vient ce chiffre ? »). */
+  pourquoi: PourquoiId | null
+  /** Réglage expliqué (par défaut : les leviers courants). */
+  pourquoiL: Leviers | null
+  setPourquoi: (id: PourquoiId | null, l?: Leviers) => void
   setTab: (t: Tab) => void
   setLevier: (id: LevierId, v: number) => void
   setLeviers: (l: Leviers) => void
@@ -105,6 +111,9 @@ export const useSim = create<State>((set, get) => ({
   saved: lire(),
   palette: false,
   presentation: false,
+  pourquoi: null,
+  pourquoiL: null,
+  setPourquoi: (pourquoi, l) => set({ pourquoi, pourquoiL: l ?? null }),
   setTab: (tab) => {
     window.history.replaceState(null, '', `#/${tab}`)
     set({ tab })

@@ -1089,7 +1089,9 @@
       "avec_londres": 777
     },
     "origin": "D",
-    "source": "Livrable 8, bilan carbone (ISO 14083, facteurs ADEME)"
+    "source": "Livrable 8, bilan carbone (ISO 14083, facteurs ADEME)",
+    "inde_60_100_t": 921,
+    "afrique_par_10pct_avion_t": 800
   },
   "plafond_eur_kg": 3.58
 }

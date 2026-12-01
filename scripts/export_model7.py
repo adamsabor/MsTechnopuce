@@ -151,6 +151,8 @@ out = {
         "valeurs": valeurs,
         "afrique": sens_af,
         "inde": {"fretMer": fret_in, "valeurCarte": val_in, "mer_modele": m.SEA_IN, "surface_modele": m.SQM},
+        # Jours de transit retenus par model7.india : mer 14-18 j + dédouanement = 20 j ; avion 4 j.
+        "inde_transit": {"d_sea": 20, "d_air": 4},
     },
 }
 

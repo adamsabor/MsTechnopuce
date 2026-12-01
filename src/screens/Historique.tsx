@@ -572,6 +572,29 @@ export function Historique() {
                   <Cite t={pv.partiel || r.synthese} douteux={douteux} onH={setChoisi} />
                 </p>
                 {pv.erreur && <p className="mt-2 text-[12px] text-[#8A5A00]">Modèle indisponible ({pv.erreur}) : prévision de base affichée.</p>}
+                <ol className="mt-5 grid gap-3 border-t border-line-soft pt-4 sm:grid-cols-3">
+                  {[
+                    { n: '1', t: 'Le passé, compté par le code', d: 'Épisodes réels sourcés depuis 2020 → fréquence par an → probabilité de base sur 12 mois = 1 − e^(−fréquence).', o: 'HIST' as const },
+                    {
+                      n: '2',
+                      t: pv.locale ? 'Sans modèle : la base seule' : 'Le modèle ajuste et justifie',
+                      d: pv.locale
+                        ? 'Hors ligne, la prévision reprend la base historique et la saisonnalité, sans ajustement.'
+                        : 'Il part de la base, tient compte de la saisonnalité, du change et du dossier ; tout écart de plus de 15 points doit être justifié et cité [H#].',
+                      o: (pv.locale ? 'SIM' : 'LLM') as 'SIM' | 'LLM',
+                    },
+                    { n: '3', t: 'Contrôlé, puis proposé', d: 'Chaque chiffre est recherché dans les sources. La recotation de la matrice reste un choix : le dossier n’est jamais modifié.', o: 'C' as const },
+                  ].map((x) => (
+                    <li key={x.n}>
+                      <div className="flex items-center gap-2">
+                        <span className="grid h-5 w-5 place-items-center rounded-full bg-ink text-[10.5px] font-semibold text-white">{x.n}</span>
+                        <span className="text-[12.5px] font-semibold text-ink">{x.t}</span>
+                        <OriginBadge o={x.o} />
+                      </div>
+                      <p className="mt-1 text-[12px] leading-relaxed text-muted">{x.d}</p>
+                    </li>
+                  ))}
+                </ol>
               </div>
               <div className="flex flex-col items-end gap-2">
                 <button

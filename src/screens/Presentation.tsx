@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { B, LEVIERS_V9, M7, budget, scenarioBudget, scoreSite, SCENARIOS } from '../engine'
@@ -9,6 +9,8 @@ import { Bridge } from '../components/Bridge'
 import { Runway } from '../components/Runway'
 import { OriginBadge } from '../components/OriginBadge'
 import { SCHEMA_PAYS } from '../schemaAfrique'
+
+const Transformation = lazy(() => import('../components/Transformation'))
 
 const SP = {
   BZV: Object.values(SCHEMA_PAYS).filter((p) => p.gateway === 'BZV'),
@@ -71,6 +73,8 @@ interface Etape {
   texte: string
   faits?: React.ReactNode
   visuel?: React.ReactNode
+  /** Visuel sans marge intérieure (carte). */
+  plein?: boolean
 }
 
 const ETAPES: Etape[] = [
@@ -86,6 +90,18 @@ const ETAPES: Etape[] = [
         <Fait k="Londres, convoi BRINKS" v={`${int(B.londres.tonnes)} t`} o="S" />
       </>
     ),
+  },
+  {
+    eyebrow: 'La transformation',
+    titre: 'De l’avion direct à un réseau maritime',
+    gros: { v: B.durable.tonnes_reportees_mer_total, f: (v) => int(v), unite: 't par an passent de l’avion à la mer', from: 0 },
+    texte: `Les envois directs en avion se replient sur deux gateways africains et un entrepôt indien, approvisionnés par la mer. Seuls Londres (délai de ${B.londres.delai_max_jours} jours) et l’Égypte, au départ de Johannesburg, restent en avion.`,
+    visuel: (
+      <Suspense fallback={<div className="h-[min(560px,62vh)] rounded-[12px] bg-[#E4EAF2]" />}>
+        <Transformation />
+      </Suspense>
+    ),
+    plein: true,
   },
   {
     eyebrow: 'Afrique',
@@ -186,7 +202,7 @@ export function Presentation() {
       else if (e.key === 'Home') setI(0)
       else if (e.key === 'End') setI(ETAPES.length - 1)
       else if (e.key === 'Escape') setOpen(false)
-      else if (/^[1-6]$/.test(e.key)) setI(Number(e.key) - 1)
+      else if (/^[1-9]$/.test(e.key) && Number(e.key) <= ETAPES.length) setI(Number(e.key) - 1)
       e.stopPropagation()
     }
     window.addEventListener('keydown', onKey, true)
@@ -249,14 +265,14 @@ export function Presentation() {
                   <div className="mt-4 max-w-[34ch] text-[17px] text-ink-2">{e.gros.unite}</div>
                   <p className="mt-8 max-w-[56ch] text-[15.5px] leading-relaxed text-muted">{e.texte}</p>
                 </div>
-                <div className="card p-10">{e.visuel ?? <div className="grid gap-6">{e.faits}</div>}</div>
+                <div className={e.plein ? 'card p-2' : 'card p-10'}>{e.visuel ?? <div className="grid gap-6">{e.faits}</div>}</div>
               </motion.section>
             </AnimatePresence>
           </div>
 
           <footer className="flex h-12 items-center justify-between px-10 text-[12px] text-faint">
             <span>Chiffres du dossier verrouillé · 30/11/2026</span>
-            <span>← → pour naviguer · 1–6 pour sauter · Échap pour quitter</span>
+            <span>← → pour naviguer · 1–{ETAPES.length} pour sauter · Échap pour quitter</span>
           </footer>
         </motion.div>
       )}

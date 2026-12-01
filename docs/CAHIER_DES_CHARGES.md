@@ -362,6 +362,27 @@ python3 scripts/build_routes.py <dossier_routes> # recalcul des tracés (préreq
 
 ---
 
+## 11 bis. Lisibilité et transparence
+
+- **« D’où vient ce chiffre ? »** : les chiffres clés sont cliquables. Ils se trouvent dans la vue d’ensemble (budget, Afrique, Inde, Londres, seuil, carbone) et dans le panneau des scénarios (budget, coût, délai, carbone).
+  - Un panneau latéral détaille le calcul pas à pas, chaque ligne avec son origine.
+  - Il donne aussi la règle appliquée, la source dans le dossier et les curseurs qui font bouger le chiffre (ceux que vous avez déplacés sont en bleu).
+  - Il indique l’écart au dossier, avec un retour en un clic.
+- **Coût · délai · carbone** : sous le budget du scénario, trois cases recalculées à chaque curseur, avec l’écart au scénario de départ.
+  - Le délai est le transit principal moyen, pondéré par le tonnage, avec les jours du modèle V7.
+  - Le carbone est interpolé entre les points du livrable 8 : 498 t à 100 % de mer, 8 497 t tout en avion ; Inde 132 t à 100 % de mer, 1 053 t à 60 %. Il n’y a jamais d’extrapolation.
+- **Présentation, étape 2 « La transformation »** : la carte montre les envois directs d’aujourd’hui, puis se replie sur le nouveau schéma. L’ancien réseau reste en filigrane gris. Trois compteurs suivent la bascule : 900 → 104 envois, 70,00 → 68,79 M€, 14,9 → 4,9 kt. Un bouton permet de rejouer l’animation.
+- **IA expliquée** :
+  - « Comment l’IA travaille » présente les quatre rôles : le dossier recherche, le modèle rédige et cite, le moteur chiffre, l’équipe valide. La liste des garde-fous suit.
+  - « Comment cette note a été produite » retrace, pour chaque analyse, les six étapes réelles :
+    - la question posée ;
+    - les passages retenus sur le corpus, avec leur pertinence ;
+    - les réglages du modèle ;
+    - les contrôles : chiffres retrouvés, identifiants inventés écartés, citations valides ;
+    - le chiffrage par le moteur, avec sa formule ;
+    - la décision humaine.
+  - La prévision de l’historique explique en trois étapes comment la probabilité est construite.
+
 ## 12. Limites connues et points ouverts
 
 - **Amplitudes des chocs** : R1, R2 et R7 restent des hypothèses de l'équipe, à fixer et à valider.

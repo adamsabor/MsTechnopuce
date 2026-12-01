@@ -7,8 +7,8 @@ import { int, montant, num, pct } from '../format'
 import { useSim } from '../store'
 import { OriginBadge } from '../components/OriginBadge'
 import { useCrise, type Etape } from '../ia/store'
-import { chiffrage, INTENSITES, nombresDe, paramsChoc, statut, type Cotation, type Intensite, type Mission, type Resultat, type Source, type Statut } from '../ia/analyse'
-import { ARBRE, POINTS } from '../ia/corpus'
+import { chiffrage, citationsInvalides, INTENSITES, NIVEAUX_I, NIVEAUX_P, nombresDe, paramsChoc, requete, statut, type Cotation, type Intensite, type Mission, type Resultat, type Source, type Statut } from '../ia/analyse'
+import { ARBRE, POINTS, corpus } from '../ia/corpus'
 
 // ---------------------------------------------------------------------------
 // Alertes d'exemple (fictives, rédigées pour la démonstration)
@@ -586,6 +586,176 @@ function Fiche({ id, enCours, mission, onGenerer, onArreter }: { id: string; enC
   )
 }
 
+// ---------------------------------------------------------------------------
+// Transparence : qui fait quoi, et ce qui s'est passé pour cette analyse
+// ---------------------------------------------------------------------------
+
+const ROLES = [
+  { n: '1', qui: 'Le dossier', fait: 'Les passages utiles sont retrouvés par recherche plein texte (BM25), dans le navigateur, sans réseau.', o: 'D' as const },
+  { n: '2', qui: 'Le modèle de langue', fait: 'Lit ces passages, rédige la note et cite chaque affirmation [S#]. Il n’écrit aucun montant.', o: 'LLM' as const },
+  { n: '3', qui: 'Le moteur', fait: 'Chiffre les plans de repli et propage la crise sur le réseau. Fonctions pures, toujours le même résultat.', o: 'SIM' as const },
+  { n: '4', qui: 'Vous', fait: 'Validez les paramètres avant tout chiffrage : les amplitudes restent des hypothèses de l’équipe.', o: 'C' as const },
+]
+
+function CommentCaMarche() {
+  return (
+    <div className="mt-4 rounded-[12px] border border-line bg-[#FBFBFC] p-4">
+      <ol className="grid gap-4 md:grid-cols-4">
+        {ROLES.map((r) => (
+          <li key={r.n} className="relative">
+            <div className="flex items-center gap-2">
+              <span className="grid h-5 w-5 place-items-center rounded-full bg-ink text-[10.5px] font-semibold text-white">{r.n}</span>
+              <span className="text-[12.5px] font-semibold text-ink">{r.qui}</span>
+              <OriginBadge o={r.o} />
+            </div>
+            <p className="mt-1.5 text-[12px] leading-relaxed text-muted">{r.fait}</p>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-4 border-t border-line-soft pt-3 text-[11.5px] leading-relaxed text-muted">
+        <span className="font-semibold text-ink-2">Garde-fous · </span>
+        citations obligatoires · chaque chiffre de la note est recherché dans les sources (souligné s’il est introuvable) · points du réseau, indicateurs et branches de l’arbre
+        limités à des listes fermées · réglages stables (température 0,2, format de réponse imposé) · sans clé ni réseau, analyse par mots-clés.
+      </p>
+    </div>
+  )
+}
+
+function Trace({ c, leviers }: { c: ReturnType<typeof useCrise.getState>; leviers: import('../engine').Leviers }) {
+  const [ouvert, setOuvert] = useState(false)
+  const r = c.resultat
+  if (!r || !c.mission) return null
+  const total = corpus(leviers).length
+  const trouves = c.sources.filter((s) => s.score != null)
+  const top = [...trouves].sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, 3)
+  const max = Math.max(...trouves.map((s) => s.score ?? 0), 1)
+  const ch = chiffrage(r, leviers)
+  const verifies = c.chiffres.filter((x) => x.ok).length
+  const ec = r.ecartes ?? { points: 0, branches: 0, indicateurs: 0, plan: false }
+  const nEcartes = ec.points + ec.branches + ec.indicateurs + (ec.plan ? 1 : 0)
+  const textes = [r.analyse, r.justification_plan, ...r.indicateurs.map((i) => i.pourquoi)].join(' ')
+  const citInval = citationsInvalides(textes, c.sources.length).length
+  const nCit = new Set([...textes.matchAll(/\[S(\d+)\]/g)].map((m) => m[1])).size
+  const m = c.mission
+  const question =
+    m.type === 'generation'
+      ? `Imaginer puis analyser une crise ${m.risque}, intensité ${INTENSITES.find((x) => x.id === m.intensite)?.label.toLowerCase()}${m.cotation ? `, cotation recotée : probabilité ${NIVEAUX_P[m.cotation.p]}, impact ${NIVEAUX_I[m.cotation.i]}` : ''}.`
+      : `Analyser une alerte réelle de ${int(m.texte.split(/\s+/).length)} mots.`
+  const params = ch
+    ? RISKS[ch.risk].params
+        .map((d) => {
+          const v = ch.params[d.id]
+          if (v == null) return null
+          return d.id === 'debut' ? `début semaine ${v}` : `${d.label.toLowerCase()} ${num(v, d.step < 1 ? 1 : 0)} ${d.unit}`
+        })
+        .filter(Boolean)
+    : []
+  const resume = [
+    `${trouves.length} passages retenus sur ${total}`,
+    `${nCit} source${nCit > 1 ? 's' : ''} citée${nCit > 1 ? 's' : ''}`,
+    c.chiffres.length ? `${verifies}/${c.chiffres.length} chiffres retrouvés` : 'aucun chiffre à contrôler',
+    '0 montant écrit par l’IA',
+  ]
+  const etapes: { t: string; d: React.ReactNode }[] = [
+    { t: 'La question posée', d: <>{question} <span className="text-faint">Requête envoyée à la recherche : « {requete(m).slice(0, 110)}{requete(m).length > 110 ? '…' : ''} »</span></> },
+    {
+      t: 'La recherche dans le dossier',
+      d: (
+        <>
+          {trouves.length} passages les plus proches sur les {total} du corpus (dossier, modèle, schéma Afrique, arbre de réflexion, historique), plus{' '}
+          {c.sources.length - trouves.length} toujours fournis (état du simulateur, chocs rejouables, indicateurs).
+          <span className="mt-2 grid gap-1">
+            {top.map((s) => (
+              <span key={s.n} className="flex items-center gap-2 text-[11.5px]">
+                <span className="rounded-[4px] bg-accent-soft px-1 font-semibold text-accent-ink tnum">S{s.n}</span>
+                <span className="min-w-0 flex-1 truncate text-ink-2">{s.p.titre}</span>
+                <span className="h-[4px] w-16 overflow-hidden rounded-full bg-line-soft">
+                  <span className="block h-full bg-accent/70" style={{ width: `${((s.score ?? 0) / max) * 100}%` }} />
+                </span>
+              </span>
+            ))}
+          </span>
+        </>
+      ),
+    },
+    {
+      t: 'La rédaction',
+      d: c.locale ? (
+        <>Sans modèle (clé absente, réseau coupé ou modèle saturé) : analyse par mots-clés sur les mêmes passages, rédigée par gabarit.</>
+      ) : (
+        <>
+          Modèle {nomModele(c.modele)}, réglé pour être stable : température 0,2, raisonnement désactivé, réponse dans un format JSON imposé (titre, risque, paramètres,
+          plan, indicateurs…). Consigne : citer chaque affirmation, n’écrire aucun chiffre absent des sources, aucun montant.
+        </>
+      ),
+    },
+    {
+      t: 'Les contrôles',
+      d: (
+        <>
+          {c.chiffres.length ? `${verifies} chiffre${verifies > 1 ? 's' : ''} sur ${c.chiffres.length} retrouvé${verifies > 1 ? 's' : ''} dans l’alerte, les sources ou le moteur` : 'Aucun chiffre à contrôler'}
+          {c.chiffres.length - verifies > 0 ? ` ; ${c.chiffres.length - verifies} souligné${c.chiffres.length - verifies > 1 ? 's' : ''} dans la note` : ''}.{' '}
+          {nEcartes ? `${nEcartes} identifiant${nEcartes > 1 ? 's' : ''} inventé${nEcartes > 1 ? 's' : ''} écarté${nEcartes > 1 ? 's' : ''} (hors des listes fermées).` : 'Aucun identifiant inventé.'}{' '}
+          {citInval ? `${citInval} citation${citInval > 1 ? 's' : ''} vers une source inexistante.` : 'Toutes les citations renvoient à une source fournie.'}
+        </>
+      ),
+    },
+    {
+      t: 'Le chiffrage par le moteur',
+      d: ch ? (
+        <>
+          Le modèle a proposé : {params.join(' · ')}. Le moteur en tire le coût de chaque plan de repli ({ch.imp.plans.filter((p) => p.cout != null).map((p) => `${p.titre.toLowerCase()} ${montant(p.cout!)}`).join(', ')}), avec
+          la formule du dossier : portage du stock = valeur de la carte × cartes par kg × 8 % / 365 × jours de retard.
+          {c.propagation && c.propagation.pays.length > 0 && <> Propagation sur le réseau : {c.propagation.pays.length} pays et {int(c.propagation.tonnes)} t en aval des points touchés.</>}
+        </>
+      ) : (
+        <>
+          {r.risque in RISKS ? 'Paramètres incomplets : le moteur attend votre saisie avant de chiffrer.' : `${r.risque === 'hors_dossier' ? 'Hors registre' : r.risque} n’est pas chiffrable par le moteur (seuls R1, R2 et R7 le sont) : la note reste qualitative.`}
+          {c.propagation && c.propagation.pays.length > 0 && <> Propagation sur le réseau : {c.propagation.pays.length} pays et {int(c.propagation.tonnes)} t en aval des points touchés.</>}
+        </>
+      ),
+    },
+    { t: 'Votre décision', d: <>Rien n’est appliqué au budget tant que vous n’avez pas cliqué sur « Valider et chiffrer le choc ». Les amplitudes restent des hypothèses à fixer par l’équipe.</> },
+  ]
+  return (
+    <div className="border-t border-line px-7 py-3">
+      <button onClick={() => setOuvert((v) => !v)} aria-expanded={ouvert} className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-left">
+        <ChevronDown size={14} className={`text-ink-2 transition-transform duration-200 ${ouvert ? 'rotate-180' : ''}`} />
+        <span className="text-[12px] font-medium text-ink-2 hover:text-ink">Comment cette note a été produite</span>
+        <span className="flex flex-wrap gap-1.5">
+          {resume.map((x) => (
+            <span key={x} className="rounded-full border border-line bg-white px-2 py-[1px] text-[11px] text-muted tnum">
+              {x}
+            </span>
+          ))}
+        </span>
+      </button>
+      <AnimatePresence initial={false}>
+        {ouvert && (
+          <motion.ol
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2 }}
+            className="mt-3 overflow-hidden"
+          >
+            {etapes.map((e, k) => (
+              <li key={e.t} className="relative grid grid-cols-[28px_1fr] gap-3 pb-4 last:pb-1">
+                {k < etapes.length - 1 && <span className="absolute left-[11px] top-6 h-[calc(100%-20px)] w-px bg-line" />}
+                <span className="z-[1] grid h-[22px] w-[22px] place-items-center rounded-full border border-line bg-white text-[10.5px] font-semibold text-ink-2">{k + 1}</span>
+                <div className="min-w-0">
+                  <div className="text-[12.5px] font-semibold text-ink">{e.t}</div>
+                  <div className="mt-0.5 text-[12px] leading-relaxed text-muted">{e.d}</div>
+                </div>
+              </li>
+            ))}
+          </motion.ol>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
 export function Crise() {
   const leviers = useSim((s) => s.leviers)
   const c = useCrise()
@@ -614,6 +784,7 @@ export function Crise() {
   const idx = ORDRE.indexOf(c.etape)
   const [choisi, setChoisi] = useState('R1')
   const [saisie, setSaisie] = useState(false)
+  const [aide, setAide] = useState(false)
   // Risques déjà analysés pendant la session (repère discret dans la matrice).
   const [faits, setFaits] = useState<Set<string>>(new Set())
   useEffect(() => {
@@ -630,11 +801,27 @@ export function Crise() {
             <h2 className="mt-1 font-display text-[22px] font-semibold tracking-[-0.02em] text-ink">Matrice des risques du dossier</h2>
             <p className="mt-1 text-[13px] text-muted">Choisissez un risque puis une intensité : le modèle imagine une crise réaliste, l’analyse avec le dossier, le moteur la chiffre.</p>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[11.5px] text-ink-2">
-            <span className={`h-1.5 w-1.5 rounded-full ${st?.actif ? 'bg-accent' : 'bg-faint'}`} />
-            {st == null ? 'Connexion…' : st.actif ? `Modèle ${nomModele(c.modele ?? st.modele)}` : 'Hors ligne · analyse par mots-clés'}
+          <span className="flex items-center gap-2">
+            <button
+              onClick={() => setAide((v) => !v)}
+              aria-expanded={aide}
+              className={`rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition-colors duration-150 ${aide ? 'border-ink bg-ink text-white' : 'border-line text-ink-2 hover:border-faint hover:text-ink'}`}
+            >
+              Comment l’IA travaille
+            </button>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[11.5px] text-ink-2">
+              <span className={`h-1.5 w-1.5 rounded-full ${st?.actif ? 'bg-accent' : 'bg-faint'}`} />
+              {st == null ? 'Connexion…' : st.actif ? `Modèle ${nomModele(c.modele ?? st.modele)}` : 'Hors ligne · analyse par mots-clés'}
+            </span>
           </span>
         </div>
+        <AnimatePresence initial={false}>
+          {aide && (
+            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.2 }} className="overflow-hidden">
+              <CommentCaMarche />
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_340px]">
           <Matrice choisi={choisi} onChoisir={setChoisi} faits={faits} />
@@ -883,6 +1070,8 @@ export function Crise() {
                 </div>
               )}
             </div>
+
+            {c.etape === 'fini' && <Trace c={c} leviers={leviers} />}
 
             {/* sources */}
             {c.sources.length > 0 && (

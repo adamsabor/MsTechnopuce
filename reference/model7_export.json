@@ -1685,6 +1685,10 @@
    ],
    "mer_modele": 1.0,
    "surface_modele": 1400
+  },
+  "inde_transit": {
+   "d_sea": 20,
+   "d_air": 4
   }
  }
 }

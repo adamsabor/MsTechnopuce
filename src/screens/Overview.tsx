@@ -1,6 +1,6 @@
 import { ArrowRight } from 'lucide-react'
 import { motion } from 'framer-motion'
-import { B, M7, afriqueEnvoisAn, budget, estPreset, scenarioBudget, SCENARIOS, type ScenarioId } from '../engine'
+import { B, PRESETS, afriqueEnvoisAn, budget, carbone, estPreset, scenarioBudget, seuilMer, SCENARIOS, type ScenarioId } from '../engine'
 import { meur, num, pct, signed, int } from '../format'
 import { useSim } from '../store'
 import { AnimatedNumber } from '../components/AnimatedNumber'
@@ -8,6 +8,7 @@ import { Bridge } from '../components/Bridge'
 import { Runway } from '../components/Runway'
 import { Segmented } from '../components/Segmented'
 import { OriginBadge } from '../components/OriginBadge'
+import { Explicable } from '../components/Pourquoi'
 
 type View = ScenarioId | 'leviers'
 
@@ -123,12 +124,14 @@ export function Overview() {
             </div>
 
             <div className="mt-6 flex items-end gap-3">
-              <AnimatedNumber
-                value={shown.total}
-                from={B.budget_sujet.total}
-                format={(v) => num(v)}
-                className="font-display text-[88px] font-semibold leading-[0.9] tracking-[-0.035em] text-ink sm:text-[112px]"
-              />
+              <Explicable id="budget" l={PRESETS[scenario]}>
+                <AnimatedNumber
+                  value={shown.total}
+                  from={B.budget_sujet.total}
+                  format={(v) => num(v)}
+                  className="font-display text-[88px] font-semibold leading-[0.9] tracking-[-0.035em] text-ink sm:text-[112px]"
+                />
+              </Explicable>
               <span className="mb-2 font-display text-[28px] font-medium text-muted">M€</span>
             </div>
 
@@ -175,11 +178,13 @@ export function Overview() {
                 v={pct(Math.abs(shown.total - B.budget_sujet.total) / B.budget_scenarios.pfo_meur, 2)}
                 o="D"
               />
-              <Fact
-                k={`CO2e, ${int(B.durable.tonnes_reportees_mer_total)} t reportées vers la mer`}
-                v={`${num(B.durable.co2e_t.total[0] / 1000, 1)} → ${num(B.durable.co2e_t.total[1] / 1000, 1)} kt (${B.durable.co2e_variation_pct} %)`}
-                o="D"
-              />
+              <Explicable id="carbone" l={PRESETS[scenario]} className="block">
+                <Fact
+                  k={`CO2e, ${int(B.durable.tonnes_reportees_mer_total)} t reportées vers la mer`}
+                  v={`${num(B.durable.co2e_t.total[0] / 1000, 1)} → ${num(carbone(PRESETS[scenario]).total / 1000, 1)} kt (${B.durable.co2e_variation_pct} %)`}
+                  o="D"
+                />
+              </Explicable>
             </div>
             {modified && (
               <button
@@ -209,9 +214,11 @@ export function Overview() {
           onClick={() => setTab('carte')}
         >
           <div className="mt-6 flex items-baseline gap-2">
-            <span className={`font-display text-[40px] font-semibold leading-none tracking-[-0.03em] tnum ${central.afrique.delta > 0 ? 'text-alert' : 'text-ink'}`}>
-              {signed(central.afrique.delta)}
-            </span>
+            <Explicable id="afrique">
+              <span className={`font-display text-[40px] font-semibold leading-none tracking-[-0.03em] tnum ${central.afrique.delta > 0 ? 'text-alert' : 'text-ink'}`}>
+                {signed(central.afrique.delta)}
+              </span>
+            </Explicable>
             <span className="text-[15px] text-muted">M€ / an</span>
           </div>
           <div className="mt-5">
@@ -220,7 +227,9 @@ export function Overview() {
           <div className="mt-6 grid grid-cols-3 gap-3 border-t border-line pt-5">
             <Fact k="Envois / an" v={`${int(afriqueEnvoisAn())} → ${int(B.afrique.totaux.envois_an_cible)}`} o="D" />
             <Fact k="Part par mer" v={pct(leviers.merAfrique)} o="C" />
-            <Fact k="Seuil" v={pct(M7.afrique.seuil_rentabilite)} o="D" />
+            <Explicable id="seuil" className="block">
+              <Fact k="Seuil" v={pct(seuilMer(leviers))} o="D" />
+            </Explicable>
           </div>
         </RegionCard>
 
@@ -232,7 +241,9 @@ export function Overview() {
           onClick={() => setTab('carte')}
         >
           <div className="mt-6 flex items-baseline gap-2">
-            <span className="font-display text-[40px] font-semibold leading-none tracking-[-0.03em] text-ink tnum">{signed(central.inde.delta)}</span>
+            <Explicable id="inde">
+              <span className="font-display text-[40px] font-semibold leading-none tracking-[-0.03em] text-ink tnum">{signed(central.inde.delta)}</span>
+            </Explicable>
             <span className="text-[15px] text-muted">M€ / an</span>
             <span className="ml-1 text-[13px] font-medium text-accent-ink tnum">{pct(central.inde.delta / central.inde.avant)}</span>
           </div>
@@ -248,7 +259,9 @@ export function Overview() {
 
         <RegionCard i={3} code="LON" title="Londres" meta={`Singapour → Heathrow · ${int(B.londres.tonnes)} t · ${B.londres.incoterm}`}>
           <div className="mt-6 flex items-baseline gap-2">
-            <span className="font-display text-[40px] font-semibold leading-none tracking-[-0.03em] text-ink tnum">{num(B.londres.gain_par_10pct_meur, 1)}</span>
+            <Explicable id="londres">
+              <span className="font-display text-[40px] font-semibold leading-none tracking-[-0.03em] text-ink tnum">{num(B.londres.gain_par_10pct_meur, 1)}</span>
+            </Explicable>
             <span className="text-[15px] text-muted">M€ par tranche de 10 %</span>
           </div>
           <p className="mt-5 text-[13px] leading-relaxed text-ink-2">

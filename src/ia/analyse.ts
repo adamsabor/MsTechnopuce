@@ -53,6 +53,8 @@ export interface Resultat {
   branches: string[]
   /** Indicateurs du dossier à suivre, avec la raison. */
   indicateurs: { id: string; pourquoi: string }[]
+  /** Garde-fous : identifiants proposés par le modèle puis écartés (hors des listes fermées). */
+  ecartes?: { points: number; branches: number; indicateurs: number; plan: boolean }
 }
 
 export interface Source {
@@ -318,9 +320,17 @@ export function lire(brut: string): Resultat {
   const risque = /^R(1[0-2]|[1-9])$/.test(j.risque) ? (j.risque as RisqueId) : 'hors_dossier'
   const p = j.parametres ?? {}
   const plan = typeof j.plan_recommande === 'string' && risque in PLANS && PLANS[risque as RiskId].includes(j.plan_recommande) ? j.plan_recommande : null
-  const points = (Array.isArray(j.points_touches) ? j.points_touches : [])
+  const brutsPoints = Array.isArray(j.points_touches) ? j.points_touches : []
+  const points = brutsPoints
     .map((x: unknown) => (typeof x === 'string' ? (IDS_POINTS.has(x) ? x : PAR_NOM.get(x.toLowerCase()) ?? null) : null))
     .filter((x: string | null): x is string => !!x)
+  const brutsBranches = Array.isArray(j.branches) ? j.branches : []
+  const brutsKpi = Array.isArray(j.indicateurs) ? j.indicateurs : []
+  const branches = [...new Set<string>(brutsBranches.filter((x: unknown) => typeof x === 'string' && IDS_ARBRE.has(x)))].slice(0, 6)
+  const indicateurs = brutsKpi
+    .filter((x: { id?: unknown }) => typeof x?.id === 'string' && IDS_KPI.has(x.id))
+    .map((x: { id: string; pourquoi?: unknown }) => ({ id: x.id, pourquoi: texte(x.pourquoi, 300) }))
+    .slice(0, 4)
   return {
     scenario: texte(j.scenario, 1200),
     titre: texte(j.titre, 140) || 'Analyse de l’alerte',
@@ -344,11 +354,14 @@ export function lire(brut: string): Resultat {
     justification_plan: texte(j.justification_plan, 800),
     questions: (Array.isArray(j.questions) ? j.questions : []).map((x: unknown) => texte(x, 300)).filter(Boolean).slice(0, 4),
     signaux: (Array.isArray(j.signaux) ? j.signaux : []).map((x: unknown) => texte(x, 300)).filter(Boolean).slice(0, 4),
-    branches: [...new Set<string>((Array.isArray(j.branches) ? j.branches : []).filter((x: unknown) => typeof x === 'string' && IDS_ARBRE.has(x)))].slice(0, 6),
-    indicateurs: (Array.isArray(j.indicateurs) ? j.indicateurs : [])
-      .filter((x: { id?: unknown }) => typeof x?.id === 'string' && IDS_KPI.has(x.id))
-      .map((x: { id: string; pourquoi?: unknown }) => ({ id: x.id, pourquoi: texte(x.pourquoi, 300) }))
-      .slice(0, 4),
+    branches,
+    indicateurs,
+    ecartes: {
+      points: brutsPoints.length - points.length,
+      branches: brutsBranches.filter((x: unknown) => !(typeof x === 'string' && IDS_ARBRE.has(x))).length,
+      indicateurs: brutsKpi.filter((x: { id?: unknown }) => !(typeof x?.id === 'string' && IDS_KPI.has(x.id))).length,
+      plan: typeof j.plan_recommande === 'string' && !plan,
+    },
   }
 }
 

@@ -10,6 +10,8 @@ import {
   SCENARIOS,
   afriqueApres,
   budget,
+  carbone,
+  delais,
   estPreset,
   leviersModifies,
   memesLeviers,
@@ -22,12 +24,13 @@ import {
   type ScenarioId,
 } from '../engine'
 import { RISKS, valid } from '../disruption'
-import { int, m2, meur, num, pct, signed } from '../format'
+import { int, m2, meur, num, pct, pctSigned, signed } from '../format'
 import { useSim } from '../store'
 import { details, type Details } from '../sites'
 import { MapCanvas, type Visible, type Vue } from '../components/MapCanvas'
 import { Segmented } from '../components/Segmented'
 import { Slider } from '../components/Slider'
+import { Explicable } from '../components/Pourquoi'
 import { AnimatedNumber } from '../components/AnimatedNumber'
 import { OriginBadge } from '../components/OriginBadge'
 import { Bridge } from '../components/Bridge'
@@ -439,6 +442,73 @@ function Ecarts({ b, r, l, avant }: { b: Budget; r: RefId; l: Leviers; avant: bo
   )
 }
 
+/** Les trois faces de l'arbitrage : coût, délai, carbone. Chaque valeur ouvre son calcul. */
+function Arbitrage({ l, base }: { l: Leviers; base: Leviers }) {
+  const b = budget(l)
+  const d = delais(l)
+  const c = carbone(l)
+  const bb = budget(base)
+  const db = delais(base)
+  const cb = carbone(base)
+  const modifie = !memesLeviers(l, base)
+  const ecart = (v: number, ref: number, f: (x: number) => string, bon: 'bas' | 'haut' = 'bas') => {
+    if (!modifie || Math.abs(v - ref) < 1e-6) return null
+    const mieux = bon === 'bas' ? v < ref : v > ref
+    return <span className={`text-[10.5px] font-semibold tnum ${mieux ? 'text-accent-ink' : 'text-alert'}`}>{f(v - ref)}</span>
+  }
+  const cases = [
+    {
+      id: 'budget' as const,
+      k: 'Coût',
+      v: `−${num(b.sujet - b.total)}`,
+      u: 'M€',
+      d: ecart(b.total, bb.total, (x) => `${signed(x)} M€`),
+      n: `${pct((b.sujet - b.total) / b.sujet, 1)} du budget`,
+    },
+    {
+      id: 'delai' as const,
+      k: 'Délai Afrique',
+      v: num(d.afrique, 0),
+      u: 'jours',
+      d: ecart(d.afrique, db.afrique, (x) => `${signed(x, 0)} j`),
+      n: `avion : ${num(d.afriqueAvion, 0)} j`,
+    },
+    {
+      id: 'carbone' as const,
+      k: 'Carbone',
+      v: num(c.total / 1000, 1),
+      u: 'kt CO2e',
+      d: ecart(c.total, cb.total, (x) => `${signed(x / 1000, 1)} kt`),
+      n: `${pctSigned(c.total / c.avant - 1)} vs avant`,
+    },
+  ]
+  return (
+    <div className="mt-4 border-t border-line-soft pt-3">
+      <div className="flex items-baseline justify-between">
+        <span className="eyebrow !text-[10px]">Coût · délai · carbone</span>
+        <span className="text-[10.5px] text-faint">cliquez pour le calcul</span>
+      </div>
+      <div className="mt-2 grid grid-cols-3 gap-1.5">
+        {cases.map((x) => (
+          <Explicable key={x.id} id={x.id} etiquette="Calcul" className="block w-full">
+            <span className="block w-full rounded-[10px] border border-line px-2.5 py-2 transition-colors duration-150 group-hover/ex:border-accent-line group-hover/ex:bg-accent-soft/40">
+              <span className="block text-[10.5px] text-muted">{x.k}</span>
+              <span className="mt-0.5 flex items-baseline gap-1">
+                <AnimatedNumber value={Number(x.v.replace('−', '-').replace(',', '.'))} format={(v) => (x.id === 'budget' ? `−${num(Math.abs(v))}` : num(v, x.id === 'carbone' ? 1 : 0))} className="font-display text-[19px] font-semibold leading-none tracking-[-0.02em] text-ink" />
+                <span className="text-[10.5px] text-muted">{x.u}</span>
+              </span>
+              <span className="mt-1 flex min-h-[14px] items-center justify-between gap-1 text-[10.5px] text-faint">
+                <span className="truncate">{x.n}</span>
+                {x.d}
+              </span>
+            </span>
+          </Explicable>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function Panneau({ schema, setSchema, cible, setCible }: { schema: Schema; setSchema: (s: Schema) => void; cible: RefId | null; setCible: (r: RefId | null) => void }) {
   const { leviers: l, setLevier, setScenario, retablir, focus, enregistrer, saved } = useSim()
   const [courbe, setCourbe] = useState(false)
@@ -561,11 +631,13 @@ function Panneau({ schema, setSchema, cible, setCible }: { schema: Schema; setSc
             <div>
               <div className="eyebrow">{avant ? 'Budget du sujet' : modifie ? `${NOM_REF[l.base]} personnalisé` : `Scénario ${NOM_REF[l.base].toLowerCase()}`}</div>
               <div className="mt-1 flex items-end gap-1.5">
-                <AnimatedNumber
-                  value={total}
-                  format={(v) => num(v)}
-                  className={`font-display text-[40px] font-semibold leading-[0.95] tracking-[-0.035em] ${!avant && b.marge > 0 ? 'text-alert' : 'text-ink'}`}
-                />
+                <Explicable id="budget" l={avant ? undefined : l}>
+                  <AnimatedNumber
+                    value={total}
+                    format={(v) => num(v)}
+                    className={`font-display text-[40px] font-semibold leading-[0.95] tracking-[-0.035em] ${!avant && b.marge > 0 ? 'text-alert' : 'text-ink'}`}
+                  />
+                </Explicable>
                 <span className="mb-1 font-display text-[15px] font-medium text-muted">M€</span>
                 <span className="mb-1.5 ml-1">
                   <OriginBadge o={avant ? 'S' : modifie ? 'SIM' : 'D'} />
@@ -594,6 +666,7 @@ function Panneau({ schema, setSchema, cible, setCible }: { schema: Schema; setSc
                 v={{ afrique: b.afrique.delta, inde: b.inde.delta, total: b.total }}
                 ghost={rb ? { afrique: rb.afrique.delta, inde: rb.inde.delta, total: rb.total } : undefined}
               />
+              <Arbitrage l={l} base={base} />
             </div>
           )}
         </div>

@@ -455,3 +455,12 @@ Suggestion du professeur : alimenter l'IA par des données historiques (CSV) pou
 - **Plan « Le fil des titres »** avec recherche pour les questions du jury ; **notes** (N) ; **mode orateur** (O) dans une seconde fenêtre synchronisée (BroadcastChannel) : diapo courante et suivante, relais entre orateurs, chronomètres, notes. Écran noir (B), saut par numéro.
 - Vérifié dans le navigateur : 20 diapos capturées, aucune erreur console ; flèche dans la fenêtre orateur → la diapo projetée passe de 9 à 10 ; démonstration diapo 18 → salle de crise sur R1 → retour à la diapo 18. `npm run check` 10/10, build OK.
 - À relire par l'équipe (textes laissés tels quels) : « Dossier du 2/12 » (diapo 17) face au dossier du 30/11 de l'outil ; « 11 perturbations » dans les notes de la diapo 16 contre 24 crises ; phrase répétée dans les prochaines étapes (diapo 20).
+
+## Itération 20 · Nouvelle version du support (2/12)
+
+- Notes de l'orateur remplacées par celles du nouveau support, mot pour mot, lignes et intertitres compris (15 diapos sur 20 changent : 1 à 9 et 15 à 20 ; celles d'Ahlam, 10 à 14, sont identiques).
+- Diapo 5 : « Statu quo » devient « L'organisation actuelle ». Diapo 12 : trois mesures au lieu de quatre (le convoyage Londres et l'encadré « Ce que vaut un point de remise » sont retirés), mises en ligne 1 → 2 → 3.
+- Nouveau `src/soutenance/TexteNotes.tsx` : les notes se lisent par blocs (ouverture, messages en liste, question probable du jury en encadré, conclusion), dans le panneau N et dans le mode orateur.
+- Durée par diapo : lue dans les notes quand elles la donnent, sinon 1 minute (soutenance de 20 minutes inchangée).
+- Diapo 5 : tableau agrandi pour mieux occuper la diapo.
+- Résolu par l'équipe : les notes de la diapo 16 parlent maintenant de 24 crises. À relire encore : « Dossier du 2/12 » (diapo 17), phrase répétée (diapo 20), notes de la diapo 12 qui annoncent quatre mesures.

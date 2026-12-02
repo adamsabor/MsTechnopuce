@@ -271,7 +271,8 @@ Question posée à l'écran : **« Ces crises peuvent-elles nous arriver cette a
 
 Le bouton « Présenter » déroule la soutenance de l'équipe 3 (`docs/MS TECHNOPUCE · Soutenance Équipe 3.pptx`), reconstruite dans le design du simulateur.
 
-- **Fidélité au support** : 20 diapositives, mêmes rubriques, titres d'action, problématiques, textes et notes de l'orateur, mot pour mot. Seule adaptation : « barre orange » devient « barre bleue » (un seul accent dans l'outil).
+- **Fidélité au support** (version du 2/12) : 20 diapositives, mêmes rubriques, titres d'action, problématiques, textes et notes de l'orateur, mot pour mot. Seule adaptation : « barre orange » devient « barre bleue » (un seul accent dans l'outil).
+- **Notes mises en forme sans changer un mot** : intertitres du support (« Phrase d'ouverture », « Messages à faire passer », « Question probable », « Phrase de conclusion », « Slide n · … ») en surtitre, messages en liste, question probable du jury en encadré.
 - **Scène 16:9** dessinée en 1600 × 900 puis mise à l'échelle : même composition sur un vidéoprojecteur, une fenêtre ou un aperçu. Rythme du support conservé : ouverture, diagnostic, budget et conclusion sur fond sombre, chiffrage Inde sur fond bleu.
 - **Graphiques tirés du dossier** (`baseline.json`) : répartition du budget, scores des six sites, coût Inde par poste, cascade Afrique (2,45 → 1,78), émissions avant/après, risques placés selon leur cotation. Les barres se posent pendant que l'orateur parle ; la cascade se construit poste par poste.
 - **Diapos vivantes**, au clic, sans rien ajouter à l'écran projeté par défaut :
@@ -284,7 +285,7 @@ Le bouton « Présenter » déroule la soutenance de l'équipe 3 (`docs/MS TECHN
 - **Démonstrations** : certaines diapos ouvrent l'écran du simulateur (carte, leviers, salle de crise sur R1 ou sur le risque cliqué, vue d'ensemble, les quatre écrans de la diapo 16). Un bandeau « Retour à la soutenance · diapo n » ramène à la diapo quittée.
 - **Commandes** qui s'effacent pendant l'oral (elles reviennent au mouvement de la souris) : ← →, rail de progression par orateur, « Présente : … ».
 - **Plan « Le fil des titres »** (G) : les 20 titres par orateur, et une recherche plein texte (titres, problématiques, notes) pour retrouver une diapo pendant les questions. Après la dernière diapo, le plan s'ouvre en mode « Place aux questions ».
-- **Notes** (N) dans la même fenêtre pour répéter, avec le chronomètre de la diapo (durée prévue lue dans les notes, « (1 minute) »).
+- **Notes** (N) dans la même fenêtre pour répéter, avec le chronomètre de la diapo (durée lue dans les notes quand elles la donnent, « (1 minute) », sinon 1 minute).
 - **Mode orateur** (O) : seconde fenêtre (`?orateur`) synchronisée par BroadcastChannel, hors ligne : diapo courante et suivante, orateur, passage de relais, chronomètres de la diapo et de la soutenance (20 min), notes en grand. Les flèches de cette fenêtre pilotent l'écran projeté.
 - **Écran noir** (B) et saut direct (numéro puis Entrée).
 
@@ -409,5 +410,5 @@ python3 scripts/build_routes.py <dossier_routes> # recalcul des tracés (préreq
 - **Modèles gratuits** : disponibilité et latence variables ; la qualité de rédaction dépend du modèle servi.
 - **Glisser-déposer** de la matrice : prévu pour la souris et le trackpad ; une alternative tactile reste à faire.
 - **GitHub Pages** : sans serveur, l'IA n'est pas disponible en ligne ; le site bascule sur l'analyse par mots-clés. Pour la soutenance avec l'IA : `npm run dev` en local.
-- **Soutenance, points à relire par l'équipe** (textes repris tels quels) : la diapo 17 cite le « Dossier du 2/12 » alors que l'outil est calé sur le dossier du 30/11 ; les notes de la diapo 16 parlent de « 11 perturbations réelles » contre 24 crises sur la diapo ; la diapo 20 répète « relancer le modèle sur le schéma révisé ». Les noms de l'équipe figurent sur la diapo 1 et sont publiés avec le site.
+- **Soutenance, points à relire par l'équipe** (textes repris tels quels) : la diapo 17 cite le « Dossier du 2/12 » alors que l'outil est calé sur le dossier du 30/11 ; la diapo 20 répète « relancer le modèle sur le schéma révisé » ; la diapo 12 n'affiche plus que trois mesures, mais ses notes parlent encore de « quatre mesures », du convoyage Londres et de la valeur d'un point de remise (0,16 M€). Les noms de l'équipe figurent sur la diapo 1 et sont publiés avec le site.
 - **Durabilité** : le carbone suit les parts par mer (interpolation entre les points du livrable 8) mais pas les autres curseurs ; sous 60 % de mer en Inde, la valeur reste bornée au dernier point du dossier.

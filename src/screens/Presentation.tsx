@@ -13,6 +13,7 @@ import { Scene } from '../soutenance/Scene'
 import { Diapo, FOND_COULEUR } from '../soutenance/Diapos'
 import { DIAPOS, ORATEURS, ORDRE_ORATEURS, chercher, dureeCible, relais } from '../soutenance/contenu'
 import { canal, ouvrirOrateur, type Message } from '../soutenance/canal'
+import { TexteNotes } from '../soutenance/TexteNotes'
 
 const N = DIAPOS.length
 const clamp = (k: number) => Math.max(0, Math.min(N - 1, k))
@@ -184,7 +185,9 @@ function Notes({ i, depuis }: { i: number; depuis: number }) {
           <div className="text-[11.5px] text-muted tnum">sur {mmss(cible)}</div>
         </div>
       </div>
-      <p className="flex-1 overflow-y-auto px-5 py-4 text-[15.5px] leading-relaxed text-ink-2">{d.notes}</p>
+      <div className="flex-1 overflow-y-auto px-5 py-4">
+        <TexteNotes notes={d.notes} className="text-[15.5px]" />
+      </div>
       <div className="border-t border-line px-5 py-3 text-[12.5px] text-muted">
         {i + 1 < N ? (
           <>

@@ -1,6 +1,8 @@
 /**
- * Soutenance de l'équipe 3 (docs/MS TECHNOPUCE · Soutenance Équipe 3.pptx) : 20 diapositives.
+ * Soutenance de l'équipe 3 (docs/MS TECHNOPUCE · Soutenance Équipe 3.pptx, version du 2/12) : 20 diapositives.
  * Textes repris mot pour mot du support : rubrique, titre, problématique, notes de l'orateur.
+ * Les notes gardent leurs lignes (une chaîne par ligne, '' pour un saut) et leurs intertitres
+ * (« Phrase d’ouverture », « Messages à faire passer », « Question probable »…), mis en forme par TexteNotes.
  * Le contenu de chaque diapo est dans Diapos.tsx ; ici, ce qui sert à la navigation, au plan et au mode orateur.
  */
 
@@ -27,6 +29,9 @@ export interface MetaDiapo {
   notes: string
 }
 
+/** Notes sur plusieurs lignes, telles que dans le support. */
+const l = (...lignes: string[]) => lignes.join('\n')
+
 export const DIAPOS: MetaDiapo[] = [
   {
     rubrique: 'Master 1 TLTE · ISTELI × AFTRAL · Mise en situation · Équipe 3',
@@ -34,8 +39,12 @@ export const DIAPOS: MetaDiapo[] = [
     probleme: 'Comment réduire les coûts de transport de 70 M€ tout en sécurisant les délais, la conformité et le développement durable ?',
     orateur: 'kuzu',
     fond: 'sombre',
-    notes:
-      'Introduction (1 minute). Nous sommes l’équipe 3 : Ahmet-Emre, chef de projet ; Mehdi, logistique ; Ahlam, transport ; Adam, systèmes d’information. Chacun présente une partie de l’oral et peut répondre sur l’ensemble de la MS. Notre fil rouge tient en une question : comment réduire un budget transport de 70 M€ sans dégrader les délais, la conformité ni l’empreinte carbone ? Chaque diapositive rappelle la problématique qu’elle traite.',
+    notes: l(
+      'TECHNOPUCE dépense 70 millions d’euros par an en transport et en douane. La question qui guide tout notre travail est la suivante : comment réduire ces coûts tout en sécurisant les délais, la conformité et le développement durable ?',
+      'Nous sommes 4, chacun avec un rôle. Je suis Ahmet-Emre Kuzu, chef de projet : je présente le contexte, la démarche, le diagnostic et la conclusion. Mehdi, à la logistique, présente notre stratégie et l’entrepôt en Inde.',
+      'Ahlam, au transport, présente l’Afrique, Londres, la négociation et le carbone.',
+      'Adam, aux systèmes d’information, termine avec les SI, le simulateur et le budget.',
+    ),
   },
   {
     rubrique: 'Contexte',
@@ -43,8 +52,15 @@ export const DIAPOS: MetaDiapo[] = [
     probleme: 'Où se situe le levier d’économie dans un budget de 70 M€ et une production à la commande ?',
     orateur: 'kuzu',
     fond: 'clair',
-    notes:
-      'Contexte (1 minute). TECHNOPUCE est le leader mondial de la sécurité numérique : 2,2 Md€ de chiffre d’affaires en 2022, des clients dans 190 pays. Le transport et la douane pèsent 70 M€, soit 3,2 % du CA et près de 23 % du PFO : chaque point économisé libère 0,7 M€. Autre contrainte : la production est lancée à la commande (MTO), donc le délai de transport est celui que l’on promet au client. Sur ce budget, 30 M€ vont à la douane et 18 M€ au transport international, qui est là où nos scénarios agissent.',
+    notes: l(
+      'Première question : où se situe le levier d’économie dans un budget de 70 millions ?',
+      '',
+      'TECHNOPUCE réalise 2,2 milliards d’euros de chiffre d’affaires, a des clients dans plus de 190 pays et compte 17 sites de production. Ses 70 millions de transport et de douane représentent 3,2 % du chiffre d’affaires, mais près de 23 % du résultat opérationnel. Chaque point gagné compte donc.',
+      '',
+      'L’entreprise produit à la commande. Le transport doit tenir le délai promis au client. C’est pour ça que l’avion a longtemps été le seul mode international.',
+      '',
+      'Regardez la répartition du budget. La douane, le sécurisé, le domestique et l’express pèsent 51 millions. Le gain que nous avons calculé ne porte pas sur eux : il se loge dans le transport international, les 18 millions de la barre bleue. Le sécurisé reste un levier, mais sans le coût de BRINKS, nous ne l’avons pas chiffré.',
+    ),
   },
   {
     rubrique: 'Problématique et démarche',
@@ -52,8 +68,17 @@ export const DIAPOS: MetaDiapo[] = [
     probleme: 'Comment réduire le coût du transport tout en sécurisant délais, conformité et carbone ?',
     orateur: 'kuzu',
     fond: 'clair',
-    notes:
-      'Problématique et démarche (1 minute). Le sujet se décline en trois chantiers : les cartes SIM de la Chine vers l’Afrique, les cartes bancaires de Singapour vers Heathrow sans convoi blindé, et une unité logistique en Inde. Notre démarche suit sept étapes : cadrage avec l’arbre de réflexion, état des lieux, diagnostic, scénarios, chiffrage dans un modèle unique, spécification des systèmes d’information, puis pilotage avec le simulateur, l’arbre de décision et le bilan carbone.',
+    notes: l(
+      'Comment s’y prendre ? Le sujet se découpe en trois chantiers.',
+      '',
+      'Un : les cartes SIM de Chine vers l’Afrique et le Moyen-Orient, en regroupant les envois vers des relais, des gateways.',
+      'Deux : les cartes bancaires de Singapour vers Londres, avec une alternative au convoi blindé, toujours en 4 jours maximum.',
+      'Trois : l’Inde, où il faut localiser, dimensionner et outiller une unité logistique.',
+      '',
+      'Nous avons traité les trois avec la même démarche en sept étapes, du cadrage jusqu’au pilotage, en découpant les flux avec le modèle SCOR. D’abord comprendre l’existant, ensuite le chiffrer, et seulement après proposer.',
+      '',
+      'Un point de méthode : chaque chiffre que vous verrez est étiqueté selon son origine. Il vient soit du sujet, soit du marché, soit d’une hypothèse ou d’un calcul de l’équipe. Vous saurez toujours d’où il vient.',
+    ),
   },
   {
     rubrique: 'Diagnostic de l’existant',
@@ -61,8 +86,19 @@ export const DIAPOS: MetaDiapo[] = [
     probleme: 'Où le réseau actuel perd-il de l’argent et de la fiabilité ?',
     orateur: 'kuzu',
     fond: 'sombre',
-    notes:
-      'Diagnostic (1 minute). Nous avons cartographié trois flux, 1 478 t par an au total, et aucun ne passe par un relais : chaque envoi part de l’usine vers le client final. Cela produit cinq points de friction : flux fragmentés, absence de gateway, dépendance à l’avion, convoi blindé onéreux, Inde sans relais local. Point d’honnêteté : Afrique et Inde ne représentent que 9,6 % du budget transport et logistique. Les gros postes manquent de données, et nous refusons d’inventer des chiffres. Mehdi présente maintenant la stratégie.',
+    notes: l(
+      'Où le réseau actuel perd-il de l’argent et de la fiabilité ?',
+      '',
+      'Les trois flux représentent 1 478 tonnes par an, et aucun ne passe par un relais : tout part en direct de l’usine.',
+      '',
+      'Vers l’Afrique, ce sont 685 tonnes en 900 envois par an de 761 kilos en moyenne, à 2 722 euros l’envoi. Vers Londres, 360 tonnes en 104 envois de 3,5 tonnes, sous convoi blindé BRINKS, que le sujet juge onéreux. Vers l’Inde, 433 tonnes pour 19 villes, sans aucune unité logistique sur place.',
+      '',
+      'On en tire cinq points de friction : des flux fragmentés, aucun gateway, une dépendance à l’avion, qui pesait 55 % des coûts en 2022, un convoi blindé coûteux et l’absence de relais en Inde.',
+      '',
+      'Deux précisions, par honnêteté. D’abord, le sujet ne dit pas que l’Afrique et l’Inde partent en avion : c’est notre hypothèse, et elle est signalée comme telle. Ensuite, ces deux flux ne pèsent que 3,84 millions, moins de 10 % du budget transport et logistique. Le plus gros potentiel est dans la douane et le transport sécurisé, mais le sujet ne donne pas les données pour les chiffrer.',
+      '',
+      'Je laisse la parole à Mehdi, qui va vous présenter la stratégie que nous en avons tirée.',
+    ),
   },
   {
     rubrique: 'Stratégie cible',
@@ -71,8 +107,21 @@ export const DIAPOS: MetaDiapo[] = [
     orateur: 'berdjeghloul',
     presente: 'BERDJEGHLOUL Mehdi',
     fond: 'clair',
-    notes:
-      'Stratégie (1 minute). Pour chaque chantier nous avons comparé les options aux critères du sujet. En Afrique, les gateways en avion seul coûtent 2,67 M€, plus que les 2,45 M€ actuels : la mer est indispensable à l’équilibre. En Inde, louer et confier à un 3PL ouvre en 2 à 4 mois pour 1,33 M€, contre 1,98 M€ et jusqu’à deux ans pour construire. À Londres, le délai de 4 jours impose l’avion, et la sécurité passe par l’emballage. Trois principes : massifier avant de négocier, sécuriser l’emballage plutôt que le transport, piloter par garde-fous.',
+    notes: l(
+      'Phrase d’ouverture',
+      '',
+      'Pour chaque chantier, nous avons recherché le meilleur compromis entre coût, délai et conformité.',
+      '',
+      'Messages à faire passer',
+      'Afrique → massifier via 2 gateways.',
+      'Inde → louer et confier à un 3PL.',
+      'Londres → conserver l’aérien mais changer le mode de sécurisation.',
+      'Objectif principal : réduire les coûts en augmentant les volumes par flux.',
+      'On privilégie les infrastructures existantes avant de créer de nouvelles capacités.',
+      'Phrase de conclusion',
+      '',
+      'Notre logique est simple : massifier avant de négocier.',
+    ),
   },
   {
     rubrique: 'Afrique · Schéma cible',
@@ -81,8 +130,28 @@ export const DIAPOS: MetaDiapo[] = [
     orateur: 'berdjeghloul',
     presente: 'BERDJEGHLOUL Mehdi',
     fond: 'clair',
-    notes:
-      'Afrique (1 minute). Les deux sites d’assemblage africains existent déjà : rien à construire. Brazzaville dessert 18 pays, 487 t, avec une entrée par Pointe-Noire, des feeders maritimes vers 14 ports et des routes vers Douala et Kinshasa. Johannesburg dessert 6 pays, 198 t, avec une entrée par Durban, de la route, et un avion vers Le Caire pour l’Égypte. Tout arrive par mer, un départ groupé par semaine et par site : 900 envois deviennent 104, et le poids moyen par envoi passe de 761 kg à environ 6,6 t. Ahlam détaillera le chiffrage.',
+    notes: l(
+      'Phrase d’ouverture',
+      '',
+      'Aujourd’hui les flux sont dispersés sur 24 pays africains.',
+      '',
+      'Messages à faire passer',
+      '685 tonnes à distribuer sur 24 pays.',
+      'Création de 2 gateways : Congo et Johannesburg.',
+      'Congo = hub principal (18 pays).',
+      'Johannesburg = Afrique australe + Égypte.',
+      'Forte réduction du nombre d’expéditions.',
+      'Augmentation du poids moyen par envoi.',
+      'Question probable',
+      '',
+      'Pourquoi le Congo ?',
+      '',
+      'Site existant, pas d’investissement supplémentaire.',
+      '',
+      'Phrase de conclusion',
+      '',
+      'On remplace des flux dispersés par deux flux massifiés et pilotables.',
+    ),
   },
   {
     rubrique: 'Inde · Choix du site',
@@ -91,8 +160,27 @@ export const DIAPOS: MetaDiapo[] = [
     orateur: 'berdjeghloul',
     presente: 'BERDJEGHLOUL Mehdi',
     fond: 'clair',
-    notes:
-      'Inde, choix du site (1 minute). Six sites ont reçu une note sur 100 : 35 % coût, 25 % délai, 25 % marché des entrepôts, 15 % accès à l’aérien. Le coût ne départage presque pas Bhiwandi, Pune, Hyderabad et Nagpur, à moins de 0,01 M€ par an d’écart. Ce qui fait la différence : le port de Nhava Sheva à 60 km, le marché d’entrepôts le plus fourni et l’aéroport de Mumbai pour les urgences. Bhiwandi reste premier avec quatre pondérations différentes. Plan B : Pune. Précision : le marché et l’aérien sont des appréciations de l’équipe.',
+    notes: l(
+      'Phrase d’ouverture',
+      '',
+      'Le choix du site a été réalisé via une analyse multicritère.',
+      '',
+      'Messages à faire passer',
+      '6 sites étudiés.',
+      'Bhiwandi obtient le meilleur score.',
+      'Proximité du port de Nhava Sheva.',
+      'Proximité de l’aéroport de Mumbai.',
+      'Plus grand marché logistique indien.',
+      'Question probable',
+      '',
+      'Pourquoi pas Nagpur ?',
+      '',
+      'Bon barycentre théorique mais moins performant sur les autres critères.',
+      '',
+      'Phrase de conclusion',
+      '',
+      'Bhiwandi reste premier quelle que soit la pondération utilisée.',
+    ),
   },
   {
     rubrique: 'Inde · Dimensionnement',
@@ -101,8 +189,27 @@ export const DIAPOS: MetaDiapo[] = [
     orateur: 'berdjeghloul',
     presente: 'BERDJEGHLOUL Mehdi',
     fond: 'clair',
-    notes:
-      'Inde, dimensionnement (1 minute). La surface se calcule zone par zone à partir des flux : le besoin est de 634 m² aujourd’hui et environ 660 m² dans cinq ans, circulation comprise. Nous louons 1 400 m², et nous le disons clairement : c’est un choix de prudence, pas un calcul. La réserve coûte 0,026 M€ par an, 2,5 % du coût de l’Inde. Sur le modèle économique, construire coûte 1,98 M€ avec 12 à 24 mois de délai, louer et exploiter 1,37 M€, louer avec un 3PL 1,33 M€ et une ouverture en 2 à 4 mois. Le WMS du 3PL est inclus et le contrat est résiliable à 12 mois.',
+    notes: l(
+      'Phrase d’ouverture',
+      '',
+      'Une fois le site retenu, nous avons dimensionné la plateforme.',
+      '',
+      'Messages à faire passer',
+      'Besoin calculé ≈ 660 m².',
+      'Choix retenu = 1400 m².',
+      'Réserve pour absorber la croissance.',
+      'Comparaison construire / louer / 3PL.',
+      'Le 3PL ressort comme la meilleure solution.',
+      'Question probable',
+      '',
+      'Pourquoi 1400 m² alors que le besoin est de 660 ?',
+      '',
+      'Anticipation de la croissance de plus de 10 % par an.',
+      '',
+      'Phrase de conclusion',
+      '',
+      'C’est un choix de prudence plus qu’un besoin immédiat.',
+    ),
   },
   {
     rubrique: 'Inde · Chiffrage',
@@ -111,8 +218,27 @@ export const DIAPOS: MetaDiapo[] = [
     orateur: 'berdjeghloul',
     presente: 'BERDJEGHLOUL Mehdi',
     fond: 'accent',
-    notes:
-      'Inde, chiffrage (1 minute). Aujourd’hui, 433 t partent en avion à 3,20 €/kg : 1,386 M€. Demain, tout arrive par mer à Nhava Sheva, puis camion jusqu’à Bhiwandi, puis express vers les 19 villes : 0,845 M€, soit 1,95 €/kg et un gain de 0,541 M€, soit 39 %. Le message clé : 0,51 M€ du gain vient du report vers la mer, et seulement 0,03 M€ de l’entrepôt. La surface ne décide pas du projet, la mer décide. D’où l’indicateur numéro un : la part par mer, suivie chaque mois. Ahlam enchaîne avec l’Afrique.',
+    notes: l(
+      'Phrase d’ouverture',
+      '',
+      'Cette slide montre d’où vient le gain économique.',
+      '',
+      'Messages à faire passer',
+      'Coût annuel : 1,386 M€ → 0,845 M€.',
+      'Gain : 541 k€.',
+      'Réduction : 39 %.',
+      '95 % du gain vient du maritime.',
+      'L’entrepôt a un impact limité.',
+      'Question probable',
+      '',
+      'Pourquoi un gain aussi important ?',
+      '',
+      'Parce que la majorité des volumes passe de l’aérien au maritime.',
+      '',
+      'Phrase de conclusion',
+      '',
+      'Ce n’est pas l’entrepôt qui génère le gain, c’est la stratégie transport.',
+    ),
   },
   {
     rubrique: 'Afrique · Chiffrage',
@@ -165,8 +291,19 @@ export const DIAPOS: MetaDiapo[] = [
     probleme: 'Comment tracer chaque carte de Shanghai à la remise sans WMS propre à financer ?',
     orateur: 'sabor',
     fond: 'clair',
-    notes:
-      'Systèmes d’information (1 minute). Le seul système décrit par le sujet est le TMS DDS-Shipper. Notre principe : le TMS commande les mouvements, le WMS les exécute et rend compte à chaque étape. Six flux d’échange relient les deux, de l’avis d’expédition à la preuve de livraison sous 24 heures, plus les prestations du mois envoyées à l’Invoice Control. Nous retenons le WMS du 3PL plutôt que le nôtre : en service en 2 à 4 mois, 0,04 M€ par an, sans investissement. La dépendance est compensée par quatre garde-fous : l’interface TMS, la propriété des données, la recette avant démarrage et cinq contrôles d’efficacité. Le cahier des charges exige 27 fonctions, dont 25 obligatoires.',
+    notes: l(
+      'Début',
+      '« Merci Ahlam. Moi, je vous montre comment on suit, comment on teste, et comment on calcule. »',
+      '',
+      'Slide 15 · Les deux logiciels',
+      '« Notre question : comment suivre chaque carte, de l’usine jusqu’au client ?',
+      'On utilise deux logiciels.',
+      'Le TMS gère le transport. Il commande.',
+      'Le WMS gère l’entrepôt. Il exécute et il rend compte.',
+      'Six informations passent entre eux. Par exemple : “un lot arrive”, “prépare cette livraison”, “voici la preuve de livraison”.',
+      'On prend le WMS du prestataire. Il est prêt en 2 à 4 mois, et on n’achète rien.',
+      'Et nos données restent chez nous. »',
+    ),
   },
   {
     rubrique: 'Outil de simulation · Livrable 7',
@@ -174,8 +311,15 @@ export const DIAPOS: MetaDiapo[] = [
     probleme: 'Comment comparer des scénarios et réagir vite à une disruption de la chaîne ?',
     orateur: 'sabor',
     fond: 'clair',
-    notes:
-      'Simulateur (1 minute). Le sujet demande un outil de simulation basé sur l’IA et la data pour disposer d’alternatives fiables en cas de disruption. Nous avons réalisé un simulateur web à quatre écrans : vue d’ensemble du budget face au plafond de 70 M€ ; scénarios avec neuf curseurs bornés, point mort de la part par mer et carte animée ; disruption avec la matrice des 12 risques et une cellule de crise ; historique de 11 perturbations réelles de 2020 à 2026. Principe directeur : aucun chiffre inventé. Chaque valeur affiche son origine, et un contrôle automatique vérifie 10 chiffres clés du dossier. Le simulateur est un démonstrateur d’aide à la décision, pas un outil d’exploitation quotidienne.',
+    notes: l(
+      'Slide 16 · Le simulateur',
+      '« On a aussi construit un simulateur. Il a quatre écrans.',
+      'Un : le budget. On voit si on reste sous 70 millions.',
+      'Deux : les scénarios. On bouge un curseur, et tout se recalcule.',
+      'Trois : les crises. Exemple : le port de Durban est bloqué. L’outil calcule le surcoût et compare les solutions de secours.',
+      'Quatre : l’historique. 24 crises réelles depuis 2020.',
+      'Notre règle : aucun chiffre inventé. Chaque valeur dit d’où elle vient. »',
+    ),
   },
   {
     rubrique: 'IA encadrée',
@@ -183,8 +327,14 @@ export const DIAPOS: MetaDiapo[] = [
     probleme: 'Comment exploiter l’IA sans jamais laisser un chiffre inventé entrer dans le dossier ?',
     orateur: 'sabor',
     fond: 'clair',
-    notes:
-      'IA encadrée (1 minute). Le partage des rôles est strict : l’IA lit, rédige et cite ; le moteur chiffre ; un humain valide. L’IA intervient sur trois missions : analyser une alerte, générer puis analyser une crise, prévoir les 12 prochains mois. Elle ne produit jamais un montant. Cinq garde-fous : une recherche dans le dossier avec citations obligatoires, un contrôle des chiffres qui souligne tout nombre introuvable, une validation humaine avant d’appliquer un choc, des listes fermées d’identifiants, et un repli automatique en cas de panne. Limite assumée : les amplitudes des chocs R1, R2 et R7 sont des hypothèses à valider, donc nous ne publions aucun résultat chiffré de choc.',
+    notes: l(
+      'Slide 17 · L’IA',
+      '« Et l’IA ? Notre règle tient en une phrase : l’IA écrit, le calcul fait les chiffres.',
+      'L’IA lit le dossier et rédige l’analyse. Mais elle ne calcule jamais un montant.',
+      'Les montants viennent d’un programme fixe : mêmes réglages, mêmes résultats.',
+      'Elle cite ses sources. Chaque chiffre est vérifié. Et un humain valide.',
+      'Une limite, qu’on assume : l’ampleur des crises est une hypothèse de notre équipe. »',
+    ),
   },
   {
     rubrique: 'Arbre de décision · Livrable 9',
@@ -192,8 +342,15 @@ export const DIAPOS: MetaDiapo[] = [
     probleme: 'Comment formaliser nos choix pour décider vite et les justifier devant un jury ?',
     orateur: 'sabor',
     fond: 'clair',
-    notes:
-      'Arbre de décision (1 minute). Les choix du dossier tiennent en quatre questions, chacune avec un seuil chiffré. Gateway ou envoi direct : un gateway n’est justifié que si un départ groupé par semaine est rempli. Mer ou avion : la mer jusqu’aux gateways et jusqu’à Nhava Sheva, avec un seuil critique de 28 % au central et 70 % en prudent ; l’avion reste pour Londres et pour l’Égypte. Construire, louer ou externaliser : 1,98, 1,37 ou 1,33 M€, avec le délai d’ouverture. Convoi ou emballage scellé : tout dépend de l’accord VISA/MasterCard. Cas d’usage : si Durban se bloque, le simulateur chiffre l’air consolidé par Johannesburg face au maintien.',
+    notes: l(
+      'Slide 18 · L’arbre de décision',
+      '« Pour décider, on a quatre questions.',
+      'Un : un site relais ? Oui, si le volume remplit un départ par semaine.',
+      'Deux : mer ou avion ? La mer, si le client peut attendre. Et au moins 28 % du volume par bateau.',
+      'Trois : construire ou louer ? On loue, avec un prestataire. C’est moins cher : 1,33 million contre 1,98.',
+      'Quatre : le convoi blindé ? On le garde tant que VISA et MasterCard n’ont pas dit oui.',
+      'Exemple : Durban se bloque. Le simulateur compare l’avion depuis Johannesburg et l’attente. »',
+    ),
   },
   {
     rubrique: 'Budget',
@@ -201,8 +358,15 @@ export const DIAPOS: MetaDiapo[] = [
     probleme: 'Quel gain, avec quelle marge d’erreur, et que reste-t-il à chiffrer ?',
     orateur: 'sabor',
     fond: 'sombre',
-    notes:
-      'Budget (1 minute). Le modèle de chiffrage ramène le budget de 70 à 68,79 M€ au scénario central : 1,21 M€ économisés par an, soit 1,7 % du budget et 3,0 % du budget transport. Fourchette : de 0,63 M€ en stress à 1,54 M€ en favorable ; le budget reste sous le plafond de 70 M€ dans tous les cas. Ce gain est calculé sur l’Afrique, 0,66 M€, et l’Inde, 0,541 M€. Londres et la négociation ne sont pas chiffrées, faute de données : coût du convoi BRINKS, part de Londres dans les 9 M€ du poste sécurisé, remises à obtenir. Nous préférons un gain modeste et défendable à un chiffre spectaculaire et inventé.',
+    notes: l(
+      'Slide 19 · Le budget',
+      '« Le résultat d’abord : on passe de 70 à 68,79 millions. Soit 1,21 million économisé par an. Même dans le pire cas, on reste sous 70.',
+      'Comment on a calculé ? En trois étapes.',
+      'Étape un : on part du tarif du sujet. 3,58 euros le kilo, tout en avion.',
+      'Étape deux : on retire l’avion. Ça économise 2,08 millions. Puis on ajoute chaque étape de la nouvelle chaîne : la mer, le stock en route, la manutention, la livraison finale.',
+      'Étape trois : le budget, c’est 70 millions, plus l’écart de l’Afrique, plus l’écart de l’Inde.',
+      'Et on est honnêtes : Londres et la négociation ne sont pas chiffrées, faute de données. On n’invente rien. »',
+    ),
   },
   {
     rubrique: 'Conclusion et déploiement',
@@ -211,12 +375,27 @@ export const DIAPOS: MetaDiapo[] = [
     orateur: 'kuzu',
     presente: 'KUZU Ahmet-Emre',
     fond: 'sombre',
-    notes:
-      'Conclusion (1 minute). Notre réponse tient en un réseau plus simple : deux gateways approvisionnés par mer en Afrique, un entrepôt loué et exploité par un 3PL en Inde, le vol direct conservé vers Londres avec un emballage scellé, le tout piloté par le TMS et des WMS reliés. Budget central 68,79 M€, sous le plafond ; délais tenus ; conformité tracée ; émissions réduites de 67 %. Déploiement par vagues : préparation, Johannesburg, Inde, Brazzaville, Londres, puis relais. Limites assumées : modèle et simulateur à réaligner sur le schéma Afrique révisé, données manquantes sur BRINKS et le Moyen-Orient. Merci, nous sommes prêts pour vos questions.',
+    notes: l(
+      'Pour conclure, revenons à notre question : notre réponse réduit-elle les coûts sans dégrader les délais, la conformité ni le carbone ? Sur nos quatre critères, la réponse est oui.',
+      '',
+      'Le coût : 68,79 millions en scénario central, sous le plafond de 70 millions dans tous les scénarios.',
+      '',
+      'Les délais : Londres reste à 4 jours maximum, et la mer est sécurisée par 7 jours de stock.',
+      '',
+      'La conformité : toutes les palettes sont scannées, et rien ne bascule à Londres sans l’accord de VISA et MasterCard.',
+      'Le carbone : nous passons de 14,9 à 4,9 kilotonnes, soit moins 67 %, et l’objectif 2030 est tenu.',
+      '',
+      'Le déploiement se fait par vagues, du plus rentable au moins risqué : d’abord l’appel d’offres 3PL et les contrats cadres, puis Johannesburg, l’Inde, Brazzaville, Londres, et enfin les relais d’Accra, d’Afrique du Nord et du Moyen-Orient.',
+      '',
+      'Il nous reste trois choses à faire : relancer le modèle sur le schéma Afrique révisé, obtenir l’accord VISA/MasterCard et connaître le coût réel du convoi BRINKS.',
+      '',
+      'Merci pour votre attention.',
+      'Nous sommes prêts pour vos questions.',
+    ),
   },
 ]
 
-/** Durée prévue d'une diapo, lue dans ses notes (« (1 minute) »), en secondes. */
+/** Durée prévue d'une diapo, lue dans ses notes (« (1 minute) »), en secondes ; 1 minute si les notes ne la donnent pas. */
 export function dureeCible(i: number): number {
   const m = DIAPOS[i]?.notes.match(/\((\d+(?:,\d+)?) minutes?\)/)
   return m ? Math.round(Number(m[1].replace(',', '.')) * 60) : 60

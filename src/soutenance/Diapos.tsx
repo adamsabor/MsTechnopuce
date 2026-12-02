@@ -5,7 +5,7 @@
  */
 import { Suspense, createContext, lazy, useContext, useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowRight, ArrowUpRight, Check, ChevronDown, Lock, Plane, Radio, X as Croix } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Calculator, Check, ChevronDown, FileSignature, Lock, Plane, Radio, Users, X as Croix } from 'lucide-react'
 import { B, LEVIERS_V9, PRESETS, afriqueApres, afriqueAvant, budget } from '../engine'
 import { int, num, pctSigned } from '../format'
 import { useSim, type Tab } from '../store'
@@ -613,13 +613,13 @@ function Diagnostic() {
 function Strategie() {
   const ok = (t: string) => (
     <span className="flex gap-2.5">
-      <Check size={17} className="mt-[3px] shrink-0 text-(--acc)" />
+      <Check size={19} className="mt-[4px] shrink-0 text-(--acc)" />
       <span className="text-(--t)">{t}</span>
     </span>
   )
   const non = (t: string) => (
     <span className="flex gap-2.5">
-      <Croix size={16} className="mt-[3px] shrink-0 text-(--m)" />
+      <Croix size={18} className="mt-[4px] shrink-0 text-(--m)" />
       <span>{t}</span>
     </span>
   )
@@ -627,12 +627,12 @@ function Strategie() {
     <div className="flex h-full flex-col justify-between gap-6">
       <Ap>
         <Tableau
-          colonnes="160px 1.1fr 1fr"
-          taille={17}
-          pad="py-5"
+          colonnes="180px 1.1fr 1fr"
+          taille={19}
+          pad="py-7"
           entetes={['Chantier', 'Option retenue', 'Options écartées']}
           lignes={[
-            ['Afrique', ok('Gateways + mer ; avion Johannesburg → Le Caire pour l’Égypte (1,78 M€, −27 %)'), non('Statu quo ; gateways en avion seul (2,67 M€, plus cher qu’aujourd’hui)')],
+            ['Afrique', ok('Gateways + mer ; avion Johannesburg → Le Caire pour l’Égypte (1,78 M€, −27 %)'), non('L’organisation actuelle ; gateways en avion seul (2,67 M€, plus cher qu’aujourd’hui)')],
             ['Inde', ok('Louer et confier à un 3PL (1,33 M€ sur 5 ans, ouverture en 2 à 4 mois)'), non('Construire (1,98 M€, 12 à 24 mois) ; louer et exploiter soi-même')],
             ['Londres', ok('Vol direct + emballage scellé + véhicule non blindé accompagné conforme VISA/Mastercard'), non('Mer (bien au-delà de 4 jours) ; fret consolidé et transport à la main (interdits)')],
           ]}
@@ -641,7 +641,7 @@ function Strategie() {
       <div className="grid grid-cols-3 gap-5">
         {['Massifier avant de négocier', 'Sécuriser l’emballage plutôt que le transport', 'Piloter par garde-fous : plafond par liaison, suivi mensuel'].map((t, k) => (
           <Ap key={t} k={4 + k}>
-            <Pastille fort={k === 0} className="h-[84px] text-[17px]">
+            <Pastille fort={k === 0} className="h-[96px] text-[19px]">
               {t}
             </Pastille>
           </Ap>
@@ -1200,35 +1200,38 @@ function Londres() {
 // ---------------------------------------------------------------------------
 
 function Negociation() {
+  const ap = useApercu()
   const mesures = [
-    { t: 'Contrats cadres', d: 'SDV, Kuehne-Nagel, UTI, par site, avec un plafond de 3,58 €/kg par liaison.' },
-    { t: 'Scénarios tarifaires', d: 'Purchase Simulation tool du TMS, puis revue annuelle de l’offre.' },
-    { t: 'Processus d’achat redéfini', d: 'Achat négocie, Transport fixe la politique, Logistique pilote gateways et 3PL.' },
-    { t: 'Convoyage Londres', d: 'Nouveau contrat, conditionné à l’accord VISA/MasterCard.' },
+    { i: FileSignature, t: 'Contrats cadres', d: 'SDV, Kuehne-Nagel, UTI, par site, avec un plafond de 3,58 €/kg par liaison.' },
+    { i: Calculator, t: 'Scénarios tarifaires', d: 'Purchase Simulation tool du TMS, puis revue annuelle de l’offre.' },
+    { i: Users, t: 'Processus d’achat redéfini', d: 'Achat négocie, Transport fixe la politique, Logistique pilote gateways et 3PL.' },
   ]
   return (
-    <div className="grid h-full grid-cols-[1.5fr_1fr] gap-6">
-      <div className="grid grid-cols-2 grid-rows-2 gap-5">
-        {mesures.map((m, k) => (
-          <Ap key={m.t} k={k} className="h-full">
-            <Carte className="h-full px-6 py-6">
-              <div className="font-display text-[34px] font-semibold leading-none text-(--acc)">{k + 1}</div>
-              <div className="mt-3 text-[21px] font-semibold leading-tight">{m.t}</div>
-              <p className="mt-2.5 text-[15.5px] leading-relaxed text-(--t2)">{m.d}</p>
-            </Carte>
-          </Ap>
-        ))}
+    <div className="flex h-full flex-col justify-center pb-4">
+      <div className="relative">
+        {/* La piste relie les trois mesures, dans l'ordre du support. */}
+        <div className="absolute left-[calc(100%/6)] right-[calc(100%/6)] top-[35px] h-[2px] bg-(--piste)" />
+        <motion.div
+          className="absolute left-[calc(100%/6)] top-[35px] h-[2px] bg-(--acc)"
+          initial={ap ? false : { width: 0 }}
+          animate={{ width: 'calc(100% * 2 / 3)' }}
+          transition={{ duration: 1.1, delay: 0.35, ease: EASE }}
+        />
+        <div className="relative grid grid-cols-3 gap-7">
+          {mesures.map((m, k) => (
+            <Ap key={m.t} k={k * 3} className="flex flex-col items-center">
+              <span className="grid h-[72px] w-[72px] place-items-center rounded-full border-2 border-(--acc) bg-(--carte) font-display text-[30px] font-semibold text-(--acc)">{k + 1}</span>
+              <Carte className="mt-7 h-[290px] w-full px-9 py-9">
+                <span className="grid h-[52px] w-[52px] place-items-center rounded-full bg-(--acc-doux) text-(--acc)">
+                  <m.i size={24} />
+                </span>
+                <div className="mt-6 text-[28px] font-semibold leading-tight">{m.t}</div>
+                <p className="mt-4 text-[19px] leading-relaxed text-(--t2)">{m.d}</p>
+              </Carte>
+            </Ap>
+          ))}
+        </div>
       </div>
-      <Ap k={4} className="h-full">
-        <Carte fort className="h-full px-7 py-7">
-          <Etiquette>Ce que vaut un point de remise</Etiquette>
-          <Compte v={0.16} f={(x) => `${num(x)} M€`} className="mt-4 block font-display text-[64px] font-semibold leading-none tracking-[-0.035em] text-(--acc)" />
-          <p className="mt-4 text-[16px] leading-relaxed text-(--t2)">par an et par point obtenu, sur une assiette de 15,55 M€.</p>
-          <p className="mt-8 text-[15.5px] leading-relaxed text-(--t2)">
-            <b className="font-semibold text-(--t)">Non chiffré, faute de donnée :</b> aucun appel d’offres n’a eu lieu, et les gains annoncés s’érodent après les contraintes opérationnelles.
-          </p>
-        </Carte>
-      </Ap>
     </div>
   )
 }

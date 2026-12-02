@@ -9,6 +9,7 @@ import { Scene } from './Scene'
 import { Diapo } from './Diapos'
 import { DIAPOS, DUREE_TOTALE, ORATEURS, dureeCible, relais } from './contenu'
 import { canal, type Message } from './canal'
+import { TexteNotes } from './TexteNotes'
 
 const N = DIAPOS.length
 const mmss = (ms: number) => {
@@ -143,7 +144,9 @@ export default function Orateur() {
               <div className="eyebrow">Notes de l’orateur</div>
               <div className="mt-0.5 text-[14px] font-semibold">{d.titre}</div>
             </div>
-            <p className="min-h-0 flex-1 overflow-y-auto px-5 py-4 text-[18px] leading-relaxed text-ink-2">{d.notes}</p>
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+              <TexteNotes notes={d.notes} className="text-[18px]" />
+            </div>
           </div>
           <p className="text-[12px] text-faint">← → ou télécommande pour avancer · la présentation suit dans l’autre fenêtre.</p>
         </section>

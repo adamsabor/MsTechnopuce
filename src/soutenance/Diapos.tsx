@@ -1249,9 +1249,8 @@ function Carbone() {
     { e: 'Londres · 360 t', v: c.londres, inchange: true },
   ]
   const kpis = [
-    { g: '−94 %', t: 'Afrique et Inde : la mer remplace l’avion, et coûte moins cher.' },
+    { g: '−94 %', t: 'Afrique et Inde : la mer remplace l’avion, et coûte moins cher.', fort: true },
     { g: '87 %', t: 'du résiduel vient du seul vol Singapour → Heathrow.' },
-    { g: '+777 t', t: 'de marge en 2030 avec emballage allégé de 10 % (−424 t) et convoi électrique.', fort: true },
   ]
   return (
     <div className="grid h-full grid-cols-[1.35fr_1fr] gap-6">
@@ -1263,11 +1262,11 @@ function Carbone() {
               <span className="tnum">14 885 → 4 867</span>
             </Explicable>
           </div>
-          <div className="mt-7 space-y-8">
+          <div className="mt-9 space-y-10">
             {groupes.map((g, k) => (
               <div key={g.e}>
                 <Etiquette className="!text-[12.5px]">{g.e}</Etiquette>
-                <div className="mt-2 space-y-2">
+                <div className="mt-2.5 space-y-2.5">
                   {[
                     { l: 'Avant', v: g.v[0], ton: 'neutre' as const, t: int(g.v[0]) },
                     { l: 'Après', v: g.v[1], ton: g.inchange ? ('gris' as const) : ('fort' as const), t: g.inchange ? `${int(g.v[1])} (inchangé)` : int(g.v[1]), depuis: g.v[0] },
@@ -1275,7 +1274,7 @@ function Carbone() {
                     <div key={r.l} className="grid grid-cols-[64px_1fr] items-center gap-3">
                       <span className="text-[14px] text-(--t2)">{r.l}</span>
                       <div className="flex items-center gap-3">
-                        <Barre v={r.v} max={max} ton={r.ton} h={30} depuis={r.depuis} delai={k * 0.15 + (r.depuis ? 0.5 : 0)} echelle={72} />
+                        <Barre v={r.v} max={max} ton={r.ton} h={36} depuis={r.depuis} delai={k * 0.15 + (r.depuis ? 0.5 : 0)} echelle={72} />
                         <span className="whitespace-nowrap text-[14.5px] font-semibold tnum">{r.t}</span>
                       </div>
                     </div>
@@ -1286,12 +1285,12 @@ function Carbone() {
           </div>
         </Carte>
       </Ap>
-      <div className="grid grid-rows-3 gap-5">
+      <div className="grid grid-rows-2 gap-6">
         {kpis.map((x, k) => (
           <Ap key={x.g} k={2 + k} className="h-full">
-            <Carte fort={x.fort} className="h-full px-6 py-5">
-              <div className="font-display text-[44px] font-semibold leading-none tracking-[-0.03em] text-(--acc) tnum">{x.g}</div>
-              <p className="mt-3 text-[15.5px] leading-relaxed text-(--t2)">{x.t}</p>
+            <Carte fort={x.fort} className="flex h-full flex-col justify-center px-9 py-7">
+              <div className="font-display text-[72px] font-semibold leading-none tracking-[-0.035em] text-(--acc) tnum">{x.g}</div>
+              <p className="mt-5 text-[20px] leading-relaxed text-(--t2)">{x.t}</p>
             </Carte>
           </Ap>
         ))}

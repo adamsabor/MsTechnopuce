@@ -464,3 +464,9 @@ Suggestion du professeur : alimenter l'IA par des données historiques (CSV) pou
 - Durée par diapo : lue dans les notes quand elles la donnent, sinon 1 minute (soutenance de 20 minutes inchangée).
 - Diapo 5 : tableau agrandi pour mieux occuper la diapo.
 - Résolu par l'équipe : les notes de la diapo 16 parlent maintenant de 24 crises. À relire encore : « Dossier du 2/12 » (diapo 17), phrase répétée (diapo 20), notes de la diapo 12 qui annoncent quatre mesures.
+
+## Itération 21 · Support du 2/12, dernière version
+
+- Notes d'Ahmet-Emre (diapos 1 à 4 et 20) remplacées par celles de la dernière version, mot pour mot : discours tourné vers le client (« votre budget », « notre offre »), décisions attendues en conclusion.
+- Diapo 13 : l'encadré « +777 t de marge en 2030 » est retiré comme dans le support ; restent −94 % et 87 %, en grand.
+- À relire par l'équipe : les notes de la diapo 2 gardent l'ancien paragraphe « Regardez la répartition du budget » après le nouveau, qui dit la même chose.

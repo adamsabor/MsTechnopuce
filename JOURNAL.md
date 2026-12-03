@@ -470,3 +470,25 @@ Suggestion du professeur : alimenter l'IA par des données historiques (CSV) pou
 - Notes d'Ahmet-Emre (diapos 1 à 4 et 20) remplacées par celles de la dernière version, mot pour mot : discours tourné vers le client (« votre budget », « notre offre »), décisions attendues en conclusion.
 - Diapo 13 : l'encadré « +777 t de marge en 2030 » est retiré comme dans le support ; restent −94 % et 87 %, en grand.
 - À relire par l'équipe : les notes de la diapo 2 gardent l'ancien paragraphe « Regardez la répartition du budget » après le nouveau, qui dit la même chose.
+
+## Itération 22 · Support du 3/12 et retours du jury (oral blanc)
+
+- Support du 3/12 intégré mot pour mot (notes inchangées) :
+  - diapo 3 : chantiers sans description, planning de la MS ajouté (Gantt redessiné : 15 tâches, 5 phases, L1 à L10, repère au 03/12) ;
+  - diapo 9 sur fond sombre, « Gain : 0,541 M€ (−39 %) » en titre de carte ;
+  - diapo 10 : seuil « 28 % > 25 % », encadré « Sensibilité » retiré ;
+  - diapo 11 : « essai sur 8 vols » retiré ;
+  - diapo 12 : quatre mesures et « Ce que vaut un point de remise : 0,16 M€ » ;
+  - diapo 13 : « +777 t » de retour ;
+  - diapo 16 : quatre écrans chiffrés (70 M€, 4, Durban, 24) et « D'où vient ce chiffre ? » ;
+  - diapo 17 : limite retirée ;
+  - diapo 18 : nouvelle problématique, tableau question → décision ;
+  - diapo 20 : phrase en double corrigée ;
+  - mentions « Présente : … » retirées.
+- Retours du jury :
+  - **couleurs de sens** sur toutes les diapos (vert = gain, rouge = critique, orange = à surveiller, bleu = information clé) ;
+  - **chiffres clés plus grands**, textes et tableaux agrandis, espace mieux rempli ;
+  - **matrice des risques colorée par criticité** (probabilité × impact), sur la diapo 14 et dans la salle de crise (`src/criticite.ts`) ;
+  - **transitions** : fil des cinq parties en pied de diapo, bandeau « Partie n · orateur » à chaque changement de partie.
+- Vérifié dans le navigateur : 20 diapos capturées, aucune erreur console ; bandeau de transition affiché sur la diapo 5 ; matrice de la salle de crise colorée.
+- À relire par l'équipe : « 28 % > 25 % » (diapo 10), « conditionnelle » (diapo 12), « Dossier du 2/12 » (diapo 17), planning figé au 03/12 (diapo 3), paragraphe en double dans les notes de la diapo 2.

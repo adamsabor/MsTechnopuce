@@ -1,5 +1,5 @@
 /**
- * Soutenance de l'équipe 3 (docs/MS TECHNOPUCE · Soutenance Équipe 3.pptx, version du 2/12) : 20 diapositives.
+ * Soutenance de l'équipe 3 (docs/MS TECHNOPUCE · Soutenance Équipe 3.pptx, version du 3/12) : 20 diapositives.
  * Textes repris mot pour mot du support : rubrique, titre, problématique, notes de l'orateur.
  * Les notes gardent leurs lignes (une chaîne par ligne, '' pour un saut) et leurs intertitres
  * (« Phrase d’ouverture », « Messages à faire passer », « Question probable »…), mis en forme par TexteNotes.
@@ -17,6 +17,17 @@ export const ORATEURS: Record<OrateurId, { role: string; nom: string; prenom: st
 }
 
 export const ORDRE_ORATEURS: OrateurId[] = ['kuzu', 'berdjeghloul', 'chemlali', 'sabor']
+
+/** Les cinq parties de l'oral (une par orateur, plus la conclusion) : fil conducteur en pied de diapo et transitions. */
+export const PARTIES: { titre: string; orateur: OrateurId; de: number; a: number }[] = [
+  { titre: 'Contexte et diagnostic', orateur: 'kuzu', de: 0, a: 3 },
+  { titre: 'Logistique', orateur: 'berdjeghloul', de: 4, a: 8 },
+  { titre: 'Transport', orateur: 'chemlali', de: 9, a: 13 },
+  { titre: 'Systèmes d’information', orateur: 'sabor', de: 14, a: 18 },
+  { titre: 'Conclusion', orateur: 'kuzu', de: 19, a: 19 },
+]
+
+export const partie = (i: number) => Math.max(0, PARTIES.findIndex((p) => i >= p.de && i <= p.a))
 
 export interface MetaDiapo {
   rubrique: string
@@ -104,7 +115,6 @@ export const DIAPOS: MetaDiapo[] = [
     titre: 'Stratégie : massifier et reporter vers la mer',
     probleme: 'Quelle option retenir pour chaque chantier au regard du coût, du délai et de la conformité ?',
     orateur: 'berdjeghloul',
-    presente: 'BERDJEGHLOUL Mehdi',
     fond: 'clair',
     notes: l(
       'Phrase d’ouverture',
@@ -127,7 +137,6 @@ export const DIAPOS: MetaDiapo[] = [
     titre: 'Afrique : deux gateways pour 24 pays',
     probleme: 'Comment massifier les flux vers 24 pays sans allonger les délais promis aux clients ?',
     orateur: 'berdjeghloul',
-    presente: 'BERDJEGHLOUL Mehdi',
     fond: 'clair',
     notes: l(
       'Phrase d’ouverture',
@@ -157,7 +166,6 @@ export const DIAPOS: MetaDiapo[] = [
     titre: 'Inde : Bhiwandi arrive en tête sur six sites',
     probleme: 'Où implanter l’unité logistique pour desservir 19 villes indiennes depuis la Chine ?',
     orateur: 'berdjeghloul',
-    presente: 'BERDJEGHLOUL Mehdi',
     fond: 'clair',
     notes: l(
       'Phrase d’ouverture',
@@ -186,7 +194,6 @@ export const DIAPOS: MetaDiapo[] = [
     titre: 'Bhiwandi : 1 400 m² loués, exploités par un 3PL',
     probleme: 'Quelle surface prévoir, et faut-il construire, louer ou externaliser ?',
     orateur: 'berdjeghloul',
-    presente: 'BERDJEGHLOUL Mehdi',
     fond: 'clair',
     notes: l(
       'Phrase d’ouverture',
@@ -215,8 +222,7 @@ export const DIAPOS: MetaDiapo[] = [
     titre: 'Inde : −39 % de coût, 95 % du gain par la mer',
     probleme: 'Qu’est-ce qui décide du gain indien : la surface de l’entrepôt ou la mer ?',
     orateur: 'berdjeghloul',
-    presente: 'BERDJEGHLOUL Mehdi',
-    fond: 'accent',
+    fond: 'sombre',
     notes: l(
       'Phrase d’ouverture',
       '',
@@ -338,7 +344,7 @@ export const DIAPOS: MetaDiapo[] = [
   {
     rubrique: 'Arbre de décision · Livrable 9',
     titre: 'Arbre de décision : quatre questions, des seuils',
-    probleme: 'Comment formaliser nos choix pour décider vite et les justifier devant un jury ?',
+    probleme: 'Quelles règles simples nous permettent de décider à chaque étape ?',
     orateur: 'sabor',
     fond: 'clair',
     notes: l(
@@ -372,7 +378,6 @@ export const DIAPOS: MetaDiapo[] = [
     titre: 'Un réseau plus simple, plus sûr, moins carboné',
     probleme: 'Notre réponse réduit-elle les coûts sans dégrader délais, conformité ni carbone ?',
     orateur: 'kuzu',
-    presente: 'KUZU Ahmet-Emre',
     fond: 'sombre',
     notes: l(
       'Pour conclure : notre offre réduit-elle vos coûts sans rien dégrader ? Oui, sur les quatre critères que vous nous avez fixés.',

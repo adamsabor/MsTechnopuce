@@ -5,17 +5,17 @@
  */
 import { Suspense, createContext, lazy, useContext, useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowRight, ArrowUpRight, Calculator, Check, ChevronDown, FileSignature, Lock, Plane, Radio, Users, X as Croix } from 'lucide-react'
-import { B, LEVIERS_V9, PRESETS, afriqueApres, afriqueAvant, budget } from '../engine'
+import { ArrowRight, ArrowUpRight, BarChart3, Calculator, Check, ChevronDown, FileSignature, History, Lock, Plane, Radio, SlidersHorizontal, TriangleAlert, Users, X as Croix } from 'lucide-react'
+import { B, LEVIERS_V9, PRESETS, afriqueApres, afriqueAvant } from '../engine'
 import { int, num, pctSigned } from '../format'
 import { useSim, type Tab } from '../store'
 import { useCrise } from '../ia/store'
 import { AnimatedNumber } from '../components/AnimatedNumber'
 import { Explicable } from '../components/Pourquoi'
 import { OriginBadge } from '../components/OriginBadge'
-import { EVENEMENTS_SOURCES } from '../historique/donnees'
-import { DIAPOS, ORATEURS, ORDRE_ORATEURS, type Fond } from './contenu'
+import { DIAPOS, ORATEURS, ORDRE_ORATEURS, PARTIES, partie, type Fond } from './contenu'
 import { H, W } from './Scene'
+import { CRITICITE, ORDRE_CRITICITE, criticite, scoreRisque } from '../criticite'
 
 const Transformation = lazy(() => import('../components/Transformation'))
 
@@ -43,6 +43,12 @@ const THEMES: Record<Fond, Record<string, string>> = {
     '--note': '#0F1B2D',
     '--entete': '#0F1B2D',
     '--ombre': '0 1px 2px rgba(15,27,45,.04), 0 1px 1px rgba(15,27,45,.02)',
+    '--vert': '#0B7A53',
+    '--vert-doux': '#E5F3EC',
+    '--rouge': '#C4312A',
+    '--rouge-doux': '#FCECEA',
+    '--orange': '#C25E0C',
+    '--orange-doux': '#FDF0E3',
   },
   sombre: {
     '--fond': '#0F1B2D',
@@ -61,6 +67,12 @@ const THEMES: Record<Fond, Record<string, string>> = {
     '--note': '#16253B',
     '--entete': '#22344F',
     '--ombre': 'none',
+    '--vert': '#4FC892',
+    '--vert-doux': 'rgba(79,200,146,.14)',
+    '--rouge': '#F2766B',
+    '--rouge-doux': 'rgba(242,118,107,.15)',
+    '--orange': '#F4A259',
+    '--orange-doux': 'rgba(244,162,89,.15)',
   },
   accent: {
     '--fond': '#1B5FC1',
@@ -79,6 +91,12 @@ const THEMES: Record<Fond, Record<string, string>> = {
     '--note': '#0F1B2D',
     '--entete': '#22344F',
     '--ombre': 'none',
+    '--vert': '#4FC892',
+    '--vert-doux': 'rgba(79,200,146,.14)',
+    '--rouge': '#F2766B',
+    '--rouge-doux': 'rgba(242,118,107,.15)',
+    '--orange': '#F4A259',
+    '--orange-doux': 'rgba(244,162,89,.15)',
   },
 }
 
@@ -101,12 +119,18 @@ function Ap({ k = 0, children, className = '' }: { k?: number; children: React.R
   )
 }
 
-function Carte({ children, className = '', fort = false }: { children: React.ReactNode; className?: string; fort?: boolean }) {
-  return <div className={`rounded-[14px] bg-(--carte) shadow-(--ombre) ${fort ? 'border-2 border-(--acc)' : 'border border-(--ligne)'} ${className}`}>{children}</div>
+/** Couleurs de sens : bleu = information clé, vert = gain, rouge = critique, orange = à surveiller. */
+type Sens = 'acc' | 'vert' | 'rouge' | 'orange'
+const BORD: Record<Sens, string> = { acc: 'border-2 border-(--acc)', vert: 'border-2 border-(--vert)', rouge: 'border-2 border-(--rouge)', orange: 'border-2 border-(--orange)' }
+const TEXTE: Record<Sens, string> = { acc: 'text-(--acc)', vert: 'text-(--vert)', rouge: 'text-(--rouge)', orange: 'text-(--orange)' }
+
+function Carte({ children, className = '', fort = false, sens }: { children: React.ReactNode; className?: string; fort?: boolean; sens?: Sens }) {
+  const bord = sens ? BORD[sens] : fort ? BORD.acc : 'border border-(--ligne)'
+  return <div className={`rounded-[14px] bg-(--carte) shadow-(--ombre) ${bord} ${className}`}>{children}</div>
 }
 
-function Etiquette({ children, className = '' }: { children: React.ReactNode; className?: string }) {
-  return <div className={`text-[13px] font-semibold uppercase tracking-[0.1em] text-(--acc) ${className}`}>{children}</div>
+function Etiquette({ children, className = '', sens = 'acc' }: { children: React.ReactNode; className?: string; sens?: Sens }) {
+  return <div className={`text-[14px] font-semibold uppercase tracking-[0.1em] ${TEXTE[sens]} ${className}`}>{children}</div>
 }
 
 /** Encadré sombre du support (mise en garde, lecture critique) : le passage en gras ressort en bleu clair. */
@@ -133,8 +157,8 @@ function Compte({ v, f, from = 0, className = '' }: { v: number; f: (x: number) 
   return <AnimatedNumber value={v} from={ap ? v : from} format={f} className={className} />
 }
 
-type Ton = 'fort' | 'neutre' | 'gris'
-const COULEUR: Record<Ton, string> = { fort: 'var(--acc)', neutre: 'var(--neutre)', gris: 'var(--gris)' }
+type Ton = 'fort' | 'neutre' | 'gris' | 'vert' | 'rouge' | 'orange'
+const COULEUR: Record<Ton, string> = { fort: 'var(--acc)', neutre: 'var(--neutre)', gris: 'var(--gris)', vert: 'var(--vert)', rouge: 'var(--rouge)', orange: 'var(--orange)' }
 
 /** Barre horizontale animée ; `depuis` : largeur de départ (ex. l'avant qui se réduit à l'après). */
 function Barre({
@@ -181,10 +205,10 @@ function Barres({ items, max, lab = 160, h = 20, gap = 14, largeur = 78 }: { ite
     <div className="grid" style={{ rowGap: gap }}>
       {items.map((x, k) => (
         <div key={k} className="grid items-center gap-4" style={{ gridTemplateColumns: `${lab}px 1fr` }}>
-          <span className="text-[14.5px] font-medium leading-tight">{x.k}</span>
+          <span className="text-[16px] font-medium leading-tight">{x.k}</span>
           <div className="flex items-center gap-3">
             <Barre v={x.v} max={max} ton={x.ton} h={h} depuis={x.depuis} delai={k * 0.06} echelle={largeur} />
-            <span className="whitespace-nowrap text-[14.5px] font-semibold tnum">{x.t}</span>
+            <span className={`whitespace-nowrap text-[17px] font-semibold tnum ${x.ton && x.ton !== 'neutre' && x.ton !== 'gris' ? TEXTE[x.ton === 'fort' ? 'acc' : x.ton] : ''}`}>{x.t}</span>
           </div>
         </div>
       ))}
@@ -215,7 +239,7 @@ function Tableau({
   const ap = useApercu()
   return (
     <div className="overflow-hidden rounded-[12px] border border-(--ligne) bg-(--carte) shadow-(--ombre)">
-      <div className="grid bg-(--entete) text-[13.5px] font-semibold text-white" style={{ gridTemplateColumns: colonnes }}>
+      <div className="grid bg-(--entete) text-[15px] font-semibold text-white" style={{ gridTemplateColumns: colonnes }}>
         {entetes.map((e) => (
           <div key={e} className="px-4 py-3">
             {e}
@@ -233,7 +257,7 @@ function Tableau({
             initial={ap ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.25, delay: 0.2 + k * 0.07 }}
-            className={`group/l relative grid border-t border-(--ligne) leading-snug ${forte === k ? 'bg-(--acc-doux) font-semibold' : ''} ${actif ? 'cursor-pointer transition-colors duration-150 hover:bg-(--acc-doux)' : ''}`}
+            className={`group/l relative grid border-t border-(--ligne) leading-snug ${forte === k ? 'bg-(--vert-doux) font-semibold [&>div]:!text-(--vert)' : ''} ${actif ? 'cursor-pointer transition-colors duration-150 hover:bg-(--acc-doux)' : ''}`}
             style={{ gridTemplateColumns: colonnes, fontSize: taille }}
           >
             {l.map((c, j) => (
@@ -328,16 +352,68 @@ function Entete({ i }: { i: number }) {
   )
 }
 
-function Pied({ i }: { i: number }) {
-  const m = DIAPOS[i]
+/** Fil conducteur : les cinq parties de l'oral, la partie en cours allumée. On voit où l'on est et quand on change de partie. */
+function Fil({ i }: { i: number }) {
+  const ici = partie(i)
   return (
-    <div className="absolute inset-x-20 bottom-7 grid grid-cols-3 items-center text-[13px] text-(--m)">
+    <div className="flex items-center justify-center gap-1.5">
+      {PARTIES.map((p, k) => (
+        <span
+          key={p.titre}
+          className={`whitespace-nowrap rounded-full px-3 py-1 text-[13px] transition-colors duration-200 ${
+            k === ici ? 'bg-(--acc) font-semibold text-(--fond)' : k < ici ? 'text-(--t2)' : 'text-(--m)'
+          }`}
+        >
+          {k + 1} · {p.titre}
+        </span>
+      ))}
+    </div>
+  )
+}
+
+function Pied({ i }: { i: number }) {
+  return (
+    <div className="absolute inset-x-20 bottom-6 grid grid-cols-[1fr_auto_1fr] items-center text-[13px] text-(--m)">
       <span>MS TECHNOPUCE · Équipe 3</span>
-      <span className="text-center font-semibold text-(--t)">{m.presente ? `Présente : ${m.presente}` : ''}</span>
+      {i > 0 ? <Fil i={i} /> : <span />}
       <span className="text-right tnum">
         {i + 1} / {DIAPOS.length}
       </span>
     </div>
+  )
+}
+
+/** Transition : à la première diapo d'une partie, un bandeau annonce la partie et l'orateur, puis s'efface. */
+function Transition({ i }: { i: number }) {
+  const ap = useApercu()
+  const k = partie(i)
+  const p = PARTIES[k]
+  const [visible, setVisible] = useState(true)
+  useEffect(() => {
+    const t = setTimeout(() => setVisible(false), 2800)
+    return () => clearTimeout(t)
+  }, [])
+  if (ap || i === 0 || p.de !== i) return null
+  const o = ORATEURS[p.orateur]
+  return (
+    <AnimatePresence>
+      {visible && (
+        <motion.div
+          className="absolute left-1/2 top-4 z-10 flex -translate-x-1/2 items-center gap-3 rounded-full bg-(--acc) px-5 py-2 text-[15px] text-(--fond) shadow-[0_6px_20px_rgba(15,27,45,.18)]"
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+          transition={{ duration: 0.25, delay: 0.15, ease: EASE }}
+        >
+          <span className="font-semibold">
+            Partie {k + 1} · {p.titre}
+          </span>
+          <span className="opacity-80">
+            {o.prenom} {o.nom}
+          </span>
+        </motion.div>
+      )}
+    </AnimatePresence>
   )
 }
 
@@ -491,8 +567,8 @@ function Contexte() {
         {kpis.map((x, k) => (
           <Ap key={x.g} k={k} className="h-full">
             <Carte className="h-full px-6 py-6">
-              <div className="font-display text-[46px] font-semibold leading-none tracking-[-0.03em] text-(--acc)">{x.g}</div>
-              <p className="mt-4 text-[15.5px] leading-relaxed text-(--t2)">{x.t}</p>
+              <div className="font-display text-[60px] font-semibold leading-none tracking-[-0.035em] text-(--acc)">{x.g}</div>
+              <p className="mt-4 text-[17px] leading-relaxed text-(--t2)">{x.t}</p>
             </Carte>
           </Ap>
         ))}
@@ -503,7 +579,9 @@ function Contexte() {
           <div className="mt-7 flex-1">
             <Barres lab={130} h={30} gap={30} max={30} items={postes.map((p) => ({ k: p.k, v: p.v, t: int(p.v), ton: p.fort ? 'fort' : 'neutre' }))} />
           </div>
-          <p className="mt-6 text-[15px] leading-relaxed text-(--t2)">Le gain calculé se loge dans le transport international (barre bleue) : 51 M€ sur 70 ne bougent pas.</p>
+          <p className="mt-6 text-[17px] leading-relaxed text-(--t2)">
+            Le gain calculé se loge dans le <b className="font-semibold text-(--acc)">transport international (barre bleue)</b> : 51 M€ sur 70 ne bougent pas.
+          </p>
         </Carte>
       </Ap>
     </div>
@@ -514,53 +592,184 @@ function Contexte() {
 // 3 · Problématique et démarche
 // ---------------------------------------------------------------------------
 
+/** Planning de la MS (image du support, relevée jour par jour) : jours de novembre, 31 = 1er décembre. Fin exclue. */
+const PHASES = [
+  { id: 'P0', t: 'P0 · Cadrage', c: '#C99A2E' },
+  { id: 'P1', t: 'P1 · Diagnostic et données', c: '#1B5FC1' },
+  { id: 'P2', t: 'P2 · Solutions et chiffrage', c: '#0B7A53' },
+  { id: 'P3', t: 'P3 · Préconisations', c: '#0F1B2D' },
+  { id: 'P4', t: 'P4 · Durable, synthèse, restitution', c: '#C4312A' },
+] as const
+type Phase = (typeof PHASES)[number]['id']
+const TACHES: { t: string; p: Phase; de: number; a: number; jalons?: number[]; l?: string; afaire?: boolean }[] = [
+  { t: 'Cadrage, arbre, schéma, cartographie', p: 'P0', de: 3, a: 5, jalons: [3.5, 4.5], l: 'L1 · L2 · L3' },
+  { t: 'Collecte des données, Gantt v1, rôles', p: 'P1', de: 5, a: 14 },
+  { t: 'Bloc 1 · gateways Afrique, transit times', p: 'P1', de: 5, a: 14 },
+  { t: 'Bloc 2 · alternatives à BRINKS, VISA/MC', p: 'P1', de: 9, a: 21 },
+  { t: 'Bloc 3 · entrepôt Inde, cartographie SI', p: 'P1', de: 5, a: 21 },
+  { t: 'Offre chiffrée, carte des infrastructures, 3PL', p: 'P2', de: 16, a: 25, jalons: [24.5], l: 'L4' },
+  { t: 'Simulateur IA/data : conception → outil', p: 'P2', de: 16, a: 28, jalons: [27.5], l: 'L7' },
+  { t: 'Gantt final, cahier des charges WMS', p: 'P3', de: 20, a: 26, jalons: [24.5, 25.5], l: 'L5 · L6' },
+  { t: 'Préconisations, schémas cibles, debriefs', p: 'P3', de: 23, a: 28 },
+  { t: 'Bilan carbone et analyse d’impacts', p: 'P4', de: 26, a: 31, jalons: [30.5], l: 'L8' },
+  { t: 'Arbre de décision', p: 'P4', de: 31, a: 33, jalons: [32.5], l: 'L9' },
+  { t: 'Dossier technique (rédaction → envoi)', p: 'P4', de: 23, a: 34, jalons: [33.5], l: 'Dossier' },
+  { t: 'Support PowerPoint, répétition générale', p: 'P4', de: 28, a: 33 },
+  { t: 'Évaluations croisées et auto-évaluation', p: 'P4', de: 33, a: 35, jalons: [34.5], l: 'L10' },
+  { t: 'Restitution : coaching, oral, debrief', p: 'P4', de: 34, a: 35, jalons: [34.5], l: 'Oral', afaire: true },
+]
+const J0 = 3
+const J1 = 37
+const AUJOURDHUI = 33.5
+const SEMAINES = [
+  { j: 3, t: '03/11' },
+  { j: 9, t: '09/11' },
+  { j: 16, t: '16/11' },
+  { j: 23, t: '23/11' },
+  { j: 30, t: '30/11' },
+]
+const WEEKENDS = [7, 14, 21, 28, 35]
+
+function Planning() {
+  const ap = useApercu()
+  const x = (j: number) => `${((j - J0) / (J1 - J0)) * 100}%`
+  const larg = (de: number, a: number) => `${((a - de) / (J1 - J0)) * 100}%`
+  const couleur = (p: Phase) => PHASES.find((y) => y.id === p)!.c
+  return (
+    <Carte className="flex h-full flex-col px-6 py-5">
+      <div className="flex items-baseline justify-between gap-4">
+        <div className="text-[19px] font-semibold">Planning de la MS : 32 tâches, 10 livrables, 5 phases</div>
+        <div className="text-[14px] font-semibold text-(--vert)">31 tâches sur 32 terminées · restitution demain</div>
+      </div>
+      <div className="mt-1 text-[13.5px] text-(--m)">Remise du dossier le 03/12</div>
+      <div className="mt-3 grid min-h-0 flex-1 grid-cols-[340px_1fr]">
+        <div />
+        <div className="relative h-[22px] text-[12.5px] text-(--m) tnum">
+          {SEMAINES.map((w) => (
+            <span key={w.t} className="absolute top-0" style={{ left: x(w.j) }}>
+              {w.t}
+            </span>
+          ))}
+        </div>
+        <div className="flex flex-col justify-between py-0.5 pr-4">
+          {TACHES.map((t) => (
+            <div key={t.t} className="flex h-[24px] items-center justify-end text-right text-[14px] leading-none text-(--t2)">
+              {t.t}
+            </div>
+          ))}
+        </div>
+        <div className="relative">
+          {WEEKENDS.map((j) => (
+            <div key={j} className="absolute inset-y-0 bg-(--piste)" style={{ left: x(j), width: larg(j, j + 2) }} />
+          ))}
+          {SEMAINES.map((w) => (
+            <div key={w.t} className="absolute inset-y-0 w-px bg-(--ligne)" style={{ left: x(w.j) }} />
+          ))}
+          <div className="relative flex h-full flex-col justify-between py-0.5">
+            {TACHES.map((t, k) => (
+              <div key={t.t} className="relative h-[24px]">
+                <motion.div
+                  className="absolute top-[3px] h-[18px] rounded-[4px]"
+                  style={{
+                    left: x(t.de),
+                    width: larg(t.de, t.a),
+                    transformOrigin: 'left',
+                    background: t.afaire ? `repeating-linear-gradient(135deg, ${couleur(t.p)} 0 3px, transparent 3px 7px)` : couleur(t.p),
+                    border: t.afaire ? `1.5px solid ${couleur(t.p)}` : undefined,
+                  }}
+                  initial={ap ? false : { scaleX: 0 }}
+                  animate={{ scaleX: 1 }}
+                  transition={{ duration: 0.45, delay: 0.3 + k * 0.06, ease: EASE }}
+                />
+                {t.jalons?.map((j) => (
+                  <span
+                    key={j}
+                    className="absolute top-[6px] h-[12px] w-[12px] -translate-x-1/2 rotate-45 border-2 border-(--t) bg-(--carte)"
+                    style={{ left: x(j) }}
+                  />
+                ))}
+                {t.l && (
+                  <span className="absolute top-[3px] whitespace-nowrap text-[13px] font-semibold leading-[18px]" style={{ left: `calc(${x(t.a)} + 8px)` }}>
+                    {t.l}
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+          <div className="absolute -bottom-1 -top-6 w-0 border-l-2 border-dashed border-(--rouge)" style={{ left: x(AUJOURDHUI) }} />
+          <span className="absolute -bottom-6 -translate-x-1/2 text-[12.5px] font-semibold text-(--rouge)" style={{ left: x(AUJOURDHUI) }}>
+            aujourd’hui
+          </span>
+        </div>
+      </div>
+      <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12.5px] text-(--t2)">
+        {PHASES.map((p) => (
+          <span key={p.id} className="flex items-center gap-1.5">
+            <span className="h-3 w-3 rounded-[3px]" style={{ background: p.c }} />
+            {p.t}
+          </span>
+        ))}
+        <span className="flex items-center gap-1.5">
+          <span className="h-3 w-3 rounded-[3px] border border-(--rouge) bg-[repeating-linear-gradient(135deg,var(--rouge)_0_2px,transparent_2px_5px)]" />À faire (04/12)
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rotate-45 border-2 border-(--t)" />
+          Remise d’un livrable (L1 à L10)
+        </span>
+      </div>
+    </Carte>
+  )
+}
+
 function Demarche() {
   const ap = useApercu()
   const chantiers = [
-    { e: 'Chantier 1 · Afrique et Moyen-Orient', t: 'Cartes SIM par gateways', d: 'Optimiser le flux Chine → Afrique en massifiant les envois vers des relais.' },
-    { e: 'Chantier 2 · Londres', t: 'Alternatives au convoi blindé', d: 'Sécuriser les cartes bancaires Singapour → Heathrow, en 4 jours maximum.' },
-    { e: 'Chantier 3 · Inde', t: 'Unité logistique', d: 'Localiser, dimensionner et outiller : construire ou louer, avec quel système ?' },
+    { e: 'Chantier 1 · Afrique et Moyen-Orient', t: 'Cartes SIM par gateways' },
+    { e: 'Chantier 2 · Londres', t: 'Alternatives au convoi blindé' },
+    { e: 'Chantier 3 · Inde', t: 'Unité logistique' },
   ]
   const etapes = ['Cadrage', 'État des lieux', 'Diagnostic', 'Scénarios', 'Chiffrage', 'Spécification SI', 'Pilotage']
   return (
-    <div className="flex h-full flex-col">
-      <div className="grid grid-cols-3 gap-5">
+    <div className="grid h-full grid-cols-[365px_1fr] gap-5">
+      <div className="flex min-h-0 flex-col gap-3">
         {chantiers.map((c, k) => (
           <Ap key={c.e} k={k}>
-            <Carte className="h-[236px] px-7 py-7">
-              <Etiquette>{c.e}</Etiquette>
-              <div className="mt-3.5 text-[25px] font-semibold leading-tight">{c.t}</div>
-              <p className="mt-3.5 text-[17px] leading-relaxed text-(--t2)">{c.d}</p>
+            <Carte className="px-5 py-3">
+              <Etiquette className="!text-[12.5px]">{c.e}</Etiquette>
+              <div className="mt-1 text-[21px] font-semibold leading-tight">{c.t}</div>
             </Carte>
           </Ap>
         ))}
+        <Ap k={3} className="min-h-0 flex-1">
+          <Carte className="flex h-full flex-col px-5 py-4">
+            <p className="text-[14.5px] leading-snug text-(--t2)">Démarche suivie, de la structuration du problème au pilotage (découpage SCOR) :</p>
+            <div className="relative mt-3 flex flex-1 flex-col justify-between">
+              <div className="absolute bottom-[14px] left-[14px] top-[14px] w-[2px] bg-(--piste)" />
+              <motion.div
+                className="absolute left-[14px] top-[14px] w-[2px] bg-(--acc)"
+                initial={ap ? false : { height: 0 }}
+                animate={{ height: 'calc(100% - 28px)' }}
+                transition={{ duration: 1.2, delay: 0.5, ease: EASE }}
+              />
+              {etapes.map((e, k) => (
+                <motion.div
+                  key={e}
+                  className="relative flex items-center gap-3"
+                  initial={ap ? false : { opacity: 0, x: -6 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.25, delay: 0.5 + k * 0.15 }}
+                >
+                  <span className="grid h-[30px] w-[30px] place-items-center rounded-full border-2 border-(--acc) bg-(--carte) font-display text-[14px] font-semibold text-(--acc)">{k + 1}</span>
+                  <span className="text-[17px] font-semibold">{e}</span>
+                </motion.div>
+              ))}
+            </div>
+          </Carte>
+        </Ap>
       </div>
-      <Ap k={3} className="mt-auto">
-        <p className="text-[17px] text-(--t2)">Démarche suivie, de la structuration du problème au pilotage (découpage SCOR) :</p>
+      <Ap k={2} className="min-h-0">
+        <Planning />
       </Ap>
-      <div className="relative mb-10 mt-9">
-        <div className="absolute left-[calc(100%/14)] right-[calc(100%/14)] top-[29px] h-[2px] bg-(--piste)" />
-        <motion.div
-          className="absolute left-[calc(100%/14)] top-[29px] h-[2px] bg-(--acc)"
-          initial={ap ? false : { width: 0 }}
-          animate={{ width: 'calc(100% - 100% / 7)' }}
-          transition={{ duration: 1.4, delay: 0.5, ease: EASE }}
-        />
-        <div className="relative grid grid-cols-7">
-          {etapes.map((e, k) => (
-            <motion.div
-              key={e}
-              className="flex flex-col items-center text-center"
-              initial={ap ? false : { opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.25, delay: 0.5 + k * 0.2 }}
-            >
-              <span className="grid h-[60px] w-[60px] place-items-center rounded-full border-2 border-(--acc) bg-(--carte) font-display text-[23px] font-semibold text-(--acc)">{k + 1}</span>
-              <span className="mt-3.5 text-[18px] font-semibold">{e}</span>
-            </motion.div>
-          ))}
-        </div>
-      </div>
     </div>
   )
 }
@@ -583,8 +792,8 @@ function Diagnostic() {
           <Ap key={f.e} k={k}>
             <Carte className="h-[244px] px-7 py-7">
               <Etiquette>{f.e}</Etiquette>
-              <Compte v={f.v} f={(x) => `${int(x)} t`} className="mt-4 block font-display text-[54px] font-semibold leading-none tracking-[-0.03em] text-(--acc)" />
-              <p className="mt-5 text-[16px] leading-relaxed text-(--t2)">{f.d}</p>
+              <Compte v={f.v} f={(x) => `${int(x)} t`} className="mt-4 block font-display text-[66px] font-semibold leading-none tracking-[-0.035em] text-(--acc)" />
+              <p className="mt-5 text-[17px] leading-relaxed text-(--t2)">{f.d}</p>
             </Carte>
           </Ap>
         ))}
@@ -592,13 +801,18 @@ function Diagnostic() {
       <div className="grid grid-cols-5 gap-4">
         {frictions.map((f, k) => (
           <Ap key={f} k={3 + k}>
-            <Carte className="flex h-[76px] items-center px-5 text-[15.5px] font-semibold leading-snug">{f}</Carte>
+            <Carte className="flex h-[84px] items-center gap-3 border-l-4 !border-l-(--rouge) px-5 text-[17px] font-semibold leading-snug">
+              <span>
+                <span className="text-(--rouge)">{f.slice(0, 2)}</span>
+                {f.slice(2)}
+              </span>
+            </Carte>
           </Ap>
         ))}
       </div>
       <Ap k={8}>
-        <Carte className="px-6 py-5 text-[16px] leading-relaxed text-(--t2)">
-          Afrique et Inde ne pèsent que <b className="font-semibold text-(--acc)">3,84 M€, soit 9,6 %</b> du budget de transport et logistique (40 M€). Douane (30 M€) et transport sécurisé (9 M€)
+        <Carte className="px-6 py-5 text-[18px] leading-relaxed text-(--t2)">
+          Afrique et Inde ne pèsent que <b className="font-semibold text-(--orange)">3,84 M€, soit 9,6 %</b> du budget de transport et logistique (40 M€). Douane (30 M€) et transport sécurisé (9 M€)
           concentrent le potentiel mais manquent de données.
         </Carte>
       </Ap>
@@ -613,13 +827,13 @@ function Diagnostic() {
 function Strategie() {
   const ok = (t: string) => (
     <span className="flex gap-2.5">
-      <Check size={19} className="mt-[4px] shrink-0 text-(--acc)" />
+      <Check size={21} strokeWidth={2.6} className="mt-[3px] shrink-0 text-(--vert)" />
       <span className="text-(--t)">{t}</span>
     </span>
   )
   const non = (t: string) => (
     <span className="flex gap-2.5">
-      <Croix size={18} className="mt-[4px] shrink-0 text-(--m)" />
+      <Croix size={19} strokeWidth={2.4} className="mt-[4px] shrink-0 text-(--rouge)" />
       <span>{t}</span>
     </span>
   )
@@ -627,9 +841,9 @@ function Strategie() {
     <div className="flex h-full flex-col justify-between gap-6">
       <Ap>
         <Tableau
-          colonnes="180px 1.1fr 1fr"
-          taille={19}
-          pad="py-7"
+          colonnes="190px 1.1fr 1fr"
+          taille={21}
+          pad="py-8"
           entetes={['Chantier', 'Option retenue', 'Options écartées']}
           lignes={[
             ['Afrique', ok('Gateways + mer ; avion Johannesburg → Le Caire pour l’Égypte (1,78 M€, −27 %)'), non('L’organisation actuelle ; gateways en avion seul (2,67 M€, plus cher qu’aujourd’hui)')],
@@ -669,7 +883,7 @@ function AfriqueSchema() {
         {etapes.map((e, k) => (
           <div key={e.t} className="flex flex-1 items-center gap-3">
             <Ap k={k} className="flex-1">
-              <Pastille fort={e.fort} className="h-[52px] justify-center text-center text-[14.5px]">
+              <Pastille fort={e.fort} className="h-[56px] justify-center text-center text-[16px]">
                 {e.t}
               </Pastille>
             </Ap>
@@ -695,28 +909,28 @@ function AfriqueSchema() {
           <Ap k={3}>
             <Carte className="h-full px-6 py-4">
               <div className="text-[18px] font-semibold">Brazzaville (Congo)</div>
-              <div className="mt-1 font-display text-[30px] font-semibold leading-tight tracking-[-0.02em] text-(--acc)">18 pays · 487 t</div>
+              <div className="mt-1 font-display text-[32px] font-semibold leading-tight tracking-[-0.02em] text-(--acc)">18 pays · 487 t</div>
               <p className="mt-1 text-[14px] leading-snug text-(--t2)">9,4 t par départ. Entrée par Pointe-Noire ; feeders vers 14 ports, routes vers Douala et Kinshasa.</p>
             </Carte>
           </Ap>
           <Ap k={4}>
             <Carte className="h-full px-6 py-4">
               <div className="text-[18px] font-semibold">Johannesburg</div>
-              <div className="mt-1 font-display text-[30px] font-semibold leading-tight tracking-[-0.02em] text-(--acc)">6 pays · 198 t</div>
+              <div className="mt-1 font-display text-[32px] font-semibold leading-tight tracking-[-0.02em] text-(--acc)">6 pays · 198 t</div>
               <p className="mt-1 text-[14px] leading-snug text-(--t2)">3,8 t par départ. Entrée par Durban ; route, avion vers Le Caire pour l’Égypte, trajet consolidé vers Luanda.</p>
             </Carte>
           </Ap>
           <Ap k={5}>
-            <Carte fort className="grid h-full grid-cols-2 gap-5 px-6 py-4">
+            <Carte sens="vert" className="grid h-full grid-cols-2 gap-5 px-6 py-4">
               <div className="col-span-2 -mb-3">
-                <Etiquette>Massification</Etiquette>
+                <Etiquette sens="vert">Massification</Etiquette>
               </div>
               <div>
-                <div className="font-display text-[34px] font-semibold leading-tight tracking-[-0.02em] text-(--acc) tnum">900 → 104</div>
+                <div className="font-display text-[36px] font-semibold leading-tight tracking-[-0.02em] text-(--vert) tnum">900 → 104</div>
                 <p className="text-[13.5px] leading-snug text-(--t2)">envois par an (2 gateways × 52 semaines)</p>
               </div>
               <div>
-                <div className="font-display text-[34px] font-semibold leading-tight tracking-[-0.02em] text-(--acc) tnum">761 kg → 6,6 t</div>
+                <div className="font-display text-[36px] font-semibold leading-tight tracking-[-0.02em] text-(--vert) tnum">761 kg → 6,6 t</div>
                 <p className="text-[13.5px] leading-snug text-(--t2)">poids moyen par envoi</p>
               </div>
             </Carte>
@@ -755,11 +969,11 @@ function IndeSite() {
                 <div className="mt-7">
                   <Barres
                     lab={150}
-                    h={32}
-                    gap={28}
+                    h={38}
+                    gap={36}
                     max={100}
                     largeur={86}
-                    items={s.scores.map((x) => ({ k: nom(x.site), v: x.score, t: int(x.score), ton: x.site === 'Bhiwandi' ? 'fort' : 'neutre' }))}
+                    items={s.scores.map((x) => ({ k: nom(x.site), v: x.score, t: int(x.score), ton: x.site === 'Bhiwandi' ? 'vert' : 'neutre' }))}
                   />
                 </div>
               </motion.div>
@@ -769,7 +983,7 @@ function IndeSite() {
                   <div className="text-[21px] font-semibold">Quatre pondérations testées</div>
                   <div className="flex items-center gap-4 text-[13px] text-(--m)">
                     <span className="flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-[2px] bg-(--acc)" /> Bhiwandi
+                      <span className="h-2.5 w-2.5 rounded-[2px] bg-(--vert)" /> Bhiwandi
                     </span>
                     <span className="flex items-center gap-1.5">
                       <span className="h-2.5 w-2.5 rounded-[2px] bg-(--neutre)" /> Pune · plan B
@@ -782,7 +996,7 @@ function IndeSite() {
                       <div className="text-[14.5px] font-medium">{t.k}</div>
                       <div className="mt-2 space-y-1.5">
                         {[
-                          { v: t.b, ton: 'fort' as const },
+                          { v: t.b, ton: 'vert' as const },
                           { v: t.p, ton: 'neutre' as const },
                         ].map((r, j) => (
                           <div key={j} className="flex items-center gap-3">
@@ -806,16 +1020,17 @@ function IndeSite() {
         <Ap k={2}>
           <Carte className="px-6 py-5">
             <Etiquette>Formule du score</Etiquette>
-            <p className="mt-2.5 text-[16px] leading-relaxed text-(--t2)">
+            <p className="mt-2.5 text-[18px] leading-relaxed text-(--t2)">
               <b className="font-semibold text-(--t)">35 %</b> coût · <b className="font-semibold text-(--t)">25 %</b> délai · <b className="font-semibold text-(--t)">25 %</b> marché des entrepôts ·{' '}
               <b className="font-semibold text-(--t)">15 %</b> accès à l’aérien
             </p>
           </Carte>
         </Ap>
-        <Ap k={3}>
-          <Carte fort className="px-6 py-6">
-            <div className="text-[21px] font-semibold">Pourquoi Bhiwandi</div>
+        <Ap k={3} className="flex-1">
+          <Carte sens="vert" className="flex h-full flex-col justify-center px-7 py-6">
+            <div className="text-[25px] font-semibold text-(--vert)">Pourquoi Bhiwandi</div>
             <Puces
+              grand
               className="mt-4"
               items={[
                 'Port de Nhava Sheva à 60 km',
@@ -858,7 +1073,7 @@ function IndeSurface() {
         <Ap>
           <Tableau
             colonnes="1fr 150px"
-            taille={14.5}
+            taille={16}
             entetes={['Zone', 'Surface (m²)']}
             lignes={[
               ['Stockage (51 → 76 palettes de pointe)', '46 → 68'],
@@ -886,15 +1101,15 @@ function IndeSurface() {
               <span>réserve {int(sf.reserve_m2)} m²</span>
               <span>{int(sf.louee_m2)} m²</span>
             </div>
-            <b>1 400 m² est un choix de prudence, pas un calcul.</b> La réserve de capacité de 738 m² pour absorber la croissance prévue (+10,7 %/an).
+            <b className="!text-[#F4A259]">1 400 m² est un choix de prudence, pas un calcul.</b> La réserve de capacité de 738 m² pour absorber la croissance prévue (+10,7 %/an).
           </Note>
         </Ap>
       </div>
       <div className="flex flex-col gap-5">
         <Ap k={1}>
           <Tableau
-            colonnes="1fr 130px 130px"
-            taille={15}
+            colonnes="1fr 130px 140px"
+            taille={16.5}
             forte={2}
             entetes={['Option', 'Coût 5 ans', 'Ouverture']}
             lignes={[
@@ -905,9 +1120,9 @@ function IndeSurface() {
           />
         </Ap>
         <Ap k={2}>
-          <Carte fort className="px-6 py-6">
-            <div className="text-[21px] font-semibold">Option retenue : louer et confier à un 3PL</div>
-            <Puces className="mt-4" items={['WMS du 3PL inclus (0,04 M€ par an)', 'Pas de recrutement ni de capital', 'Contrat de 3 ans, résiliable à 12 mois']} />
+          <Carte sens="vert" className="px-6 py-6">
+            <div className="text-[23px] font-semibold text-(--vert)">Option retenue : louer et confier à un 3PL</div>
+            <Puces grand className="mt-4" items={['WMS du 3PL inclus (0,04 M€ par an)', 'Pas de recrutement ni de capital', 'Contrat de 3 ans, résiliable à 12 mois']} />
           </Carte>
         </Ap>
       </div>
@@ -916,7 +1131,7 @@ function IndeSurface() {
 }
 
 // ---------------------------------------------------------------------------
-// 9 · Inde, chiffrage (diapo accent)
+// 9 · Inde, chiffrage (fond sombre, le gain en vert)
 // ---------------------------------------------------------------------------
 
 function IndeChiffrage() {
@@ -936,44 +1151,47 @@ function IndeChiffrage() {
     <div className="grid h-full grid-cols-[1fr_1.15fr] gap-6">
       <div className="flex flex-col gap-5">
         <Ap>
-          <Carte className="px-7 py-6">
-            <Etiquette>Coût annuel de l’Inde</Etiquette>
-            <Explicable id="inde" l={LEVIERS_V9} className="mt-3">
-              <span className="font-display text-[66px] font-semibold leading-none tracking-[-0.035em] text-(--acc) tnum">
-                <Compte v={c.avant} f={(x) => num(x, 3)} from={c.avant} /> → <Compte v={c.apres} f={(x) => num(x, 3)} from={c.avant} />
-              </span>
-            </Explicable>
-            <p className="mt-4 text-[16px] leading-relaxed text-(--t2)">
-              M€ par an, soit 3,20 → 1,95 €/kg. <b className="font-semibold text-(--acc)">Gain : 0,541 M€ (−39 %)</b>
+          <Carte sens="vert" className="px-7 py-6">
+            <Etiquette sens="vert">Coût annuel de l’Inde</Etiquette>
+            <div className="mt-4 whitespace-nowrap font-display text-[46px] font-semibold leading-none tracking-[-0.03em] text-(--vert) tnum">Gain : 0,541 M€ (−39 %)</div>
+            <p className="mt-5 text-[19px] leading-relaxed text-(--t2)">
+              <Explicable id="inde" l={LEVIERS_V9} className="align-baseline">
+                <b className="font-semibold text-(--orange) tnum">
+                  <Compte v={c.avant} f={(x) => num(x, 3)} from={c.avant} /> → <Compte v={c.apres} f={(x) => num(x, 3)} from={c.avant} />
+                </b>
+              </Explicable>{' '}
+              M€ par an, soit 3,20 → 1,95 €/kg.
             </p>
           </Carte>
         </Ap>
         <Ap k={2} className="flex-1">
           <Carte className="h-full px-7 py-6">
             <Etiquette>D’où vient le gain</Etiquette>
-            <div className="mt-5 flex h-[24px] overflow-hidden rounded-[5px] bg-(--piste)">
+            <div className="mt-5 flex h-[28px] overflow-hidden rounded-[5px] bg-(--piste)">
               <motion.div
-                className="h-full bg-(--acc)"
+                className="h-full bg-(--vert)"
                 initial={ap ? false : { width: 0 }}
                 animate={{ width: `${(mer / (mer + entrepot)) * 100}%` }}
                 transition={{ duration: 0.8, delay: 0.5, ease: EASE }}
               />
               <div className="h-full flex-1 bg-white/35" />
             </div>
-            <p className="mt-5 text-[18px] leading-relaxed text-(--t2)">
-              <b className="font-semibold text-(--t)">0,51 M€</b> du report des 433 t vers la mer (95 %) ; <b className="font-semibold text-(--t)">0,03 M€</b> de l’entrepôt et du groupage.
+            <p className="mt-5 text-[19px] leading-relaxed text-(--t2)">
+              <b className="font-semibold text-(--vert)">0,51 M€</b> du report des 433 t vers la mer (95 %) ; <b className="font-semibold text-(--t)">0,03 M€</b> de l’entrepôt et du groupage.
             </p>
-            <p className="mt-3 text-[16px] text-(--m)">Sans aucun bateau : 0,03 M€. En stress : 0,41 M€.</p>
+            <p className="mt-3 text-[17px] text-(--m)">Sans aucun bateau : 0,03 M€. En stress : 0,41 M€.</p>
           </Carte>
         </Ap>
       </div>
       <Ap k={1} className="h-full">
         <Carte className="flex h-full flex-col px-8 py-7">
-          <div className="text-[21px] font-semibold">Coût après, par poste (M€ par an)</div>
-          <div className="mt-7 flex-1">
-            <Barres lab={180} h={36} gap={34} max={d.mer_stock_inclus} largeur={74} items={postes.map((p) => ({ k: p.k, v: p.v, t: num(p.v, 3), ton: 'fort' }))} />
+          <div className="text-[22px] font-semibold">Coût après, par poste (M€ par an)</div>
+          <div className="mt-8 flex-1">
+            <Barres lab={190} h={38} gap={36} max={d.mer_stock_inclus} largeur={74} items={postes.map((p) => ({ k: p.k, v: p.v, t: num(p.v, 3), ton: 'fort' }))} />
           </div>
-          <p className="text-[15px] text-(--t2)">Total 0,845 M€. Contrôle du €/kg au 3e mois ; contrat résiliable à 12 mois.</p>
+          <p className="text-[17px] text-(--t2)">
+            <b className="font-semibold text-(--t)">Total 0,845 M€.</b> Contrôle du €/kg au 3e mois ; contrat résiliable à 12 mois.
+          </p>
         </Carte>
       </Ap>
     </div>
@@ -1006,12 +1224,12 @@ function Cascade() {
     return { ...p, bas, haut, fin: run }
   })
   const HMAX = 2.6
-  const PH = 300
+  const PH = 330
   const y = (v: number) => (v / HMAX) * PH
   return (
     <div className="relative mt-6 grid grid-cols-7 gap-4" style={{ height: PH + 64 }}>
       {barres.map((b, k) => {
-        const ton = b.total ? 'var(--neutre)' : b.v < 0 ? 'var(--acc)' : 'var(--gris)'
+        const ton = b.total ? 'var(--neutre)' : b.v < 0 ? 'var(--vert)' : 'var(--orange)'
         return (
           <div key={b.k} className="relative">
             <div className="absolute inset-x-0 top-0" style={{ height: PH }}>
@@ -1033,7 +1251,7 @@ function Cascade() {
                 transition={{ duration: 0.45, delay: 0.3 + k * 0.16, ease: EASE }}
               />
               <motion.div
-                className={`absolute inset-x-0 text-center text-[15px] font-semibold tnum ${b.v < 0 && !b.total ? 'text-(--acc)' : 'text-(--t)'}`}
+                className={`absolute inset-x-0 text-center text-[19px] font-semibold tnum ${b.total ? 'text-(--t)' : b.v < 0 ? 'text-(--vert)' : 'text-(--orange)'}`}
                 style={{ bottom: y(b.haut) + 8 }}
                 initial={ap ? false : { opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -1042,7 +1260,7 @@ function Cascade() {
                 {b.total ? num(b.v) : (b.v > 0 ? '+' : '') + num(b.v)}
               </motion.div>
             </div>
-            <div className="absolute inset-x-0 border-t border-(--ligne) pt-2.5 text-center text-[13px] leading-tight text-(--m)" style={{ top: PH }}>
+            <div className="absolute inset-x-0 border-t border-(--ligne) pt-2.5 text-center text-[15px] leading-tight text-(--t2)" style={{ top: PH }}>
               {b.k}
             </div>
           </div>
@@ -1062,10 +1280,10 @@ function EssaiSeuil() {
     { v: B.afrique.part_mer.seuil_critique, t: 'central' },
     { v: B.afrique.part_mer.seuil_prudent, t: 'prudent' },
   ]
-  const val = (e: number) => <b className={`font-semibold tnum ${e > 0.0005 ? 'text-alert' : 'text-(--acc)'}`}>{pctSigned(e)}</b>
+  const val = (e: number) => <b className={`font-semibold tnum ${e > 0.0005 ? 'text-(--rouge)' : 'text-(--vert)'}`}>{pctSigned(e)}</b>
   return (
-    <div className="mt-4 rounded-[10px] bg-(--acc-doux) px-4 py-3">
-      <div className="flex items-center justify-between text-[13px]">
+    <div className="mt-10 rounded-[10px] bg-(--piste) px-4 py-3">
+      <div className="flex items-center justify-between text-[14px]">
         <span className="font-semibold text-(--t)">Essayez : part par mer</span>
         <span className="font-semibold tnum text-(--t)">{int(p * 100)} %</span>
       </div>
@@ -1075,7 +1293,7 @@ function EssaiSeuil() {
         {marques.map((m) => (
           <div key={m.t} className="absolute top-0 -translate-x-1/2 text-center" style={{ left: `${m.v * 100}%` }}>
             <div className="mx-auto h-[18px] w-[2px] bg-(--t)/60" />
-            <div className="mt-0.5 whitespace-nowrap text-[11px] text-(--m) tnum">
+            <div className="mt-0.5 whitespace-nowrap text-[12px] text-(--m) tnum">
               {int(m.v * 100)} % {m.t}
             </div>
           </div>
@@ -1092,7 +1310,7 @@ function EssaiSeuil() {
           className="absolute inset-x-0 top-0 h-[18px] w-full cursor-pointer opacity-0"
         />
       </div>
-      <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-(--t2)">
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px] text-(--t2)">
         <span>Central {val(ec)}</span>
         <span>Prudent {val(ep)}</span>
         <span className="text-(--m)">face au coût actuel</span>
@@ -1108,32 +1326,25 @@ function AfriqueChiffrage() {
     <div className="grid h-full grid-cols-[1.25fr_1fr] gap-6">
       <Ap className="h-full">
         <Carte className="h-full px-8 py-7">
-          <div className="text-[21px] font-semibold">Du coût actuel au coût cible (M€ par an)</div>
+          <div className="text-[22px] font-semibold">Du coût actuel au coût cible (M€ par an)</div>
           <Cascade />
         </Carte>
       </Ap>
-      <div className="flex flex-col gap-5">
-        <Ap k={2}>
-          <Carte fort className="px-6 py-5">
-            <Etiquette>Seuil critique</Etiquette>
-            <Explicable id="seuil" l={LEVIERS_V9} className="mt-2">
-              <Compte v={B.afrique.part_mer.seuil_critique * 100} f={(x) => `${int(x)} %`} className="font-display text-[52px] font-semibold leading-none tracking-[-0.03em] text-(--acc)" />
-            </Explicable>
-            <p className="mt-3 text-[15px] leading-relaxed text-(--t2)">
-              de part par mer en central (70 % en prudent) : en dessous, la solution coûte plus cher qu’aujourd’hui. Cible : 100 %.
-            </p>
-            {!ap && <EssaiSeuil />}
-          </Carte>
-        </Ap>
-        <Ap k={3}>
-          <Carte className="px-6 py-5">
-            <Etiquette>Sensibilité</Etiquette>
-            <p className="mt-2.5 text-[15px] leading-relaxed text-(--t2)">
-              Stress : 2,23 M€ (gain 0,22). Favorable : 1,47 M€ (gain 0,98). Audit indépendant du 30/11 : plage de −22 % à −35 %.
-            </p>
-          </Carte>
-        </Ap>
-      </div>
+      <Ap k={2} className="h-full">
+        <Carte sens="rouge" className="flex h-full flex-col justify-center px-7 py-7">
+          <Etiquette sens="rouge">Seuil critique</Etiquette>
+          <div className="mt-4 font-display text-[76px] font-semibold leading-none tracking-[-0.035em] text-(--rouge) tnum">
+            <Explicable id="seuil" l={LEVIERS_V9} className="align-baseline">
+              28 %
+            </Explicable>{' '}
+            &gt; 25 %
+          </div>
+          <p className="mt-5 text-[22px] leading-relaxed text-(--t2)">
+            de part par mer en central : en dessous, la solution <b className="font-semibold text-(--rouge)">coûte plus cher qu’aujourd’hui.</b>
+          </p>
+          {!ap && <EssaiSeuil />}
+        </Carte>
+      </Ap>
     </div>
   )
 }
@@ -1153,7 +1364,7 @@ function Londres() {
       <div className="grid grid-cols-3 gap-5">
         {['360 t par an', '104 vols de 3,5 t', '4 jours maximum, CIP Heathrow'].map((t, k) => (
           <Ap key={t} k={k}>
-            <Pastille fort={k === 0} className="h-[52px] text-[16px]">
+            <Pastille fort={k === 0} className="h-[56px] text-[18px]">
               {t}
             </Pastille>
           </Ap>
@@ -1161,8 +1372,8 @@ function Londres() {
       </div>
       <div className="grid flex-1 grid-cols-[1fr_auto_1.5fr] items-stretch gap-4">
         <Ap k={3}>
-          <Carte className="h-full px-7 py-6">
-            <div className="text-[26px] font-semibold">Aujourd’hui</div>
+          <Carte sens="rouge" className="h-full px-7 py-6">
+            <div className="text-[28px] font-semibold text-(--rouge)">Aujourd’hui</div>
             <Puces grand className="mt-6" items={['Vol Singapour → Heathrow', 'Convoi blindé BRINKS, conforme', 'Coût jugé onéreux, non communiqué']} />
           </Carte>
         </Ap>
@@ -1170,12 +1381,12 @@ function Londres() {
           <ArrowRight size={26} className="text-(--acc)" />
         </Ap>
         <Ap k={5}>
-          <Carte fort className="h-full px-7 py-6">
-            <div className="text-[26px] font-semibold">Demain</div>
-            <ul className="mt-6 space-y-5 text-[18px] leading-snug text-(--t2)">
+          <Carte sens="vert" className="h-full px-7 py-6">
+            <div className="text-[28px] font-semibold text-(--vert)">Demain</div>
+            <ul className="mt-6 space-y-5 text-[19px] leading-snug text-(--t2)">
               {demain.map((x) => (
                 <li key={x.t} className="flex items-start gap-3">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-(--acc-doux) text-(--acc)">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-(--vert-doux) text-(--vert)">
                     <x.i size={18} />
                   </span>
                   <span className="pt-1.5">{x.t}</span>
@@ -1188,7 +1399,7 @@ function Londres() {
       <Ap k={6}>
         <Note>
           <b>Gain non chiffré, volontairement</b> : le coût du convoi BRINKS n’est ni dans le sujet ni public. Repère : 1 000 € économisés par vol valent 0,10 M€ par an. Condition : accord
-          VISA/MasterCard, essai sur 8 vols.
+          VISA/MasterCard.
         </Note>
       </Ap>
     </div>
@@ -1200,38 +1411,37 @@ function Londres() {
 // ---------------------------------------------------------------------------
 
 function Negociation() {
-  const ap = useApercu()
   const mesures = [
     { i: FileSignature, t: 'Contrats cadres', d: 'SDV, Kuehne-Nagel, UTI, par site, avec un plafond de 3,58 €/kg par liaison.' },
     { i: Calculator, t: 'Scénarios tarifaires', d: 'Purchase Simulation tool du TMS, puis revue annuelle de l’offre.' },
     { i: Users, t: 'Processus d’achat redéfini', d: 'Achat négocie, Transport fixe la politique, Logistique pilote gateways et 3PL.' },
+    { i: Lock, t: 'Convoyage Londres', d: 'Nouveau contrat, conditionnelle à l’accord Visa/MasterCard' },
   ]
   return (
-    <div className="flex h-full flex-col justify-center pb-4">
-      <div className="relative">
-        {/* La piste relie les trois mesures, dans l'ordre du support. */}
-        <div className="absolute left-[calc(100%/6)] right-[calc(100%/6)] top-[35px] h-[2px] bg-(--piste)" />
-        <motion.div
-          className="absolute left-[calc(100%/6)] top-[35px] h-[2px] bg-(--acc)"
-          initial={ap ? false : { width: 0 }}
-          animate={{ width: 'calc(100% * 2 / 3)' }}
-          transition={{ duration: 1.1, delay: 0.35, ease: EASE }}
-        />
-        <div className="relative grid grid-cols-3 gap-7">
-          {mesures.map((m, k) => (
-            <Ap key={m.t} k={k * 3} className="flex flex-col items-center">
-              <span className="grid h-[72px] w-[72px] place-items-center rounded-full border-2 border-(--acc) bg-(--carte) font-display text-[30px] font-semibold text-(--acc)">{k + 1}</span>
-              <Carte className="mt-7 h-[290px] w-full px-9 py-9">
-                <span className="grid h-[52px] w-[52px] place-items-center rounded-full bg-(--acc-doux) text-(--acc)">
-                  <m.i size={24} />
+    <div className="grid h-full grid-cols-[1.55fr_1fr] gap-6">
+      <div className="grid grid-cols-2 grid-rows-2 gap-5">
+        {mesures.map((m, k) => (
+          <Ap key={m.t} k={k} className="h-full">
+            <Carte className="h-full px-7 py-6">
+              <div className="flex items-center gap-3">
+                <span className="font-display text-[40px] font-semibold leading-none text-(--acc)">{k + 1}</span>
+                <span className="grid h-10 w-10 place-items-center rounded-full bg-(--acc-doux) text-(--acc)">
+                  <m.i size={20} />
                 </span>
-                <div className="mt-6 text-[28px] font-semibold leading-tight">{m.t}</div>
-                <p className="mt-4 text-[19px] leading-relaxed text-(--t2)">{m.d}</p>
-              </Carte>
-            </Ap>
-          ))}
-        </div>
+              </div>
+              <div className="mt-4 text-[24px] font-semibold leading-tight">{m.t}</div>
+              <p className="mt-2.5 text-[18px] leading-relaxed text-(--t2)">{m.d}</p>
+            </Carte>
+          </Ap>
+        ))}
       </div>
+      <Ap k={4} className="h-full">
+        <Carte sens="vert" className="flex h-full flex-col justify-center px-8 py-8">
+          <Etiquette sens="vert">Ce que vaut un point de remise</Etiquette>
+          <Compte v={0.16} f={(x) => `${num(x)} M€`} className="mt-5 block font-display text-[88px] font-semibold leading-none tracking-[-0.04em] text-(--vert)" />
+          <p className="mt-5 text-[21px] leading-relaxed text-(--t2)">par an et par point obtenu sur une assiette de 15,55 M€</p>
+        </Carte>
+      </Ap>
     </div>
   )
 }
@@ -1248,15 +1458,16 @@ function Carbone() {
     { e: 'Inde · 433 t', v: c.inde },
     { e: 'Londres · 360 t', v: c.londres, inchange: true },
   ]
-  const kpis = [
-    { g: '−94 %', t: 'Afrique et Inde : la mer remplace l’avion, et coûte moins cher.', fort: true },
-    { g: '87 %', t: 'du résiduel vient du seul vol Singapour → Heathrow.' },
+  const kpis: { g: string; t: string; sens: Sens }[] = [
+    { g: '−94 %', t: 'Afrique et Inde : la mer remplace l’avion, et coûte moins cher.', sens: 'vert' },
+    { g: '87 %', t: 'du résiduel vient du seul vol Singapour → Heathrow.', sens: 'orange' },
+    { g: '+777 t', t: 'de marge en 2030, avec emballage allégé de 10 % et convoi électrique', sens: 'acc' },
   ]
   return (
     <div className="grid h-full grid-cols-[1.35fr_1fr] gap-6">
       <Ap className="h-full">
         <Carte className="h-full px-8 py-6">
-          <div className="text-[21px] font-semibold">
+          <div className="text-[22px] font-semibold">
             Émissions par flux (t CO2e par an) :{' '}
             <Explicable id="carbone" l={LEVIERS_V9} className="align-baseline">
               <span className="tnum">14 885 → 4 867</span>
@@ -1265,17 +1476,17 @@ function Carbone() {
           <div className="mt-9 space-y-10">
             {groupes.map((g, k) => (
               <div key={g.e}>
-                <Etiquette className="!text-[12.5px]">{g.e}</Etiquette>
+                <Etiquette className="!text-[13.5px]">{g.e}</Etiquette>
                 <div className="mt-2.5 space-y-2.5">
                   {[
                     { l: 'Avant', v: g.v[0], ton: 'neutre' as const, t: int(g.v[0]) },
-                    { l: 'Après', v: g.v[1], ton: g.inchange ? ('gris' as const) : ('fort' as const), t: g.inchange ? `${int(g.v[1])} (inchangé)` : int(g.v[1]), depuis: g.v[0] },
+                    { l: 'Après', v: g.v[1], ton: g.inchange ? ('gris' as const) : ('vert' as const), t: g.inchange ? `${int(g.v[1])} (inchangé)` : int(g.v[1]), depuis: g.v[0] },
                   ].map((r) => (
                     <div key={r.l} className="grid grid-cols-[64px_1fr] items-center gap-3">
-                      <span className="text-[14px] text-(--t2)">{r.l}</span>
+                      <span className="text-[15.5px] text-(--t2)">{r.l}</span>
                       <div className="flex items-center gap-3">
                         <Barre v={r.v} max={max} ton={r.ton} h={36} depuis={r.depuis} delai={k * 0.15 + (r.depuis ? 0.5 : 0)} echelle={72} />
-                        <span className="whitespace-nowrap text-[14.5px] font-semibold tnum">{r.t}</span>
+                        <span className={`whitespace-nowrap text-[17px] font-semibold tnum ${r.ton === 'vert' ? 'text-(--vert)' : ''}`}>{r.t}</span>
                       </div>
                     </div>
                   ))}
@@ -1285,12 +1496,12 @@ function Carbone() {
           </div>
         </Carte>
       </Ap>
-      <div className="grid grid-rows-2 gap-6">
+      <div className="grid grid-rows-3 gap-4">
         {kpis.map((x, k) => (
           <Ap key={x.g} k={2 + k} className="h-full">
-            <Carte fort={x.fort} className="flex h-full flex-col justify-center px-9 py-7">
-              <div className="font-display text-[72px] font-semibold leading-none tracking-[-0.035em] text-(--acc) tnum">{x.g}</div>
-              <p className="mt-5 text-[20px] leading-relaxed text-(--t2)">{x.t}</p>
+            <Carte sens={x.sens} className="flex h-full flex-col justify-center px-8 py-4">
+              <div className={`font-display text-[54px] font-semibold leading-none tracking-[-0.035em] tnum ${TEXTE[x.sens]}`}>{x.g}</div>
+              <p className="mt-3 text-[18px] leading-snug text-(--t2)">{x.t}</p>
             </Carte>
           </Ap>
         ))}
@@ -1306,82 +1517,106 @@ function Carbone() {
 const PROBAS = ['Élevée', 'Moyenne', 'Faible']
 const IMPACTS = ['Faible', 'Moyen', 'Élevé']
 
-/** Les douze risques du registre placés selon leur cotation du dossier ; deux d'actualité. */
+/** Les douze risques du registre placés selon leur cotation du dossier, cases colorées par criticité (probabilité × impact). */
 function MiniMatrice() {
   const ap = useApercu()
   const actu = ['R1', 'R2']
   const tableau = ['R3', 'R4']
   return (
-    <div className="grid grid-cols-[86px_repeat(3,1fr)] grid-rows-[repeat(3,58px)_24px] gap-1.5">
-      {PROBAS.map((p) => (
-        <div key={p} className="contents">
-          <div className="flex items-center justify-end pr-2 text-[12.5px] text-(--m)">{p}</div>
-          {IMPACTS.map((im) => {
-            const rs = B.risques.filter((r) => r.probabilite === p && r.impact === im)
-            return (
-              <div key={im} className="flex flex-wrap content-center items-center gap-1.5 rounded-[8px] bg-(--piste) px-2">
-                {rs.map((r) => {
-                  const cls = actu.includes(r.id)
-                    ? 'bg-[#1B5FC1] text-white'
-                    : tableau.includes(r.id)
-                      ? 'border border-(--acc) text-(--acc) bg-(--carte)'
-                      : 'border border-(--ligne) text-(--m) bg-(--carte)'
-                  return (
-                    <button
-                      key={r.id}
-                      type="button"
-                      disabled={ap}
-                      title={r.titre}
-                      onClick={() => demontrer('disruption', r.id)}
-                      className={`rounded-full px-2.5 py-0.5 text-[12.5px] font-semibold tnum transition-transform duration-150 enabled:hover:-translate-y-px ${cls}`}
-                    >
-                      {r.id}
-                    </button>
-                  )
-                })}
-              </div>
-            )
-          })}
-        </div>
-      ))}
-      <div />
-      {IMPACTS.map((im) => (
-        <div key={im} className="text-center text-[12.5px] text-(--m)">
-          {im}
-        </div>
-      ))}
+    <div>
+      <div className="grid grid-cols-[92px_repeat(3,1fr)] grid-rows-[repeat(3,118px)_28px] gap-2">
+        {PROBAS.map((p) => (
+          <div key={p} className="contents">
+            <div className="flex items-center justify-end pr-2 text-right text-[14px] font-semibold text-(--t2)">{p}</div>
+            {IMPACTS.map((im) => {
+              const rs = B.risques.filter((r) => r.probabilite === p && r.impact === im)
+              const n = CRITICITE[criticite(scoreRisque(p, im))]
+              return (
+                <div key={im} className="relative flex flex-wrap content-center items-center justify-center gap-2 rounded-[10px] px-2 pt-4" style={{ background: n.fond }}>
+                  <span className="absolute left-2.5 top-1.5 text-[11.5px] font-semibold uppercase tracking-[0.08em]" style={{ color: n.trait }}>
+                    {n.t}
+                  </span>
+                  {rs.map((r) => {
+                    const cls = actu.includes(r.id)
+                      ? 'bg-[#0F1B2D] text-white'
+                      : tableau.includes(r.id)
+                        ? 'border-2 border-[#0F1B2D] text-[#0F1B2D] bg-white'
+                        : 'border border-[#0F1B2D]/20 text-[#3A4759] bg-white'
+                    return (
+                      <button
+                        key={r.id}
+                        type="button"
+                        disabled={ap}
+                        title={r.titre}
+                        onClick={() => demontrer('disruption', r.id)}
+                        className={`rounded-full px-3 py-1 text-[15px] font-semibold tnum transition-transform duration-150 enabled:hover:-translate-y-px ${cls}`}
+                      >
+                        {r.id}
+                      </button>
+                    )
+                  })}
+                </div>
+              )
+            })}
+          </div>
+        ))}
+        <div />
+        {IMPACTS.map((im) => (
+          <div key={im} className="pt-1 text-center text-[14px] font-semibold text-(--t2)">
+            {im}
+          </div>
+        ))}
+      </div>
+      <div className="mt-1 flex items-center justify-between pl-[100px] text-[13px] text-(--m)">
+        <span>Probabilité en lignes, impact en colonnes</span>
+        <span className="flex items-center gap-3">
+          {ORDRE_CRITICITE.map((c) => (
+            <span key={c} className="flex items-center gap-1.5">
+              <span className="h-3 w-3 rounded-[3px]" style={{ background: CRITICITE[c].fond, boxShadow: `inset 0 0 0 1.5px ${CRITICITE[c].trait}` }} />
+              {CRITICITE[c].t}
+            </span>
+          ))}
+        </span>
+      </div>
     </div>
   )
 }
 
 function Risques() {
   const ids = ['R1', 'R2', 'R3', 'R4']
+  const niv = (t: string) => <b className={`font-semibold ${t.startsWith('Élev') ? 'text-(--rouge)' : t.startsWith('Moy') ? 'text-(--orange)' : 'text-(--vert)'}`}>{t}</b>
   const lignes = [
-    ['R1 · Durban : congestion du terminal, attentes de plusieurs jours', 'Élevée', 'Élevé', 'Suivi mensuel des délais, air consolidé par Johannesburg, second port à qualifier'],
-    ['R2 · Mer Rouge et Bab el-Mandeb', 'Moyenne', 'Moyen', 'Schéma sans dépendance à Suez (route du Cap), suivi des tarifs'],
-    ['R3 · Délai MTO allongé par la mer', 'Élevée', 'Élevé', 'Stock de sécurité de 7 jours, commandes planifiées, avion en secours'],
-    ['R4 · Dépendance au 3PL et à son WMS', 'Moyenne', 'Élevé', 'Contrat résiliable à 12 mois, données propriété de Technopuce, audit annuel'],
+    ['R1 · Durban : congestion du terminal, attentes de plusieurs jours', niv('Élevée'), niv('Élevé'), 'Suivi mensuel des délais, air consolidé par Johannesburg, second port à qualifier'],
+    ['R2 · Mer Rouge et Bab el-Mandeb', niv('Moyenne'), niv('Moyen'), 'Schéma sans dépendance à Suez (route du Cap), suivi des tarifs'],
+    ['R3 · Délai MTO allongé par la mer', niv('Élevée'), niv('Élevé'), 'Stock de sécurité de 7 jours, commandes planifiées, avion en secours'],
+    ['R4 · Dépendance au 3PL et à son WMS', niv('Moyenne'), niv('Élevé'), 'Contrat résiliable à 12 mois, données propriété de Technopuce, audit annuel'],
   ]
   return (
-    <div className="flex h-full flex-col gap-5">
-      <Ap>
-        <Tableau colonnes="440px 110px 100px 1fr" taille={14.5} entetes={['Risque', 'Prob.', 'Impact', 'Parade retenue']} lignes={lignes} surLigne={(k) => demontrer('disruption', ids[k])} />
-      </Ap>
-      <Ap k={5} className="grid flex-1 grid-cols-[560px_1fr] gap-8">
-        <MiniMatrice />
-        <div className="flex flex-col justify-center gap-3 text-[14px] text-(--t2)">
-          <div className="text-[12.5px] font-semibold uppercase tracking-[0.1em] text-(--m)">Registre des douze risques</div>
-          <div className="flex items-center gap-2.5">
-            <span className="rounded-full bg-[#1B5FC1] px-2.5 py-0.5 text-[12.5px] font-semibold text-white">R1</span> d’actualité, vérifiés au 26 novembre
-          </div>
-          <div className="flex items-center gap-2.5">
-            <span className="rounded-full border border-(--acc) px-2.5 py-0.5 text-[12.5px] font-semibold text-(--acc)">R3</span> dans le tableau
-          </div>
-          <div className="flex items-center gap-2.5">
-            <span className="rounded-full border border-(--ligne) bg-(--carte) px-2.5 py-0.5 text-[12.5px] font-semibold text-(--m)">R5</span> suivis au registre
-          </div>
-          <div className="text-[13px] text-(--m)">Probabilité en lignes, impact en colonnes. Un risque s’ouvre dans la salle de crise.</div>
-        </div>
+    <div className="grid h-full grid-cols-[1fr_600px] gap-6">
+      <div className="flex flex-col gap-4">
+        <Ap>
+          <Tableau colonnes="250px 96px 84px 1fr" taille={15.5} pad="py-3.5" entetes={['Risque', 'Prob.', 'Impact', 'Parade retenue']} lignes={lignes} surLigne={(k) => demontrer('disruption', ids[k])} />
+        </Ap>
+        <Ap k={5} className="mt-auto">
+          <Carte className="space-y-2.5 px-6 py-4 text-[15.5px] text-(--t2)">
+            <div className="text-[13px] font-semibold uppercase tracking-[0.1em] text-(--m)">Registre des douze risques</div>
+            <div className="flex items-center gap-2.5">
+              <span className="rounded-full bg-[#0F1B2D] px-3 py-0.5 text-[14px] font-semibold text-white">R1</span> d’actualité, vérifiés au 26 novembre
+            </div>
+            <div className="flex items-center gap-2.5">
+              <span className="rounded-full border-2 border-[#0F1B2D] bg-white px-3 py-0.5 text-[14px] font-semibold text-[#0F1B2D]">R3</span> dans le tableau
+            </div>
+            <div className="flex items-center gap-2.5">
+              <span className="rounded-full border border-[#0F1B2D]/20 bg-white px-3 py-0.5 text-[14px] font-semibold text-[#3A4759]">R5</span> suivis au registre · un risque s’ouvre dans la salle de crise
+            </div>
+          </Carte>
+        </Ap>
+      </div>
+      <Ap k={3} className="h-full">
+        <Carte className="h-full px-6 py-5">
+          <div className="mb-4 text-[20px] font-semibold">Matrice : criticité = probabilité × impact</div>
+          <MiniMatrice />
+        </Carte>
       </Ap>
     </div>
   )
@@ -1448,7 +1683,8 @@ function Echanges() {
       </div>
       <Tableau
         colonnes="1.15fr 1.1fr 1.15fr"
-        taille={14.5}
+        taille={16.5}
+        pad="py-3.5"
         entetes={['Flux d’échange', 'Sens', 'Fréquence']}
         forte={ap ? undefined : k}
         lignes={ECHANGES.map((x) => [x.f, x.s, x.q])}
@@ -1466,15 +1702,15 @@ function SI() {
       </Ap>
       <div className="flex flex-col gap-5">
         <Ap k={2}>
-          <Carte fort className="px-6 py-6">
-            <div className="text-[21px] font-semibold">Pourquoi le WMS du 3PL</div>
-            <Puces className="mt-4" items={['En service en 2 à 4 mois', '0,04 M€ par an, aucun investissement', 'Contrat résiliable à 12 mois']} />
+          <Carte sens="vert" className="px-6 py-6">
+            <div className="text-[23px] font-semibold text-(--vert)">Pourquoi le WMS du 3PL</div>
+            <Puces grand className="mt-4" items={['En service en 2 à 4 mois', '0,04 M€ par an, aucun investissement', 'Contrat résiliable à 12 mois']} />
           </Carte>
         </Ap>
         <Ap k={3}>
           <Carte className="px-6 py-6">
-            <div className="text-[21px] font-semibold">Garde-fous</div>
-            <Puces className="mt-4" items={['Données propriété de Technopuce', 'Recette avant démarrage', '5 contrôles d’efficacité, 27 fonctions exigées']} />
+            <div className="text-[23px] font-semibold">Garde-fous</div>
+            <Puces grand className="mt-4" items={['Données propriété de Technopuce', 'Recette avant démarrage', '5 contrôles d’efficacité, 27 fonctions exigées']} />
           </Carte>
         </Ap>
       </div>
@@ -1486,123 +1722,53 @@ function SI() {
 // 16 · Simulateur : quatre écrans, chacun s'ouvre en direct
 // ---------------------------------------------------------------------------
 
-function VignetteBudget() {
-  const b = budget(LEVIERS_V9)
-  return (
-    <div>
-      <div className="flex items-baseline gap-2">
-        <span className="font-display text-[30px] font-semibold leading-none tracking-[-0.02em] text-(--acc) tnum">{num(b.total)} M€</span>
-        <span className="text-[13px] text-(--m)">plafond {int(B.budget_scenarios.plafond)} M€</span>
-      </div>
-      <div className="mt-2 h-[6px] rounded-full bg-(--piste)">
-        <div className="h-full rounded-full bg-(--acc)" style={{ width: `${(b.total / B.budget_scenarios.plafond) * 100}%` }} />
-      </div>
-    </div>
-  )
-}
-
-function VignetteScenarios() {
-  const pts = [B.budget_sujet.total, B.budget_scenarios.stress, B.budget_scenarios.central, B.budget_scenarios.favorable]
-  const lo = 68.2
-  const hi = 70.2
-  const x = (v: number) => `${((hi - v) / (hi - lo)) * 100}%`
-  return (
-    <div className="relative h-[46px]">
-      <div className="absolute inset-x-0 top-[10px] h-[2px] bg-(--piste)" />
-      {pts.map((v) => (
-        <div key={v} className="absolute top-0 -translate-x-1/2 text-center" style={{ left: x(v) }}>
-          <span className={`mx-auto block h-[22px] w-[3px] rounded-full ${v === B.budget_scenarios.central ? 'bg-(--acc)' : 'bg-(--neutre)'}`} />
-          <span className="mt-1 block text-[12px] text-(--m) tnum">{num(v)}</span>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-function VignetteMatrice() {
-  return (
-    <div className="flex items-center gap-4">
-      <div className="grid grid-cols-3 gap-1">
-        {Array.from({ length: 9 }, (_, k) => (
-          <span key={k} className={`h-[13px] w-[20px] rounded-[3px] ${k === 2 ? 'bg-(--acc)' : 'bg-(--piste)'}`} />
-        ))}
-      </div>
-      <span className="text-[13px] text-(--m)">R1 · Durban</span>
-    </div>
-  )
-}
-
-function VignetteFrise() {
-  const d0 = new Date('2020-01-01').getTime()
-  const d1 = new Date('2026-12-31').getTime()
-  return (
-    <div>
-      <div className="relative h-[24px]">
-        <div className="absolute inset-x-0 top-[11px] h-[2px] bg-(--piste)" />
-        {EVENEMENTS_SOURCES.map((e) => {
-          const t = new Date(e.debut).getTime()
-          return <span key={e.id} className="absolute top-[4px] h-[16px] w-[2px] rounded-full bg-(--acc)" style={{ left: `${((t - d0) / (d1 - d0)) * 100}%` }} />
-        })}
-      </div>
-      <div className="mt-1 flex justify-between text-[12px] text-(--m) tnum">
-        <span>2020</span>
-        <span>2026</span>
-      </div>
-    </div>
-  )
-}
-
 function Simulateur() {
   const ap = useApercu()
-  const ecrans: { e: string; d: React.ReactNode; tab: Tab; v: React.ReactNode }[] = [
-    {
-      e: 'Écran 1 · Vue d’ensemble',
-      d: 'Budget du scénario actif face aux 70 M€, gain en % du budget et l’indicateur de profit opérationnel, pont Afrique et Inde. Chaque chiffre clé s’ouvre sur « D’où vient ce chiffre ? ».',
-      tab: 'ensemble',
-      v: <VignetteBudget />,
-    },
-    {
-      e: 'Écran 2 · Scénarios et carte',
-      d: '4 scénarios (70,00 · 69,38 · 68,79 · 68,46 M€), 9 curseurs bornés, coût, délai et carbone recalculés, carte animée du réseau.',
-      tab: 'carte',
-      v: <VignetteScenarios />,
-    },
-    {
-      e: 'Écran 3 · Disruption',
-      d: 'On simule un problème, par exemple le port de Durban bloqué. L’outil calcule le surcoût et compare les solutions de secours.',
-      tab: 'disruption',
-      v: <VignetteMatrice />,
-    },
-    {
-      e: 'Écran 4 · Historique',
-      d: '24 crises réellement arrivées depuis 2020, avec leur source, pour estimer ce qui peut encore arriver dans les 12 prochains mois.',
-      tab: 'historique',
-      v: <VignetteFrise />,
-    },
+  const ecrans: { n: number; t: string; g: string; d: string; tab: Tab; i: typeof BarChart3; c: string }[] = [
+    { n: 1, t: 'Vue d’ensemble', g: '70 M€', d: 'budget du scénario suivi en direct', tab: 'ensemble', i: BarChart3, c: 'var(--acc)' },
+    { n: 2, t: 'Scénarios', g: '4', d: 'scénarios · 9 curseurs coût, délai, carbone', tab: 'carte', i: SlidersHorizontal, c: 'var(--vert)' },
+    { n: 3, t: 'Disruption', g: 'Durban', d: 'bloqué : surcoût et solutions de secours', tab: 'disruption', i: TriangleAlert, c: 'var(--rouge)' },
+    { n: 4, t: 'Historique', g: '24', d: 'crises réelles depuis 2020', tab: 'historique', i: History, c: 'var(--orange)' },
   ]
   return (
-    <div className="grid h-full grid-cols-2 grid-rows-2 gap-5">
-      {ecrans.map((x, k) => (
-        <Ap key={x.e} k={k} className="h-full">
-          <button
-            type="button"
-            disabled={ap}
-            onClick={() => demontrer(x.tab, x.tab === 'disruption' ? 'R1' : undefined)}
-            className="group/e flex h-full w-full flex-col rounded-[14px] border border-(--ligne) bg-(--carte) px-7 py-6 text-left shadow-(--ombre) transition-colors duration-150 enabled:hover:border-(--acc)"
-          >
-            <div className="flex w-full items-center justify-between">
-              <Etiquette>{x.e}</Etiquette>
+    <div className="flex h-full flex-col gap-5">
+      <div className="grid flex-1 grid-cols-4 gap-5">
+        {ecrans.map((x, k) => (
+          <Ap key={x.n} k={k} className="h-full">
+            <button
+              type="button"
+              disabled={ap}
+              onClick={() => demontrer(x.tab, x.tab === 'disruption' ? 'R1' : undefined)}
+              className="group/e relative flex h-full w-full flex-col items-center overflow-hidden rounded-[14px] border border-(--ligne) bg-(--carte) px-6 pb-6 pt-8 text-center shadow-(--ombre) transition-colors duration-150 enabled:hover:border-(--acc)"
+            >
+              <span className="absolute inset-x-0 top-0 h-[6px]" style={{ background: x.c }} />
+              <span className="text-[14px] font-semibold uppercase tracking-[0.1em]" style={{ color: x.c }}>
+                Écran {x.n}
+              </span>
+              <span className="mt-5 grid h-[88px] w-[88px] place-items-center rounded-full text-white" style={{ background: x.c }}>
+                <x.i size={40} strokeWidth={2} />
+              </span>
+              <span className="mt-5 text-[25px] font-semibold">{x.t}</span>
+              <span className="mt-3 h-px w-24 bg-(--ligne)" />
+              <span className="mt-4 font-display text-[58px] font-semibold leading-none tracking-[-0.03em] tnum" style={{ color: x.c }}>
+                {x.g}
+              </span>
+              <span className="mt-4 text-[18px] leading-snug text-(--t2)">{x.d}</span>
               {!ap && (
-                <span className="inline-flex items-center gap-1 text-[13px] font-medium text-(--acc) opacity-60 transition-opacity duration-150 group-hover/e:opacity-100">
-                  Ouvrir <ArrowUpRight size={14} />
+                <span className="mt-auto inline-flex items-center gap-1 pt-3 text-[13.5px] font-medium text-(--acc) opacity-60 transition-opacity duration-150 group-hover/e:opacity-100">
+                  Ouvrir en direct <ArrowUpRight size={14} />
                 </span>
               )}
-            </div>
-            <p className="mt-3 text-[16px] leading-relaxed text-(--t2)">{x.d}</p>
-            <div className="mt-auto w-full pt-4">{x.v}</div>
-          </button>
-        </Ap>
-      ))}
+            </button>
+          </Ap>
+        ))}
+      </div>
+      <Ap k={4}>
+        <div className="flex items-center gap-4 rounded-[14px] border-2 border-(--acc) bg-(--acc-doux) px-6 py-3.5">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-(--acc) font-display text-[20px] font-semibold text-white">?</span>
+          <span className="text-[19px] font-semibold">Chaque chiffre clé s’ouvre sur « D’où vient ce chiffre ? »</span>
+        </div>
+      </Ap>
     </div>
   )
 }
@@ -1625,9 +1791,9 @@ function IA() {
         {blocs.map((b, k) => (
           <div key={b.e} className="contents">
             <Ap k={k * 2}>
-              <Carte fort={b.fort} className="h-[220px] px-7 py-7">
-                <Etiquette className="!text-[14px]">{b.e}</Etiquette>
-                <p className="mt-4 text-[19px] leading-relaxed text-(--t2)">{b.d}</p>
+              <Carte sens={b.fort ? 'vert' : undefined} className="h-[250px] px-7 py-7">
+                <Etiquette sens={b.fort ? 'vert' : 'acc'} className="!text-[15px]">{b.e}</Etiquette>
+                <p className="mt-4 text-[21px] leading-relaxed text-(--t2)">{b.d}</p>
               </Carte>
             </Ap>
             {k < blocs.length - 1 && (
@@ -1643,15 +1809,12 @@ function IA() {
       <div className="grid grid-cols-5 gap-4">
         {garde.map((g, k) => (
           <Ap key={g} k={5 + k}>
-            <Pastille fort={k === 0} className="h-[96px] !text-[17.5px]">
+            <Pastille fort={k === 0} className="h-[104px] !text-[19px]">
               {g}
             </Pastille>
           </Ap>
         ))}
       </div>
-      <Ap k={10}>
-        <p className="text-[17px] text-(--t2)">Limite assumée : les amplitudes de R1, R2 et R7 sont des hypothèses à valider ; aucun résultat chiffré de choc n’est publié.</p>
-      </Ap>
     </div>
   )
 }
@@ -1663,24 +1826,23 @@ function IA() {
 function Arbre() {
   const ap = useApercu()
   const q = [
-    ['Gateway ou envoi direct ?', 'Un départ groupé par semaine est rempli par le volume du site', 'Gateways de Brazzaville et Johannesburg'],
-    ['Mer ou avion ?', 'Délai client compatible ; part par mer au-dessus de 28 % (central) ou 70 % (prudent)', 'Mer pour l’Afrique et l’Inde ; avion pour Londres et l’Égypte'],
-    ['Construire, louer, externaliser ?', 'Coût sur 5 ans et délai d’ouverture : 1,98 · 1,37 · 1,33 M€', 'Louer et confier à un 3PL'],
-    ['Convoi ou emballage scellé ?', 'Accord VISA/MasterCard obtenu, essai de 8 vols conforme', 'Oui : emballage scellé. Non : BRINKS conservé'],
+    ['Gateway ou envoi direct ?', 'Gateways de Brazzaville et Johannesburg'],
+    ['Mer ou avion ?', 'Mer pour l’Afrique et l’Inde ; avion pour Londres et l’Égypte'],
+    ['Construire, louer, externaliser ?', 'Louer et confier à un 3PL'],
+    ['Convoi ou emballage scellé ?', 'Oui : emballage scellé. Non : BRINKS conservé'],
   ]
-  const cols = '56px 1fr 1.25fr 1.1fr'
+  const cols = '64px 1fr 1.25fr'
   return (
     <div className="flex h-full flex-col gap-5">
       <div className="relative">
-        <div className="grid rounded-[12px] bg-(--entete) text-[13.5px] font-semibold text-white" style={{ gridTemplateColumns: cols }}>
+        <div className="grid rounded-[12px] bg-(--entete) text-[15px] font-semibold text-white" style={{ gridTemplateColumns: cols }}>
           <div />
           <div className="py-3 pr-4">Question</div>
-          <div className="px-4 py-3">Seuil ou règle de décision</div>
           <div className="px-4 py-3">Décision</div>
         </div>
         <div className="relative mt-2">
           <motion.div
-            className="absolute left-[27px] top-6 w-[2px] bg-(--acc)"
+            className="absolute left-[31px] top-6 w-[2px] bg-(--acc)"
             initial={ap ? false : { height: 0 }}
             animate={{ height: 'calc(100% - 48px)' }}
             transition={{ duration: 1, delay: 0.3, ease: EASE }}
@@ -1688,20 +1850,19 @@ function Arbre() {
           {q.map((r, k) => (
             <motion.div
               key={k}
-              className="relative grid items-center py-3"
+              className="relative grid items-center py-4"
               style={{ gridTemplateColumns: cols }}
               initial={ap ? false : { opacity: 0, x: -8 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.25, delay: 0.3 + k * 0.18 }}
             >
-              <span className="relative z-10 grid h-11 w-11 rotate-45 place-items-center justify-self-center rounded-[9px] bg-(--acc) font-display text-[17px] font-semibold text-white">
+              <span className="relative z-10 grid h-12 w-12 rotate-45 place-items-center justify-self-center rounded-[10px] bg-(--acc) font-display text-[19px] font-semibold text-white">
                 <span className="-rotate-45">{k + 1}</span>
               </span>
-              <div className="pr-4 text-[19px] font-semibold leading-snug">{r[0]}</div>
-              <div className="mx-2 rounded-[10px] border border-(--ligne) bg-(--carte) px-5 py-4 text-[16.5px] leading-snug text-(--t2) shadow-(--ombre)">{r[1]}</div>
-              <div className="flex items-center gap-2 px-4 text-[17px] font-medium leading-snug">
-                <ArrowRight size={16} className="shrink-0 text-(--acc)" />
-                {r[2]}
+              <div className="pr-4 text-[24px] font-semibold leading-snug">{r[0]}</div>
+              <div className="flex items-center gap-3 rounded-[12px] border-2 border-(--vert) bg-(--vert-doux) px-5 py-4 text-[21px] font-semibold leading-snug text-(--vert)">
+                <ArrowRight size={20} className="shrink-0" />
+                {r[1]}
               </div>
             </motion.div>
           ))}
@@ -1712,7 +1873,7 @@ function Arbre() {
           type="button"
           disabled={ap}
           onClick={() => demontrer('disruption', 'R1')}
-          className="group/c flex w-full items-center justify-between gap-6 rounded-[12px] border border-(--ligne) bg-(--carte) px-6 py-4 text-left text-[15.5px] text-(--t2) shadow-(--ombre) transition-colors duration-150 enabled:hover:border-(--acc)"
+          className="group/c flex w-full items-center justify-between gap-6 rounded-[12px] border border-(--ligne) bg-(--carte) px-6 py-4 text-left text-[17.5px] text-(--t2) shadow-(--ombre) transition-colors duration-150 enabled:hover:border-(--acc)"
         >
           <span>Cas d’usage : Durban bloqué (R1) → air consolidé par Johannesburg ou maintien, plans classés par le moteur du simulateur.</span>
           {!ap && (
@@ -1743,9 +1904,9 @@ function Budget() {
         <Ap className="flex-1">
           <Carte className="flex h-full flex-col justify-center px-8 py-7">
             <Explicable id="budget" l={LEVIERS_V9}>
-              <Compte v={B.budget_scenarios.ecart_central} f={(x) => `${num(x)} M€`} className="font-display text-[88px] font-semibold leading-none tracking-[-0.04em] text-(--acc)" />
+              <Compte v={B.budget_scenarios.ecart_central} f={(x) => `${num(x)} M€`} className="font-display text-[104px] font-semibold leading-none tracking-[-0.04em] text-(--vert)" />
             </Explicable>
-            <p className="mt-5 text-[17.5px] leading-relaxed text-(--t2)">
+            <p className="mt-5 text-[20px] leading-relaxed text-(--t2)">
               par an : 70,00 → 68,79 M€, soit −1,7 % du budget et −3,0 % du transport (40 M€). Calculé sur l’Afrique et l’Inde.
             </p>
           </Carte>
@@ -1753,10 +1914,10 @@ function Budget() {
         <div className="grid grid-cols-3 gap-4">
           {sc.map((s, k) => (
             <Ap key={s.e} k={2 + k}>
-              <Carte fort={s.fort} className="h-[200px] px-6 py-6">
-                <Etiquette>{s.e}</Etiquette>
-                <Compte v={s.v} f={(x) => num(x)} className="mt-5 block font-display text-[52px] font-semibold leading-none tracking-[-0.03em] text-(--acc)" />
-                <div className="mt-4 text-[15.5px] text-(--t2) tnum">{s.b}</div>
+              <Carte sens={s.fort ? 'vert' : undefined} className="h-[200px] px-6 py-6">
+                <Etiquette sens={s.fort ? 'vert' : 'acc'}>{s.e}</Etiquette>
+                <Compte v={s.v} f={(x) => num(x)} className="mt-5 block font-display text-[56px] font-semibold leading-none tracking-[-0.03em] text-(--vert)" />
+                <div className="mt-4 text-[17px] text-(--t2) tnum">{s.b}</div>
               </Carte>
             </Ap>
           ))}
@@ -1766,19 +1927,19 @@ function Budget() {
         <Ap k={1}>
           <Tableau
             colonnes="1fr 1.1fr 1.1fr"
-            taille={17}
-            pad="py-4"
+            taille={19}
+            pad="py-5"
             entetes={['Flux', 'Gain (M€ par an)', 'Statut']}
             lignes={[
-              ['Afrique', '−0,66 (−27 %)', 'Calculé'],
-              ['Inde', '−0,541 (−39 %)', 'Calculé'],
-              ['Londres', 'non chiffré', 'Coût BRINKS inconnu'],
-              ['Négociation', 'non chiffrée', '0,16 par point'],
+              ['Afrique', <b className="font-semibold text-(--vert)">−0,66 (−27 %)</b>, 'Calculé'],
+              ['Inde', <b className="font-semibold text-(--vert)">−0,541 (−39 %)</b>, 'Calculé'],
+              ['Londres', <span className="text-(--orange)">non chiffré</span>, 'Coût BRINKS inconnu'],
+              ['Négociation', <span className="text-(--orange)">non chiffrée</span>, '0,16 par point'],
             ]}
           />
         </Ap>
         <Ap k={5} className="mt-auto">
-          <Note className="!py-6 !text-[17px]">
+          <Note className="!py-6 !text-[19px]">
             <b>Lecture critique</b> : 51 M€ sur 70 ne bougent pas. Nous ne posons aucune hypothèse là où nous n’avons pas de chiffre.
           </Note>
         </Ap>
@@ -1812,16 +1973,16 @@ function Conclusion() {
       <div className="grid grid-cols-4 gap-5">
         {kpis.map((x, k) => (
           <Ap key={x.e} k={k}>
-            <Carte className="h-[150px] px-6 py-5">
-              <Etiquette>{x.e}</Etiquette>
-              <div className="mt-2.5 font-display text-[40px] font-semibold leading-none tracking-[-0.03em] text-(--acc) tnum">{x.g}</div>
-              <p className="mt-2.5 text-[14px] leading-snug text-(--t2)">{x.t}</p>
+            <Carte sens="vert" className="h-[196px] px-6 py-5">
+              <Etiquette sens="vert">{x.e}</Etiquette>
+              <div className="mt-3 font-display text-[54px] font-semibold leading-none tracking-[-0.03em] text-(--vert) tnum">{x.g}</div>
+              <p className="mt-3 text-[16px] leading-snug text-(--t2)">{x.t}</p>
             </Carte>
           </Ap>
         ))}
       </div>
       <Ap k={4}>
-        <p className="text-[15.5px] text-(--t2)">Déploiement par vagues, du plus rentable au moins risqué :</p>
+        <p className="text-[18px] font-semibold text-(--t)">Déploiement par vagues, du plus rentable au moins risqué :</p>
       </Ap>
       <div className="relative">
         <motion.div
@@ -1830,21 +1991,22 @@ function Conclusion() {
           animate={{ scaleX: 1 }}
           transition={{ duration: 1.2, delay: 0.6, ease: EASE }}
         />
-        <div className="relative grid grid-cols-6 gap-4">
+        <div className="relative grid grid-cols-6 gap-3">
           {vagues.map(([n, d], k) => (
             <motion.div key={n} initial={ap ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: 0.6 + k * 0.18 }}>
               <span className="grid h-[60px] w-[60px] place-items-center rounded-full border-2 border-(--acc) bg-(--fond) font-display text-[22px] font-semibold text-(--acc)">{k}</span>
-              <p className="mt-3 text-[14.5px] leading-snug text-(--t2)">
-                <b className="font-semibold text-(--t)">{n}</b> : {d}
+              <p className="mt-3 pr-2 text-[16.5px] leading-snug text-(--t2)">
+                <b className="block text-[18px] font-semibold text-(--t)">{n}</b>
+                {d}
               </p>
             </motion.div>
           ))}
         </div>
       </div>
       <Ap k={12} className="mt-auto">
-        <Carte className="px-6 py-4 text-[15.5px] leading-relaxed text-(--t2)">
-          <b className="font-semibold text-(--acc)">Prochaines étapes :</b> relancer le modèle sur le schéma Afrique révisé, relancer le modèle sur le schéma révisé, obtenir l’accord VISA/MasterCard et le
-          coût BRINKS. <b className="font-semibold text-(--acc)">Merci, place à vos questions.</b>
+        <Carte className="px-6 py-4 text-[18px] leading-relaxed text-(--t2)">
+          <b className="font-semibold text-(--orange)">Prochaines étapes :</b> relancer le modèle sur le schéma Afrique révisé, obtenir l’accord VISA/MasterCard et le coût BRINKS.{' '}
+          <b className="font-semibold text-(--acc)">Merci, place à vos questions.</b>
         </Carte>
       </Ap>
     </div>
@@ -1894,6 +2056,7 @@ export function Diapo({ i, apercu = false }: { i: number; apercu?: boolean }) {
           </>
         )}
         <Pied i={i} />
+        <Transition key={i} i={i} />
       </div>
     </Apercu.Provider>
   )

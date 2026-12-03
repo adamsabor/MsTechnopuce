@@ -17,6 +17,7 @@ Objectif : une démo **premium, fluide, juste**. Pas de sur-ingénierie : pas de
 ## Design
 Fond #F6F7F9, cartes blanches, texte #0F1B2D, **un seul accent** #1B5FC1. Inter + Space Grotesk, chiffres tabulaires. Rayon 12, animations 150–250 ms, gros chiffres animés. Max 7 éléments d'information par écran.
 Interdits : dégradés violets, glow, glassmorphism, emojis, icônes étincelles, bulles de chat, badge « IA » partout.
+Exception demandée par le jury (oral blanc du 3/12) : dans la soutenance et la matrice des risques, couleurs de sens en plus du bleu (vert = gain, rouge = critique, orange = à surveiller) ; matrice colorée par criticité (`src/criticite.ts`).
 Référence visuelle : `reference/maquette/`. Faire mieux : plus d'air, plus de hiérarchie.
 
 ## Écrans (V1)

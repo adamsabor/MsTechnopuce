@@ -8,6 +8,7 @@ import { OriginBadge } from '../components/OriginBadge'
 import { useCrise, type Etape } from '../ia/store'
 import { chiffrage, citationsInvalides, INTENSITES, NIVEAUX_I, NIVEAUX_P, nombresDe, requete, type Cotation, type Source } from '../ia/analyse'
 import { ARBRE, corpus } from '../ia/corpus'
+import { CRITICITE, ORDRE_CRITICITE, criticite } from '../criticite'
 
 // ---------------------------------------------------------------------------
 // Alertes d'exemple (fictives, rédigées pour la démonstration)
@@ -249,8 +250,7 @@ export function Matrice({ choisi, onChoisir, faits }: { choisi: string; onChoisi
               )}
             </div>
             {[0, 1, 2].map((p) => {
-              const score = (p + 1) * (i + 1)
-              const fond = score >= 6 ? 'bg-alert-soft' : score >= 3 ? 'bg-alert/[0.05]' : 'bg-line-soft/70'
+              const niveau = CRITICITE[criticite((p + 1) * (i + 1))]
               const k = `${p}-${i}`
               return (
                 <div
@@ -265,7 +265,9 @@ export function Matrice({ choisi, onChoisir, faits }: { choisi: string; onChoisi
                     if (!e.currentTarget.contains(e.relatedTarget as Node)) setCible((c) => (c === k ? null : c))
                   }}
                   onDrop={(e) => (e.preventDefault(), deposer(p, i))}
-                  className={`flex min-h-[86px] flex-wrap content-start gap-1.5 rounded-[10px] p-2 transition-[box-shadow,background] duration-150 ${fond} ${
+                  title={`Criticité ${niveau.t.toLowerCase()}`}
+                  style={{ background: niveau.fond, boxShadow: `inset 0 0 0 1px ${niveau.trait}33` }}
+                  className={`flex min-h-[86px] flex-wrap content-start gap-1.5 rounded-[10px] p-2 transition-[box-shadow,background] duration-150 ${
                     cible === k ? 'ring-2 ring-accent ring-offset-1' : glisse ? 'ring-1 ring-dashed ring-faint/60' : ''
                   }`}
                 >
@@ -325,7 +327,16 @@ export function Matrice({ choisi, onChoisir, faits }: { choisi: string; onChoisi
           </div>
         ))}
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 pl-[70px] text-[11px] text-muted">
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 pl-[70px] text-[11px] text-muted">
+        <span className="font-semibold text-ink-2">Criticité</span>
+        {ORDRE_CRITICITE.map((c) => (
+          <span key={c} className="inline-flex items-center gap-1">
+            <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: CRITICITE[c].fond, boxShadow: `inset 0 0 0 1px ${CRITICITE[c].trait}` }} />
+            {CRITICITE[c].t}
+          </span>
+        ))}
+      </div>
+      <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 pl-[70px] text-[11px] text-muted">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-1.5 w-1.5 rounded-full bg-accent" /> chiffrable par le moteur
         </span>
